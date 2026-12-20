@@ -140,18 +140,45 @@ Future<List<Map<String, Object?>>> _mappingOperations(
         'name': operation.name?.value,
         'type': operation.type.name,
         'text': printNode(
-          DocumentNode(
-            definitions: [
-              operation,
-              ...FragmentProcessor.extractFragments(
-                operation.selectionSet,
-                fragments,
-              ),
-            ],
+          transform(
+            DocumentNode(
+              definitions: [
+                operation,
+                ...FragmentProcessor.extractFragments(
+                  operation.selectionSet,
+                  fragments,
+                ),
+              ],
+            ),
+            [_SendableText()],
           ),
         ),
       },
   ];
+}
+
+/// Text values with the escapes they need inside a GraphQL string.
+///
+/// gql's `printNode` writes a text value as it is, so a quote, a backslash or
+/// a line break would reach the server as a syntax error or as other text.
+/// Block strings become normal strings, because `printNode` reindents them.
+class _SendableText extends TransformingVisitor {
+  @override
+  StringValueNode visitStringValueNode(StringValueNode node) => StringValueNode(
+    value: node.value.replaceAllMapped(
+      RegExp(r'["\\\x00-\x1f]'),
+      (match) => switch (match[0]!) {
+        '"' => r'\"',
+        r'\' => r'\\',
+        '\n' => r'\n',
+        '\r' => r'\r',
+        '\t' => r'\t',
+        final other =>
+          '\\u${other.codeUnitAt(0).toRadixString(16).padLeft(4, '0')}',
+      },
+    ),
+    isBlock: false,
+  );
 }
 
 /// `build_runner` returns matches sorted by path, and that order decides the

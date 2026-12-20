@@ -192,6 +192,25 @@ void main() {
     },
   );
 
+  test('text values in an operation reach the server unchanged', () async {
+    // gql's printNode writes text values without escapes.
+    const source = r'''
+query A($a: String = "q\"uote \\ back\nline \u0001 é", $b: String = """  lead "x" \""" y""") {
+  echo(text: "a\"b\\c\n", list: ["\"", """  block "x" """]) ...F
+}
+fragment F on Query { echo(text: "f\"\\") }
+''';
+    final input = Case('', problemCase(('', '', '', '', '', null)).buildYaml, {
+      'schema.graphql':
+          'type Query { echo(text: String, list: [String]): String }',
+      'lib/graphql/a.graphql': source,
+    });
+    final response = await generate(input.buildYaml, input.files);
+    final [operation] = response['operations']! as List;
+    final sent = parseString((operation as Map)['text'] as String);
+    expect(_Texts.of(sent), _Texts.of(parseString(source)));
+  });
+
   test('operations carry only the fragments they use', () async {
     final input = problemCase(
       (
@@ -362,4 +381,15 @@ void main() {
       expect(responses.last['sdl'], contains('type Query {'));
     });
   });
+}
+
+/// The text values of a document, in order.
+class _Texts extends RecursiveVisitor {
+  final _values = <String>[];
+
+  static List<String> of(DocumentNode document) =>
+      (_Texts()..visitDocumentNode(document))._values;
+
+  @override
+  void visitStringValueNode(StringValueNode node) => _values.add(node.value);
 }
