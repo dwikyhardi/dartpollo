@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -132,4 +132,12 @@ test('the test server stays inside the site', async () => {
     assert.equal((await fetch(site.url + path)).status, 404, path);
   }
   assert.equal((await fetch(new URL('/', site.url))).status, 404);
+});
+
+test('the header and the home page name the version of this checkout', () => {
+  const version = /^version:\s*(\S+)/m.exec(readFileSync(new URL('../../../packages/dartpollo_generator/pubspec.yaml', import.meta.url), 'utf8'))![1];
+  for (const path of ['', 'getting-started/']) {
+    assert.ok(readFileSync(join(siteDirectory, path, 'index.html'), 'utf8').includes(`<code>${version}</code>`), path);
+  }
+  assert.ok(readFileSync(join(siteDirectory, 'index.html'), 'utf8').includes(`Prerelease · ${version} · Dart`));
 });

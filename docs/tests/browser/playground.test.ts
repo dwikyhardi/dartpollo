@@ -583,6 +583,18 @@ test('an address in a link that is not a web address is dropped', async (context
 
 // --- Text that tries to run as code -------------------------------------------
 
+const version = (name: string) =>
+  /^version:\s*(\S+)/m.exec(readFileSync(local(`../../../packages/${name}/pubspec.yaml`), 'utf8'))![1];
+
+pageTest('the install command names the versions of this checkout', async ({ page }) => {
+  await page.click('#tab-options');
+  await page.locator('input[data-option=generateHelpers]').check();
+  await page.click('#tab-project');
+  const command = `dart pub add dartpollo:${version('dartpollo')} equatable gql json_annotation ` +
+    `dev:build_runner dev:dartpollo_generator:${version('dartpollo_generator')} dev:json_serializable`;
+  await eventually(() => text(page, '#pub-add'), command);
+});
+
 const pwned = 'void pwned() {}';
 /** Option values that would put code into the generated file. */
 const hostileOptions = {

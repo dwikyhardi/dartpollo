@@ -292,9 +292,10 @@ function showProject(files: Record<string, string>): void {
   const paths = Object.keys(files).flatMap((path, index) => (index ? [', ', h('code', {}, path)] : [h('code', {}, path)]));
   $('project-files').replaceChildren(...paths);
   $('operations-path').textContent = operationsPath(options);
+  const { generatorVersion, runtimeVersion } = root.dataset;
   $('pub-add').textContent =
-    `dart pub add ${options.generateHelpers ? 'dartpollo:0.1.0-alpha.6 ' : ''}equatable gql json_annotation ` +
-    'dev:build_runner dev:dartpollo_generator:0.1.0-alpha.6 dev:json_serializable';
+    `dart pub add ${options.generateHelpers ? `dartpollo:${runtimeVersion} ` : ''}equatable gql json_annotation ` +
+    `dev:build_runner dev:dartpollo_generator:${generatorVersion} dev:json_serializable`;
 }
 
 /** The operation to run. Kept while the text has an error, so Run never moves to another one by itself. */

@@ -1,6 +1,7 @@
 ---
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { generatorVersion, runtimeVersion } from '../data/versions.ts';
 import DocsLayout from '../layouts/DocsLayout.astro';
 import { defaultOptions, namingSchemes } from '../playground/build-yaml.ts';
 import examples from '../playground/examples.json';
@@ -39,7 +40,7 @@ const switches = [
   wide
   connectAnywhere
 >
-  <div id="playground">
+  <div id="playground" data-generator-version={generatorVersion} data-runtime-version={runtimeVersion}>
     <header class="intro">
       <h1>Playground</h1>
       <p>Edit a GraphQL schema and operations, and see the Dart code that Dartpollo generates from them.</p>
