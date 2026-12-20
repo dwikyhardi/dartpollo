@@ -6,16 +6,28 @@ export interface OpenOptions {
   hash?: string;
   /** Milliseconds the generator may take for one run. */
   timeLimit?: number;
+  /** The generator leaves every request that holds this text unanswered, so the time limit stops it. */
+  unanswered?: string;
 }
 
 /** Opens the playground in a new, empty profile and waits for its first result. */
-export async function openPlayground(browser: Browser, site: string, { hash, timeLimit }: OpenOptions = {}) {
+export async function openPlayground(browser: Browser, site: string, { hash, timeLimit, unanswered }: OpenOptions = {}) {
   const { page, recording } = await openPage(browser, { permissions: ['clipboard-read', 'clipboard-write'] });
   if (timeLimit) {
     await page.route(`${site}playground/`, async (route) => {
       const response = await route.fetch();
       const body = (await response.text()).replace('<div id="playground"', `$& data-time-limit="${timeLimit}"`);
       await route.fulfill({ response, body });
+    });
+  }
+  if (unanswered) {
+    // Runs before the generator sets `onmessage`, so it can stop a request from reaching it.
+    const ignore = `self.addEventListener('message', (event) => {
+      if (String(event.data).includes(${JSON.stringify(unanswered)})) event.stopImmediatePropagation();
+    });\n`;
+    await page.route(/\/_astro\/generator\.[\w-]+\.js$/, async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: ignore + (await response.text()) });
     });
   }
   await page.goto(`${site}playground/${hash ? `#${hash}` : ''}`);

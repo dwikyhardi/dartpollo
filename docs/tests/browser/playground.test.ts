@@ -271,17 +271,19 @@ const smallSchema = 'type Query { viewer: User! } type User { id: ID! friend: Us
 const doublingFragments = `{ viewer { ...F0 } }\n${Array.from({ length: 26 }, (_, i) =>
   `fragment F${i} on User { id ${i < 25 ? `...F${i + 1} friend { ...F${i + 1} }` : ''} }`).join('\n')}`;
 
-const slowInputs: [string, (page: Page) => Promise<unknown>, (page: Page) => Promise<unknown>][] = [
-  ['hundreds of operations on a very large schema', async (page) => {
+// The large request is left unanswered by the test, because how long the generator
+// takes for it depends on the generator. The doubling fragments are slow by nature.
+const slowInputs: [string, (page: Page) => Promise<unknown>, (page: Page) => Promise<unknown>, string?][] = [
+  ['hundreds of operations on a very large schema, left unanswered,', async (page) => {
     await paste(page, 'Operations', manyOperations);
     await failed(page, 'Operations, line 1');
-  }, (page) => openSchema(page, largeSchema(1500))],
+  }, (page) => openSchema(page, largeSchema(1500)), 'Type1499'],
   ['fragments that double 25 times', (page) => openSchema(page, smallSchema), async (page) => {
     await page.click('#tab-operations');
     await paste(page, 'Operations', doublingFragments);
   }],
 ];
-for (const [name, prepare, start] of slowInputs) {
+for (const [name, prepare, start, unanswered] of slowInputs) {
   pageTest(`${name} stop at the time limit while the page keeps working`, async ({ page }) => {
     await prepare(page);
     const freeze = await longestFreeze(page, async () => {
@@ -298,7 +300,7 @@ for (const [name, prepare, start] of slowInputs) {
     await type(page, 'Operations', 'query Again { viewer { id } }');
     await generated(page);
     assert.match(await copied(page), /class Again/);
-  }, { timeLimit: 2000 });
+  }, { timeLimit: 2000, unanswered });
 }
 
 pageTest('a very large schema generates within the normal limit, with the same code as in Node', async ({ page }) => {
