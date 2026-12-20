@@ -148,6 +148,23 @@ bool hasValue(Object? obj) {
 String dartStringLiteral(String text) =>
     "'${escapeBeyondQuotes(text).replaceAll("'", r"\'").replaceAll('\n', r'\n')}'";
 
+/// [text] with the escapes it needs inside a GraphQL string.
+///
+/// gql's `printNode` writes the value of a text node as it is, so a document
+/// that is sent must already hold these escapes.
+String graphqlStringContent(String text) => text.replaceAllMapped(
+  RegExp(r'["\\\x00-\x1f]'),
+  (match) => switch (match[0]!) {
+    '"' => r'\"',
+    r'\' => r'\\',
+    '\n' => r'\n',
+    '\r' => r'\r',
+    '\t' => r'\t',
+    final other =>
+      '\\u${other.codeUnitAt(0).toRadixString(16).padLeft(4, '0')}',
+  },
+);
+
 /// Escapes what `literalString` of `code_builder` leaves as it is. That function
 /// only handles quotes and line feeds.
 String escapeBeyondQuotes(String text) => text

@@ -9,6 +9,9 @@ import 'package:test/test.dart';
 const _text = r"""x\\') evil $y ${z} \"q\" \n \r""";
 const _literal = r"""'x\\\') evil \$y \${z} "q" \n \r'""";
 
+/// The same text in a document, with the escapes that GraphQL needs.
+const _sentLiteral = r"""'x\\\\\') evil \$y \${z} \\"q\\" \\n \\r'""";
+
 void main() {
   test('a literal holds any text', () {
     expect(dartStringLiteral('plain "text"'), "'plain \"text\"'");
@@ -65,8 +68,9 @@ void main() {
 
         // Two fields, one input field and one enum value.
         expect('@Deprecated($_literal)'.allMatches(generated), hasLength(4));
+        expect(_literal.allMatches(generated), hasLength(4));
         // Two defaults and two arguments.
-        expect(_literal.allMatches(generated), hasLength(8));
+        expect(_sentLiteral.allMatches(generated), hasLength(4));
         expect('evil'.allMatches(generated), hasLength(8));
         // Required by StringValueNode.
         expect(

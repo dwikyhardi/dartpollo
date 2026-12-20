@@ -1,8 +1,12 @@
 ## 0.1.0-alpha.8
 
 - **Security:** text from a schema or an operation can no longer become code in the generated Dart. Deprecation reasons and text values were not fully escaped. Update before you generate code from a schema you do not control.
-- Text values with `$`, a backslash or a line break now reach the server unchanged
+- Text values with a quote, a backslash or a line break are now sent as valid GraphQL with the same value. Before, `printNode` of `gql`, which `HttpLink` and `DioLink` use, wrote them without escapes, so the server got a syntax error or a different text. Generated documents now hold each text value with its GraphQL escapes, and block strings become normal strings with the same value
 - With `optimize_document_nodes`, a variable with a text default no longer generates code that does not compile
+- With `append_type_name`, `build_runner watch` no longer keeps an outdated document after a change of only arguments, variables or directives
+- `build_runner watch` no longer keeps outdated output after a change only in a file of the top-level `fragments_glob`
+- Faster builds for many operations on a large schema
+- Bumped `dartpollo_annotation` to `^0.1.0-alpha.8`, which reads a `dart_type` without `imports`
 
 ## 0.1.0-alpha.7
 
