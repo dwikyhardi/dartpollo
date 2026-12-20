@@ -17,31 +17,35 @@ void main() {
   final count = int.parse(Platform.environment['MOCK_OPERATIONS'] ?? '400');
   final source = path == null ? shopSchema : File(path).readAsStringSync();
 
-  test('random operations never cause an unexpected error', () async {
-    final api = MockApi(source);
-    final plain = api.link();
-    final failing = api.link()
-      ..fail(const MockFailure(empty: true, chance: 0.2));
-    final problems = <String>{};
-    for (var i = 0; i < count; i++) {
-      final query = _Writer(api.schema, Random(i)).operation();
-      final document = api.read(query);
-      expect(document.errors, isEmpty, reason: query);
-      for (final mock in [plain, failing]) {
-        final result = (await mock.answer(document)).result;
-        for (final error in result.errors) {
-          final isExpected =
-              error.message.contains('no rule for the custom scalar') ||
-              error.message.contains('was not found') ||
-              error.message.contains('with this ID') ||
-              error.message.contains('is not a cursor') ||
-              error.message.contains('the limit of this server');
-          if (!isExpected) problems.add('${error.message} at ${error.path}');
+  test(
+    'random operations never cause an unexpected error',
+    () async {
+      final api = MockApi(source);
+      final plain = api.link();
+      final failing = api.link()
+        ..fail(const MockFailure(empty: true, chance: 0.2));
+      final problems = <String>{};
+      for (var i = 0; i < count; i++) {
+        final query = _Writer(api.schema, Random(i)).operation();
+        final document = api.read(query);
+        expect(document.errors, isEmpty, reason: query);
+        for (final mock in [plain, failing]) {
+          final result = (await mock.answer(document)).result;
+          for (final error in result.errors) {
+            final isExpected =
+                error.message.contains('no rule for the custom scalar') ||
+                error.message.contains('was not found') ||
+                error.message.contains('with this ID') ||
+                error.message.contains('is not a cursor') ||
+                error.message.contains('the limit of this server');
+            if (!isExpected) problems.add('${error.message} at ${error.path}');
+          }
         }
       }
-    }
-    expect(problems.take(20), isEmpty);
-  }, timeout: const Timeout(Duration(minutes: 5)));
+      expect(problems.take(20), isEmpty);
+    },
+    timeout: const Timeout(Duration(minutes: 5)),
+  );
 }
 
 class _Writer {
