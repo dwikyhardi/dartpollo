@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build:generator": "cd playground && dart pub get --enforce-lockfile && dart compile js -O2 --no-source-maps -o ../src/playground/generated/generator.js web/generator.dart && cp pubspec.lock ../src/playground/generated/pubspec.lock",
+    "build:generator": "cd playground && dart pub get && dart compile js -O2 --no-source-maps -o ../src/playground/generated/generator.js web/generator.dart && cp pubspec.lock ../src/playground/generated/pubspec.lock",
     "build": "npm run build:generator && astro build",
     "preview": "astro preview",
     "check:links": "python3 scripts/check_links.py",
