@@ -141,6 +141,20 @@ bool hasValue(Object? obj) {
   return obj != null && obj.toString().isNotEmpty;
 }
 
+/// [text] as a Dart string literal.
+///
+/// Text from a schema or an operation can contain anything. It must not be able
+/// to end the literal and continue as code.
+String dartStringLiteral(String text) =>
+    "'${escapeBeyondQuotes(text).replaceAll("'", r"\'").replaceAll('\n', r'\n')}'";
+
+/// Escapes what `literalString` of `code_builder` leaves as it is. That function
+/// only handles quotes and line feeds.
+String escapeBeyondQuotes(String text) => text
+    .replaceAll(r'\', r'\\')
+    .replaceAll(r'$', r'\$')
+    .replaceAll('\r', r'\r');
+
 /// Proceeds deprecated annotation
 List<String> proceedDeprecated(
   List<DirectiveNode>? directives,
@@ -157,10 +171,10 @@ List<String> proceedDeprecated(
         ?.value;
 
     final reason = reasonValueNode is StringValueNode
-        ? reasonValueNode.value.replaceAll("'", "\\'").replaceAll(r'$', r'\$')
+        ? reasonValueNode.value
         : 'No longer supported';
 
-    annotations.add("Deprecated('$reason')");
+    annotations.add('Deprecated(${dartStringLiteral(reason)})');
   }
 
   return annotations;

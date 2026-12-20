@@ -1,3 +1,9 @@
+## 0.1.0-alpha.8
+
+- **Security:** text from a schema or an operation can no longer become code in the generated Dart. Deprecation reasons and text values were not fully escaped. Update before you generate code from a schema you do not control.
+- Text values with `$`, a backslash or a line break now reach the server unchanged
+- With `optimize_document_nodes`, a variable with a text default no longer generates code that does not compile
+
 ## 0.1.0-alpha.7
 
 - Link the documentation website from package metadata and the README

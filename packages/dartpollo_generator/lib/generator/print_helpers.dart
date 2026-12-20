@@ -405,8 +405,8 @@ String _generateDefaultValueCode(DefaultValueNode defaultValue) {
 /// Converts a ValueNode into proper gql AST constructor code for defaults.
 String _valueNodeToAstCode(ValueNode value) {
   if (value is StringValueNode) {
-    final escaped = value.value.replaceAll("'", "\\'");
-    return "StringValueNode(value: '$escaped')";
+    return 'StringValueNode(value: ${dartStringLiteral(value.value)}, '
+        'isBlock: ${value.isBlock})';
   }
   if (value is IntValueNode) {
     return "IntValueNode(value: '${value.value}')";
@@ -509,7 +509,7 @@ void _writeOptimizedSelection(
 /// Converts a ValueNode to its string representation for code generation.
 String _valueNodeToString(ValueNode value) {
   if (value is StringValueNode) {
-    return "'${value.value}'";
+    return dartStringLiteral(value.value);
   }
   if (value is IntValueNode) {
     return value.value;
@@ -540,6 +540,15 @@ String _valueNodeToString(ValueNode value) {
   return 'null'; // Fallback for unsupported types
 }
 
+/// `gql_code_builder` writes strings with `literalString`.
+class _EscapeStrings extends TransformingVisitor {
+  @override
+  StringValueNode visitStringValueNode(StringValueNode node) => StringValueNode(
+    value: escapeBeyondQuotes(node.value),
+    isBlock: node.isBlock,
+  );
+}
+
 Spec generateQuerySpec(
   QueryDefinition definition, {
   bool optimizeDocumentNodes = false,
@@ -553,7 +562,9 @@ Spec generateQuerySpec(
         Code('final ${definition.documentName.constantCase} = '),
         optimizeDocumentNodes
             ? Code(_generateOptimizedDocumentNode(definition.document))
-            : dart.fromNode(definition.document).code,
+            : dart
+                  .fromNode(transform(definition.document, [_EscapeStrings()]))
+                  .code,
         const Code(';'),
       ]),
   );
