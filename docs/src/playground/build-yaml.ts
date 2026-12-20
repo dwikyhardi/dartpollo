@@ -42,7 +42,7 @@ export const fragmentsPath = 'lib/graphql/fragments/shared.graphql';
 export const operationsPath = (options: Options) =>
   `lib/graphql/${/^\w+$/.test(options.fileName) ? options.fileName : defaultOptions.fileName}.graphql`;
 
-const list = (text: string) => text.split(',').map((item) => item.trim()).filter(Boolean);
+export const list = (text: string) => text.split(',').map((item) => item.trim()).filter(Boolean);
 
 /** Quotes everything YAML could read as something other than this exact text. */
 function scalar(text: string): string {

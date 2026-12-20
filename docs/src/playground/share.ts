@@ -1,4 +1,4 @@
-import { defaultOptions, namingSchemes, type Options, type ScalarOption } from './build-yaml.ts';
+import { defaultOptions, list, namingSchemes, type Options, type ScalarOption } from './build-yaml.ts';
 import type { Shared } from './types.ts';
 
 /** Longer links get cut off by chat and mail programs. */
@@ -68,6 +68,46 @@ export function readShared(value: unknown): Shared {
     options: readOptions(from.options),
     ...(from.variables === undefined ? {} : { variables: typed(from.variables, '') }),
     ...(from.endpoint === undefined ? {} : { endpoint: typed(from.endpoint, '') }),
+  };
+}
+
+const shown = (text: string) => JSON.stringify(text.length > 60 ? `${text.slice(0, 60)}…` : text);
+const one = (shape: RegExp) => (text: string) => !text.trim() || shape.test(text.trim());
+const each = (shape: RegExp) => (text: string) => list(text).every((item) => shape.test(item));
+const graphqlName = /^[_A-Za-z]\w*$/;
+const dartType = /^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)?(<[\w$.<>?, ]*>)?\??$/;
+const dartImport = /^(dart:\w+|package:\w+\/[\w\-./]*\w\.dart|[\w\-./]*\w\.dart)$/;
+
+/**
+ * Puts the default in place of each option value that does not have the shape
+ * its option needs, and says which. Values from a link or from storage are
+ * untrusted, and the generator writes these into the code, where a line break
+ * or a quote could end a comment or a string.
+ */
+export function keepShaped(options: Options): { options: Options; refused: string[] } {
+  const refused: string[] = [];
+  const check = (label: string, value: string, fits: (text: string) => boolean, shape: string, fallback: string) => {
+    if (fits(value)) return value;
+    refused.push(`${label} was reset, because ${shown(value)} is not ${shape}.`);
+    return fallback;
+  };
+  return {
+    options: {
+      ...options,
+      fileName: check('The operations file name', options.fileName, one(/^\w+$/), 'made of letters, digits and _', defaultOptions.fileName),
+      typeNameField: check('type_name_field', options.typeNameField, one(graphqlName), 'a GraphQL name', defaultOptions.typeNameField),
+      ignoreForFile: check('ignore_for_file', options.ignoreForFile, each(/^(type=)?[A-Za-z_]\w*$/), 'a list of lint names', ''),
+      scalars: options.scalars.map((scalar, index) => {
+        const label = (key: string) => `${key} of scalar_mapping ${index + 1}`;
+        return {
+          graphqlType: check(label('graphql_type'), scalar.graphqlType, one(graphqlName), 'a GraphQL name', ''),
+          dartType: check(label('dart_type'), scalar.dartType, one(dartType), 'a Dart type', ''),
+          imports: check(label('imports'), scalar.imports, each(dartImport), 'a list of Dart imports', ''),
+          parserImport: check(label('custom_parser_import'), scalar.parserImport, one(dartImport), 'a Dart import', ''),
+        };
+      }),
+    },
+    refused,
   };
 }
 

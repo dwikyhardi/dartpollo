@@ -583,6 +583,32 @@ test('an address in a link that is not a web address is dropped', async (context
 
 // --- Text that tries to run as code -------------------------------------------
 
+const pwned = 'void pwned() {}';
+/** Option values that would put code into the generated file. */
+const hostileOptions = {
+  ignoreForFile: `must_be_immutable\n${pwned}`,
+  scalars: [{ graphqlType: 'Stamp', dartType: `DateTime x; ${pwned} DateTime`, imports: '', parserImport: '' }],
+};
+
+pageTest('option values from a link that could become code are reset, and the page says why', async ({ page }) => {
+  await waitForText(page, '#notice-text', 'ignore_for_file was reset, because "must_be_immutable\\nvoid pwned() {}" is not a list of lint names.');
+  await waitForText(page, '#notice-text', 'dart_type of scalar_mapping 1 was reset');
+  await generated(page);
+  assert.ok(!(await copied(page)).includes('pwned'));
+}, { hash: link({ ...shared, options: hostileOptions }) });
+
+pageTest('saved option values that could become code are reset, and the page says why', async ({ page }) => {
+  await page.evaluate((work) => localStorage.setItem('dartpollo-playground:work', JSON.stringify(work)), { ...shared, options: hostileOptions });
+  await page.reload();
+  await ready(page);
+  await waitForText(page, '#notice-text', 'Some saved options were not restored.');
+  await waitForText(page, '#notice-text', 'ignore_for_file was reset');
+  await generated(page);
+  const code = await copied(page);
+  assert.match(code, /class FromLink/);
+  assert.ok(!code.includes('pwned'));
+});
+
 test('tricky text in every part of a share link stays text', async () => {
   const scalar = { graphqlType: trickyText, dartType: trickyText, imports: trickyText, parserImport: trickyText };
   const endpoint = `https://example.invalid/${trickyText}`;

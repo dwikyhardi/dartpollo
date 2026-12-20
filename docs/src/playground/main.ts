@@ -19,7 +19,7 @@ import {
   type Payload,
 } from './request.ts';
 import { addHeader, addScalar, showHeaders, showScalars } from './rows.ts';
-import { decodeShare, encodeShare, maxFieldLength, maxLinkLength } from './share.ts';
+import { decodeShare, encodeShare, keepShaped, maxFieldLength, maxLinkLength } from './share.ts';
 import { clearAll, forgetHeaders, loadHeaders, loadWork, saveHeaders, saveWork } from './storage.ts';
 import type { GeneratorProblem, GeneratorResult, Header, Operation, Shared, Work } from './types.ts';
 
@@ -634,14 +634,14 @@ function showNotice(lines: string[]): void {
   announce(all.join(' '));
 }
 
-/** Opens the share link in the address bar. False when there is none. */
-async function openLink(own: Work | null): Promise<boolean> {
+/** Opens the share link in the address bar. False when there is none. [notes] join its notice. */
+async function openLink(own: Work | null, notes: string[] = []): Promise<boolean> {
   let shared: Shared | null;
   try {
     shared = await decodeShare(location.hash);
   } catch (error) {
     history.replaceState(null, '', location.pathname + location.search);
-    showNotice([(error as Error).message]);
+    showNotice([(error as Error).message, ...notes]);
     return false;
   }
   if (!shared) return false;
@@ -651,12 +651,13 @@ async function openLink(own: Work | null): Promise<boolean> {
   keep();
   ownWork = own && !matchingExample(own) ? own : null;
   paused = ownWork !== null;
+  const { options, refused } = keepShaped(shared.options);
   // As the browser reads it: a look-alike letter shows up as xn--….
-  setWork({ ...shared, variables: shared.variables ?? '', endpoint: address?.href ?? '', linkHost: address?.hostname }, true);
+  setWork({ ...shared, options, variables: shared.variables ?? '', endpoint: address?.href ?? '', linkHost: address?.hostname }, true);
 
   const lines = ['This version came from a shared link.'];
   if (address) lines.push(`It includes the server address ${address.href}. Nothing has been sent there.`);
-  showNotice(lines);
+  showNotice([...lines, ...refused, ...notes]);
   return true;
 }
 
@@ -762,5 +763,12 @@ addEventListener('hashchange', () => void openLink(paused ? ownWork : collect())
 
 selectInput('tab-operations');
 selectOutput('tab-dart');
-const saved = loadWork();
-if (!(await openLink(saved))) setWork(saved ?? examples[0].work, false);
+const loaded = loadWork();
+// Saved work is as untrusted as a link: other code on this site can write it.
+const checked = loaded && keepShaped(loaded.options);
+const saved = loaded && { ...loaded, options: checked!.options };
+const notes = checked?.refused.length ? ['Some saved options were not restored.', ...checked.refused] : [];
+if (!(await openLink(saved, notes))) {
+  setWork(saved ?? examples[0].work, false);
+  if (notes.length && $('notice').hidden) showNotice(notes);
+}

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
-import { defaultOptions } from '../../src/playground/build-yaml.ts';
-import { decodeShare, encodeShare, maxLinkLength } from '../../src/playground/share.ts';
+import { buildYaml, defaultOptions, type Options } from '../../src/playground/build-yaml.ts';
+import { decodeShare, encodeShare, keepShaped, maxLinkLength } from '../../src/playground/share.ts';
 import type { Shared } from '../../src/playground/types.ts';
 
 const shared: Shared = {
@@ -89,4 +89,39 @@ test('a schema that does not compress exceeds the length limit', async () => {
   const noise = Array.from({ length: 4000 }, (_, i) => Math.sin(i + 1)).join(' ');
   assert.ok((await encodeShare({ ...shared, schema: noise })).length > maxLinkLength);
   assert.ok((await encodeShare(shared)).length < maxLinkLength);
+});
+
+test('option values that could become code are reset, with the reason', () => {
+  const pwned = 'void pwned() {}';
+  const hostile: Options = {
+    ...defaultOptions,
+    fileName: `a';\n${pwned}`,
+    typeNameField: `__typename }\n${pwned}`,
+    ignoreForFile: `must_be_immutable\n${pwned}`,
+    scalars: [{
+      graphqlType: `Date\n${pwned}`,
+      dartType: `DateTime x; ${pwned} DateTime`,
+      imports: `package:a/a.dart';\n${pwned}//`,
+      parserImport: `package:a/b.dart';\n${pwned}//`,
+    }],
+  };
+  const { options, refused } = keepShaped(hostile);
+  assert.deepEqual(options, { ...defaultOptions, scalars: [{ graphqlType: '', dartType: '', imports: '', parserImport: '' }] });
+  assert.equal(refused.length, 7);
+  assert.ok(refused.includes('ignore_for_file was reset, because "must_be_immutable\\nvoid pwned() {}" is not a list of lint names.'), refused.join('\n'));
+  assert.ok(!buildYaml(options, false).includes('pwned'));
+});
+
+test('option values of the right shape are kept', () => {
+  const fine: Options = {
+    ...defaultOptions,
+    fileName: 'my_operations',
+    typeNameField: ' kind ',
+    ignoreForFile: 'type=lint, must_be_immutable , UNUSED_IMPORT',
+    scalars: [
+      { graphqlType: 'Date', dartType: 'Map<String, List<int>>?', imports: 'package:my_app/scalars.dart, dart:core', parserImport: '../src/parse.dart' },
+      { graphqlType: '', dartType: '', imports: '', parserImport: '' },
+    ],
+  };
+  assert.deepEqual(keepShaped(fine), { options: fine, refused: [] });
 });
