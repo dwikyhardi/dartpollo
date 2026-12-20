@@ -1,0 +1,18 @@
+# https://github.com/dart-lang/lints#migrating-from-packagepedantic
+include: package:pedantic_mono/analysis_options.yaml
+
+analyzer:
+  exclude:
+    - "example/**"
+    - "tool/parity/**"
+    - "**/*.g.dart"
+    - "**/*.graphql.dart"
+  language:
+    strict-casts: true
+
+linter:
+  rules:
+    always_put_control_body_on_new_line: false
+    comment_references: false
+    prefer_single_quotes: true
+    lines_longer_than_80_chars: false

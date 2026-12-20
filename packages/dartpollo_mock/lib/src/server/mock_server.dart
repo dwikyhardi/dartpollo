@@ -1,0 +1,526 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io' hide BytesBuilder;
+import 'dart:typed_data';
+
+import 'package:gql_exec/gql_exec.dart' show GraphQLError;
+
+import '../api.dart';
+import '../data/store.dart';
+import '../engine/execute.dart' show ExecutionResult;
+import '../engine/source.dart';
+import '../link.dart';
+import '../settings.dart';
+import 'control_api.dart';
+import 'guard.dart';
+import 'page.g.dart';
+
+/// A server that cannot start, with a message written for the developer.
+class MockServerException implements Exception {
+  const MockServerException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+/// Serves a [MockApi] over HTTP, with a control page.
+class MockServer {
+  MockServer._(this._server, this._api, this._guard, this._log, this._state)
+    : failures = [..._api.settings.failures] {
+    _shared = _newLink(demo: false);
+    _server.listen(
+      (request) => unawaited(_handle(request)),
+      onError: (Object e) => _log('Connection error: $e'),
+    );
+  }
+
+  /// Starts the server. [token] is the password of the control page, which is
+  /// required as soon as others can reach the server.
+  static Future<MockServer> start(
+    MockApi api, {
+    String? token,
+    void Function(String line)? log,
+  }) async {
+    final settings = api.settings.server;
+    final guard = Guard(settings, token);
+    if (guard.problem case final problem?) throw MockServerException(problem);
+    final HttpServer server;
+    try {
+      server = await HttpServer.bind(settings.host, settings.port);
+    } on SocketException catch (e) {
+      throw MockServerException(
+        'Cannot listen on ${settings.host}:${settings.port}: '
+        '${e.osError?.message ?? e.message}. Choose another port with --port.',
+      );
+    }
+    server
+      ..idleTimeout = const Duration(seconds: 60)
+      ..defaultResponseHeaders.clear();
+    final stateFile = settings.demo ? null : settings.stateFile;
+    final result = MockServer._(
+      server,
+      api,
+      guard,
+      log ?? (_) {},
+      stateFile == null ? null : File(stateFile),
+    );
+    await result._loadState();
+    return result;
+  }
+
+  static const _bodyTimeout = Duration(seconds: 15);
+  static const _maxVisitors = 200;
+  static const _visitorBytes = 100000;
+  static const _keptRequests = 200;
+
+  final HttpServer _server;
+  final Guard _guard;
+  final void Function(String line) _log;
+  final File? _state;
+  MockApi _api;
+  int _open = 0;
+  bool _isClosed = false;
+
+  /// The failures that are used now, for all visitors.
+  final List<MockFailure> failures;
+
+  /// The data when all clients share it.
+  late final MockLink _shared;
+
+  /// The data of each visitor of a demo, the latest one last.
+  final Map<String, MockLink> _visitors = {};
+
+  MockApi get api => _api;
+  int get port => _server.port;
+
+  /// The address without a path.
+  Uri get address {
+    final host = _server.address.address;
+    final isAny = host == '0.0.0.0' || host == '::';
+    return Uri(scheme: 'http', host: isAny ? '127.0.0.1' : host, port: port);
+  }
+
+  Uri get graphQLAddress => address.replace(path: _api.settings.server.path);
+
+  /// Continues with another schema or other settings. Data that was changed
+  /// stays. The address needs a restart to change.
+  void useApi(MockApi api) {
+    if (!identical(api.settings, _api.settings)) {
+      failures
+        ..clear()
+        ..addAll(api.settings.failures);
+    }
+    _api = api;
+    for (final link in [_shared, ..._visitors.values]) {
+      link.useApi(api);
+    }
+  }
+
+  Future<void> close() async {
+    _isClosed = true;
+    await _server.close(force: true);
+    await _saving;
+    if (_isDirty) await _save();
+  }
+
+  // --- Data ------------------------------------------------------------------
+
+  MockLink _newLink({required bool demo}) {
+    final limits = _api.settings.limits;
+    return MockLink(
+      _api,
+      keepVariables: _api.settings.server.logVariables,
+      keepRequests: _keptRequests,
+      failures: failures,
+      store: MockStore(
+        demo && limits.storedBytes > _visitorBytes
+            ? MockLimits(
+                storedObjects: limits.storedObjects,
+                storedBytes: _visitorBytes,
+              )
+            : limits,
+      ),
+    );
+  }
+
+  /// The data that [address] sees.
+  MockLink linkFor(String address) {
+    if (!_api.settings.server.demo) return _shared;
+    final link = _visitors.remove(address) ?? _newLink(demo: true);
+    _visitors[address] = link;
+    if (_visitors.length > _maxVisitors) _visitors.remove(_visitors.keys.first);
+    return link;
+  }
+
+  bool _isDirty = false;
+  Future<void>? _saving;
+
+  Future<void> _loadState() async {
+    final file = _state;
+    if (file == null) return;
+    final store = _shared.store;
+    if (file.existsSync()) {
+      try {
+        store.load(
+          jsonDecode(await file.readAsString()),
+          _api.schema.types.keys.toSet(),
+        );
+        _log('Loaded ${store.changed.length} changed objects: ${file.path}');
+      } on Object catch (e) {
+        // Keep the file, because it can hold work of the team.
+        final copy = await file.copy('${file.path}.broken');
+        store.clear();
+        _log(
+          'Cannot read ${file.path}, so the data starts empty. The old file '
+          'is in ${copy.path}. Reason: $e',
+        );
+      }
+    }
+    store.onChange = () {
+      _isDirty = true;
+      // One write for all changes that come shortly after each other.
+      _saving ??= Future<void>.delayed(
+        const Duration(milliseconds: 300),
+        _save,
+      ).whenComplete(() => _saving = null);
+    };
+  }
+
+  Future<void> _save() async {
+    final file = _state!;
+    _isDirty = false;
+    try {
+      final next = File('${file.path}.new');
+      await next.writeAsString(jsonEncode(_shared.store.toJson()), flush: true);
+      await next.rename(file.path);
+    } on FileSystemException catch (e) {
+      _log('Cannot save the data: ${e.message} ${e.path ?? ''}');
+    }
+  }
+
+  // --- Requests --------------------------------------------------------------
+
+  Future<void> _handle(HttpRequest request) async {
+    try {
+      await _route(request);
+    } on Refusal catch (e) {
+      await _send(request, e.status, {
+        'errors': [
+          {'message': e.message},
+        ],
+      }, headers: e.headers);
+    } on SocketException {
+      // The client went away.
+    } on HttpException {
+      // The client went away.
+    } on Object catch (e, stack) {
+      _log('Unexpected error: $e\n$stack');
+      try {
+        await _send(request, 500, {
+          'errors': [
+            {'message': 'Unexpected error in the mock server. See its output.'},
+          ],
+        });
+      } on Object {
+        // The answer was already on its way.
+      }
+    }
+  }
+
+  Future<void> _route(HttpRequest request) async {
+    final path = request.uri.path;
+    if (path == '/healthz') {
+      request.response.headers.contentType = ContentType.text;
+      request.response.write('ok');
+      await request.response.close();
+      return;
+    }
+    final address = _guard.addressOf(request);
+    _guard.checkRate(address, _api.settings.limits.requestsPerMinute);
+    if (path == _api.settings.server.path) {
+      await _graphQL(request, address);
+      return;
+    }
+    if (path == '/' || path == '/control') {
+      _guard.checkHost(request);
+      await request.response.redirect(Uri(path: '/control/'));
+      return;
+    }
+    if (!path.startsWith('/control/')) {
+      throw Refusal(
+        404,
+        'Nothing is here. GraphQL is at ${_api.settings.server.path} and the '
+        'control page at /control/.',
+      );
+    }
+    _guard
+      ..checkHost(request)
+      ..checkOrigin(request);
+    if (path.startsWith('/control/api/')) {
+      await _control(request, address);
+      return;
+    }
+    final file = controlPage[path.substring('/control/'.length)];
+    if (file == null) throw const Refusal(404, 'There is no such file.');
+    if (request.method != 'GET' && request.method != 'HEAD') {
+      throw const Refusal(405, 'Use GET.', {'allow': 'GET, HEAD'});
+    }
+    final (type, text) = file;
+    final bytes = utf8.encode(text);
+    request.response.headers
+      ..set('content-type', type)
+      ..set('cache-control', 'no-store')
+      ..set('x-content-type-options', 'nosniff')
+      ..set('referrer-policy', 'no-referrer')
+      ..set('cross-origin-resource-policy', 'same-origin')
+      ..set(
+        'content-security-policy',
+        "default-src 'none'; script-src 'self'; style-src 'self'; "
+            "img-src 'self' data:; connect-src 'self'; form-action 'none'; "
+            "base-uri 'none'; frame-ancestors 'none'",
+      )
+      ..contentLength = bytes.length;
+    if (request.method != 'HEAD') request.response.add(bytes);
+    await request.response.close();
+  }
+
+  Future<void> _control(HttpRequest request, String address) async {
+    final access = _guard.access(request, address);
+    final body = request.method == 'GET'
+        ? const <String, Object?>{}
+        : await _json(request);
+    final result = ControlApi(this, linkFor(address), access).run(
+      request.method,
+      request.uri.path.substring('/control/api/'.length),
+      request.uri.queryParameters,
+      body,
+    );
+    await _send(request, 200, result);
+  }
+
+  Future<void> _graphQL(HttpRequest request, String address) async {
+    final headers = _corsHeaders(request);
+    if (request.method == 'OPTIONS') {
+      await request.drain<void>();
+      headers.forEach(request.response.headers.set);
+      request.response.statusCode = 204;
+      await request.response.close();
+      return;
+    }
+    if (_open >= _api.settings.limits.openRequests) {
+      throw Refusal(503, 'The mock server is busy. Try again in a moment.', {
+        ...headers,
+        'retry-after': '1',
+      });
+    }
+    _open++;
+    try {
+      await _answer(request, address, headers);
+    } on Refusal catch (e) {
+      // Websites can only read the reason with these headers.
+      throw Refusal(e.status, e.message, {...headers, ...e.headers});
+    } finally {
+      _open--;
+    }
+  }
+
+  Future<void> _answer(
+    HttpRequest request,
+    String address,
+    Map<String, String> headers,
+  ) async {
+    final Map<String, Object?> body;
+    switch (request.method) {
+      case 'POST':
+        body = await _json(request);
+      case 'GET':
+        final query = request.uri.queryParameters;
+        final variables = query['variables'];
+        body = {
+          ...query,
+          if (variables != null && variables.isNotEmpty)
+            'variables': _decode(variables, 'variables'),
+        };
+      default:
+        throw const Refusal(405, 'Send operations with POST.', {
+          'allow': 'GET, POST, OPTIONS',
+        });
+    }
+    final query = body['query'];
+    final name = body['operationName'];
+    final variables = body['variables'] ?? const <String, Object?>{};
+    if (query is! String || query.isEmpty) {
+      throw const Refusal(
+        400,
+        'There is no "query". Send JSON such as {"query": "{ __typename }"}.',
+      );
+    }
+    if (name is! String?) {
+      throw const Refusal(400, '"operationName" must be a text.');
+    }
+    if (variables is! Map<String, Object?>) {
+      throw const Refusal(400, '"variables" must be an object.');
+    }
+    final link = linkFor(address);
+    final reply = await link.answer(
+      _api.read(query),
+      operationName: name == '' ? null : name,
+      variables: variables,
+      onlyQueries: request.method == 'GET',
+    );
+    _log(_line(link.requests.last));
+    if (reply.status == 0) {
+      final socket = await request.response.detachSocket(writeHeaders: false);
+      socket.destroy();
+      return;
+    }
+    final wantsNewType =
+        request.headers[HttpHeaders.acceptHeader]?.any(
+          (v) => v.contains('application/graphql-response+json'),
+        ) ??
+        false;
+    final status = wantsNewType && reply.status == 200 && !reply.result.hasData
+        ? 400
+        : reply.status;
+    await _send(
+      request,
+      status,
+      _encodable(reply.result),
+      headers: headers,
+      type: wantsNewType
+          ? 'application/graphql-response+json; charset=utf-8'
+          : 'application/json; charset=utf-8',
+    );
+  }
+
+  /// The result as JSON. A custom function can return values JSON has no form
+  /// for, which is reported like an error of the operation.
+  Object _encodable(ExecutionResult result) {
+    final json = result.toJson();
+    try {
+      return utf8.encode(jsonEncode(json));
+      // ignore: avoid_catching_errors, it is how jsonEncode reports bad input
+    } on JsonUnsupportedObjectError catch (e) {
+      return ExecutionResult.failed([
+        GraphQLError(
+          message:
+              'A value cannot be sent as JSON: ${e.unsupportedObject}. Return '
+              'text, numbers, true, false, lists or maps.',
+        ),
+      ]).toJson();
+    }
+  }
+
+  String _line(MockRequest request) {
+    // The name comes from outside, so keep it to one harmless word.
+    final name = request.operationName?.replaceAll(RegExp(r'\W'), '?') ?? '';
+    final what = name.isEmpty
+        ? request.fields.take(3).join(', ')
+        : name.substring(0, name.length > 80 ? 80 : name.length);
+    return [
+      request.type ?? 'invalid',
+      what,
+      if (request.status == 0) 'no answer' else '${request.status}',
+      '${request.duration.inMilliseconds} ms',
+      if (request.errorCount > 0)
+        '${request.errorCount} ${request.errorCount == 1 ? 'error' : 'errors'}',
+      if (request.failures.isNotEmpty) '[${request.failures.join('; ')}]',
+    ].where((part) => part.isNotEmpty).join('  ');
+  }
+
+  Map<String, String> _corsHeaders(HttpRequest request) {
+    final origin = request.headers.value('origin');
+    final allowed = _api.settings.server.origins;
+    if (origin == null || allowed.isEmpty) return const {};
+    final isOpen = allowed.contains('*');
+    if (!isOpen && !allowed.contains(origin)) return const {'vary': 'Origin'};
+    final asked = request.headers.value('access-control-request-headers');
+    return {
+      'access-control-allow-origin': isOpen ? '*' : origin,
+      if (!isOpen) 'vary': 'Origin',
+      if (request.method == 'OPTIONS') ...{
+        'access-control-allow-methods': 'GET, POST, OPTIONS',
+        'access-control-allow-headers': ?asked,
+        'access-control-max-age': '600',
+      },
+    };
+  }
+
+  // --- Reading and writing ---------------------------------------------------
+
+  Future<Map<String, Object?>> _json(HttpRequest request) async {
+    final type = request.headers.contentType;
+    if (type?.mimeType != 'application/json') {
+      throw Refusal(
+        415,
+        'Send JSON with the header "Content-Type: application/json".'
+        '${type?.primaryType == 'multipart' ? ' File uploads are not supported.' : ''}',
+      );
+    }
+    final limit = _api.settings.limits.bodyBytes;
+    final tooLarge = Refusal(
+      413,
+      'The request is larger than $limit bytes, the limit of this server.',
+      const {'connection': 'close'},
+    );
+    if (request.contentLength > limit) throw tooLarge;
+    final bytes = BytesBuilder(copy: false);
+    try {
+      await for (final chunk in request.timeout(_bodyTimeout)) {
+        bytes.add(chunk);
+        if (bytes.length > limit) throw tooLarge;
+      }
+    } on TimeoutException {
+      throw const Refusal(408, 'The request took too long to arrive.', {
+        'connection': 'close',
+      });
+    }
+    final String text;
+    try {
+      text = utf8.decode(bytes.takeBytes());
+    } on FormatException {
+      throw const Refusal(400, 'The request is not UTF-8 text.');
+    }
+    final json = _decode(text, 'request');
+    if (json is List) {
+      throw const Refusal(400, 'Send one operation at a time, not a list.');
+    }
+    if (json is! Map<String, Object?>) {
+      throw const Refusal(400, 'The request must be a JSON object.');
+    }
+    return json;
+  }
+
+  Object? _decode(String text, String what) {
+    if (nestingOf(text) > MockApi.maxNesting) {
+      throw Refusal(400, 'The $what is nested too deeply.');
+    }
+    try {
+      return jsonDecode(text);
+    } on FormatException {
+      throw Refusal(400, 'The $what is not valid JSON.');
+    }
+  }
+
+  Future<void> _send(
+    HttpRequest request,
+    int status,
+    Object body, {
+    Map<String, String> headers = const {},
+    String type = 'application/json; charset=utf-8',
+  }) async {
+    if (_isClosed) return;
+    final bytes = body is List<int> ? body : utf8.encode(jsonEncode(body));
+    final response = request.response..statusCode = status;
+    headers.forEach(response.headers.set);
+    response.headers
+      ..set('content-type', type)
+      ..set('cache-control', 'no-store')
+      ..set('x-content-type-options', 'nosniff')
+      ..contentLength = bytes.length;
+    response.add(bytes);
+    await response.close();
+  }
+}

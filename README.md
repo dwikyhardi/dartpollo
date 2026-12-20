@@ -11,6 +11,7 @@ Generate typed Dart models and operation documents from local GraphQL SDL and op
 | [dartpollo_generator](packages/dartpollo_generator/) | build_runner generator for response/input types, enums, fragments and documents |
 | [dartpollo_annotation](packages/dartpollo_annotation/) | Shared configuration and query/response contracts |
 | [dartpollo](packages/dartpollo/) | Optional Dio/gql_link runtime and whole-operation cache |
+| [dartpollo_mock](packages/dartpollo_mock/) | Mock GraphQL server and test link, made from a schema |
 
 ## Start with generated types
 

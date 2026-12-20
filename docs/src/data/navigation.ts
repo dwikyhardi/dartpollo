@@ -36,6 +36,7 @@ export const navigation: NavigationGroup[] = [
       { href: '/dartpollo-client/', label: 'Dartpollo client' },
       { href: '/transport-and-links/', label: 'Transport and links' },
       { href: '/caching/', label: 'Caching' },
+      { href: '/mock-server/', label: 'Mock server' },
     ],
   },
   {

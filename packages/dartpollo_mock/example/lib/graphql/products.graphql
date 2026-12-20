@@ -1,0 +1,8 @@
+query Products($stock: Stock, $limit: Int) {
+  products(stock: $stock, limit: $limit) {
+    id
+    name
+    price
+    stock
+  }
+}

@@ -1,0 +1,7 @@
+# Only needed to compare this package with graphql-js.
+/tool/parity/
+/test/parity/
+
+# A .pubignore replaces the .gitignore of this folder.
+.dart_tool/
+.DS_Store

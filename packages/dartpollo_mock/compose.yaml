@@ -1,0 +1,25 @@
+# Put schema.graphql and, if you have one, dartpollo_mock.yaml into ./mock.
+# Then run:
+#   DARTPOLLO_MOCK_TOKEN="a long password" docker compose up --build
+services:
+  mock:
+    build: .
+    ports:
+      # Only this computer can reach it. Put a reverse proxy with HTTPS in
+      # front, or write "4000:4000" to open it to your network.
+      - "127.0.0.1:4000:4000"
+    environment:
+      DARTPOLLO_MOCK_SCHEMA: /mock/schema.graphql
+      DARTPOLLO_MOCK_STATE_FILE: /data/data.json
+      DARTPOLLO_MOCK_TOKEN: ${DARTPOLLO_MOCK_TOKEN:?Set DARTPOLLO_MOCK_TOKEN to a long password}
+    volumes:
+      - ./mock:/mock:ro
+      - data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    restart: unless-stopped
+
+volumes:
+  data:

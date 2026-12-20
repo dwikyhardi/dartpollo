@@ -1,0 +1,13 @@
+{
+  "name": "dartpollo-mock-parity",
+  "private": true,
+  "type": "module",
+  "description": "Writes the expected results of graphql-js, used only to test the Dart engine.",
+  "scripts": {
+    "golden": "node generate.mjs ../../test/parity/golden.json",
+    "fuzz": "node generate.mjs --fuzz 3000 fuzz.json"
+  },
+  "dependencies": {
+    "graphql": "17.1.0"
+  }
+}

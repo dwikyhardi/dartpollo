@@ -1,0 +1,21 @@
+# Settings for dartpollo_mock. Every entry is optional.
+
+schema: schema.graphql
+seed: 1
+
+types:
+  Product:
+    count: 12
+    fields:
+      price: {$between: [4.5, 80.0]}
+  Review:
+    fields:
+      rating: {$between: [3, 5]}
+
+mutations:
+  markHelpful: {action: none}
+
+failures:
+  - {name: Slow network, delay: 2s, enabled: false}
+  - {name: Broken product page, operation: Product, error: Something went wrong, enabled: false}
+  - {name: Empty shop, field: Query.products, empty: true, enabled: false}
