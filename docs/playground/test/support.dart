@@ -39,12 +39,18 @@ void requireFreshGenerator() {
     ])
       ...Directory(path).listSync(recursive: true).whereType<File>(),
     File('$repository/tool/introspection.dart'),
-    File('pubspec.lock'),
   ];
   for (final source in sources) {
     if (source.lastModifiedSync().isAfter(built)) {
       throw StateError('${source.path} changed after compiling. $build');
     }
+  }
+  // Pub updates the time of the lockfile without changing it, so this compares
+  // the copy that the build keeps.
+  final lockfile = File('${compiled.parent.path}/pubspec.lock');
+  if (!lockfile.existsSync() ||
+      lockfile.readAsStringSync() != File('pubspec.lock').readAsStringSync()) {
+    throw StateError('pubspec.lock changed after compiling. $build');
   }
 }
 
