@@ -278,6 +278,68 @@ mutations:
 
 Changes stay in memory until the server stops. **Reset data** on the control page removes them. `remember: false` switches this off, and `stateFile` keeps the changes over restarts.
 
+## File uploads
+
+Mutations with the scalar `Upload` accept files in the [multipart request format](https://github.com/jaydenseric/graphql-multipart-request-spec), which `DioLink` and `HttpLink` use for a `MultipartFile`. `MockLink` accepts the same objects.
+
+```graphql
+scalar Upload
+
+type Photo {
+  id: ID!
+  filename: String!
+  mimeType: String!
+  size: Int!
+  url: String!
+}
+
+type Mutation {
+  uploadPhoto(file: Upload!): Photo!
+}
+```
+
+The result shows the name, type and size of the file in fields with names such as `filename`, `mimeType` and `size`. The content is dropped, so `url` stays made up. A new `Photo` is remembered like other changes.
+
+A test can check what was sent:
+
+```dart
+final file = mock.requests.last.variables!['file']! as MockFile;
+expect(file.name, 'me.jpg');
+```
+
+<details>
+<summary>Use <code>Upload</code> with generated types</summary>
+
+Map the scalar to the class of your HTTP client. Replace `my_app` with your package name:
+
+<span class="filename">build.yaml</span>
+
+```yaml
+scalar_mapping:
+  - graphql_type: Upload
+    dart_type:
+      name: MultipartFile
+      imports:
+        - package:dio/dio.dart
+    custom_parser_import: package:my_app/graphql/upload.dart
+```
+
+The link reads the file, so the functions return it as it is. Nullable files and lists need [functions of their own](../graphql-features/#custom-scalars-and-parsers):
+
+<span class="filename">lib/graphql/upload.dart</span>
+
+```dart
+import 'package:dio/dio.dart';
+
+MultipartFile fromDartMultipartFileToGraphQLUpload(MultipartFile file) => file;
+
+// The generated code needs it, but a response has no files.
+MultipartFile fromGraphQLUploadToDartMultipartFile(Object? _) =>
+    throw UnsupportedError('A response has no files.');
+```
+
+</details>
+
 ## Control page
 
 Open `http://127.0.0.1:4000/control/` to switch failures on and off, add failures, view, edit and reset data, and see recent requests. Changes to failures last until the server stops or the settings reload. Other websites cannot use this page.
@@ -373,6 +435,7 @@ location / {
   proxy_pass http://127.0.0.1:4000;
   proxy_set_header Host $http_host;
   proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+  client_max_body_size 10m; # For file uploads. The default is 1m.
 }
 ```
 
@@ -407,7 +470,8 @@ These protect a shared server. Change them under `limits:`.
 
 | Entry | Default | Meaning |
 |---|---|---|
-| `bodyBytes` | 256000 | Size of a request |
+| `bodyBytes` | 256000 | Size of a request, without files |
+| `uploadBytes` | 10000000 | Size of a request with files |
 | `depth` | 20 | Levels of fields in an operation |
 | `fields` | 50000 | Fields in one response, and other work for it |
 | `listLength` | 1000 | Items in one list |
@@ -418,4 +482,4 @@ These protect a shared server. Change them under `limits:`.
 
 ## Not supported
 
-Subscriptions return an error that says so. File uploads, several operations in one request, `@defer` and `@stream` are not supported either. The [package README](https://github.com/dwikyhardi/dartpollo/tree/main/packages/dartpollo_mock#differences-from-graphql-js) lists the known differences from `graphql-js`.
+Subscriptions return an error that says so. Several operations in one request, `@defer` and `@stream` are not supported either. The [package README](https://github.com/dwikyhardi/dartpollo/tree/main/packages/dartpollo_mock#differences-from-graphql-js) lists the known differences from `graphql-js`.

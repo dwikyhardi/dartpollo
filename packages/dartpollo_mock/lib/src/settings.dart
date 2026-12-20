@@ -279,6 +279,7 @@ class MockFailure {
 class MockLimits {
   const MockLimits({
     this.bodyBytes = 256000,
+    this.uploadBytes = 10000000,
     this.depth = 20,
     this.fields = 50000,
     this.listLength = 1000,
@@ -288,8 +289,11 @@ class MockLimits {
     this.openRequests = 200,
   });
 
-  /// The largest request in bytes.
+  /// The largest request in bytes, without files.
   final int bodyBytes;
+
+  /// The largest request with files in bytes.
+  final int uploadBytes;
 
   /// How many levels of fields an operation may have.
   final int depth;

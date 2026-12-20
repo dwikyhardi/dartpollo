@@ -9,10 +9,12 @@ import '../api.dart';
 import '../data/store.dart';
 import '../engine/execute.dart' show ExecutionResult;
 import '../engine/source.dart';
+import '../file.dart';
 import '../link.dart';
 import '../settings.dart';
 import 'control_api.dart';
 import 'guard.dart';
+import 'multipart.dart';
 import 'page.g.dart';
 
 /// A server that cannot start, with a message written for the developer.
@@ -333,6 +335,19 @@ class MockServer {
   ) async {
     final Map<String, Object?> body;
     switch (request.method) {
+      case 'POST' when _isForm(request):
+        // A browser sends a form to any website without asking it first.
+        final origin = request.headers.value('origin');
+        if (origin != null &&
+            !headers.containsKey('access-control-allow-origin') &&
+            !Guard.isOwn(origin, request)) {
+          throw const Refusal(
+            403,
+            'This website may not send files. Add it to "origins" under '
+            '"server" in the settings.',
+          );
+        }
+        body = await _form(request);
       case 'POST':
         body = await _json(request);
       case 'GET':
@@ -453,37 +468,194 @@ class MockServer {
   Future<Map<String, Object?>> _json(HttpRequest request) async {
     final type = request.headers.contentType;
     if (type?.mimeType != 'application/json') {
-      throw Refusal(
+      throw const Refusal(
         415,
-        'Send JSON with the header "Content-Type: application/json".'
-        '${type?.primaryType == 'multipart' ? ' File uploads are not supported.' : ''}',
+        'Send JSON with the header "Content-Type: application/json".',
       );
     }
-    final limit = _api.settings.limits.bodyBytes;
+    final bytes = BytesBuilder(copy: false);
+    await _read(request, _api.settings.limits.bodyBytes).forEach(bytes.add);
+    return _operation(bytes.takeBytes());
+  }
+
+  /// The body, up to [limit] bytes. A body that is a little larger is read to
+  /// the end, because a client that is still sending does not see the answer.
+  Stream<List<int>> _read(HttpRequest request, int limit) async* {
     final tooLarge = Refusal(
       413,
       'The request is larger than $limit bytes, the limit of this server.',
       const {'connection': 'close'},
     );
-    if (request.contentLength > limit) throw tooLarge;
-    final bytes = BytesBuilder(copy: false);
+    final end = limit * 4;
+    if (request.contentLength > end) throw tooLarge;
+    var length = 0;
     try {
       await for (final chunk in request.timeout(_bodyTimeout)) {
-        bytes.add(chunk);
-        if (bytes.length > limit) throw tooLarge;
+        length += chunk.length;
+        if (length > end) throw tooLarge;
+        if (length <= limit) yield chunk;
       }
     } on TimeoutException {
       throw const Refusal(408, 'The request took too long to arrive.', {
         'connection': 'close',
       });
     }
-    final String text;
+    if (length > limit) throw tooLarge;
+  }
+
+  static bool _isForm(HttpRequest request) =>
+      request.headers.contentType?.mimeType == 'multipart/form-data';
+
+  /// Reads an operation with files, as described in
+  /// https://github.com/jaydenseric/graphql-multipart-request-spec
+  Future<Map<String, Object?>> _form(HttpRequest request) async {
+    final boundary = request.headers.contentType?.parameters['boundary'] ?? '';
+    if (boundary.isEmpty || boundary.length > 70) {
+      throw const Refusal(
+        400,
+        'The header "Content-Type: multipart/form-data" needs a "boundary".',
+      );
+    }
+    final limits = _api.settings.limits;
+    final reader = MultipartReader(
+      _read(request, limits.uploadBytes),
+      boundary,
+    );
+    Map<String, Object?>? operation;
+    Map<String, List<String>>? places;
+    final files = <String, MockFile>{};
+    var textBytes = 0;
+
+    Future<Uint8List> text() async {
+      final bytes = BytesBuilder();
+      await reader.read((piece) {
+        textBytes += piece.length;
+        if (textBytes > limits.bodyBytes) {
+          throw Refusal(
+            413,
+            'The operation is larger than ${limits.bodyBytes} bytes, the '
+            'limit of this server.',
+            const {'connection': 'close'},
+          );
+        }
+        bytes.add(piece);
+      });
+      return bytes.takeBytes();
+    }
+
     try {
-      text = utf8.decode(bytes.takeBytes());
+      while (true) {
+        final headers = await reader.next();
+        if (headers == null) break;
+        final HeaderValue disposition;
+        try {
+          disposition = HeaderValue.parse(headers['content-disposition'] ?? '');
+        } on HttpException {
+          throw const Refusal(400, 'A part of the form has broken headers.');
+        }
+        final name = disposition.parameters['name'];
+        if (operation == null) {
+          if (name != 'operations') break;
+          operation = _operation(await text());
+        } else if (places == null) {
+          if (name != 'map') break;
+          places = _places(await text());
+        } else if (places.containsKey(name) && !files.containsKey(name)) {
+          var size = 0;
+          await reader.read((piece) => size += piece.length);
+          files[name!] = MockFile(
+            // Clients write a quote as %22.
+            name: disposition.parameters['filename']?.replaceAll('%22', '"'),
+            type:
+                headers['content-type']?.split(';').first.trim() ??
+                MockFile.defaultType,
+            size: size,
+          );
+        }
+      }
+    } on FormatException catch (e) {
+      throw Refusal(400, 'The form cannot be read. ${e.message}');
+    } finally {
+      await reader.finish();
+    }
+    if (operation == null || places == null) {
+      throw const Refusal(
+        400,
+        'A request with files starts with the fields "operations" and "map", '
+        'in this order.',
+      );
+    }
+    for (final MapEntry(key: name, value: paths) in places.entries) {
+      final file = files[name];
+      if (file == null) {
+        throw Refusal(400, 'The file "$name" is in "map", but was not sent.');
+      }
+      for (final path in paths) {
+        _place(file, operation, path);
+      }
+    }
+    return operation;
+  }
+
+  Map<String, List<String>> _places(Uint8List bytes) {
+    final json = _decode(_text(bytes), 'field "map"');
+    if (json is Map<String, Object?>) {
+      final places = {
+        for (final MapEntry(:key, :value) in json.entries)
+          if (value is List && value.every((path) => path is String))
+            key: value.cast<String>(),
+      };
+      if (places.length == json.length) return places;
+    }
+    throw const Refusal(
+      400,
+      'The field "map" must look like {"0": ["variables.file"]}.',
+    );
+  }
+
+  /// Puts [file] where [path] points to, such as `variables.files.0`.
+  static void _place(
+    MockFile file,
+    Map<String, Object?> operation,
+    String path,
+  ) {
+    final keys = path.split('.');
+    Object? target = operation;
+    for (final key in keys.take(keys.length - 1)) {
+      target = switch (target) {
+        Map() => target[key],
+        List() => target.elementAtOrNull(int.tryParse(key) ?? target.length),
+        _ => null,
+      };
+    }
+    final last = keys.last;
+    final index = int.tryParse(last) ?? -1;
+    if (target is Map && target.containsKey(last) && target[last] == null) {
+      target[last] = file;
+    } else if (target is List &&
+        index >= 0 &&
+        index < target.length &&
+        target[index] == null) {
+      target[index] = file;
+    } else {
+      throw Refusal(
+        400,
+        'The field "map" points to "$path", but "operations" has no null '
+        'there.',
+      );
+    }
+  }
+
+  static String _text(Uint8List bytes) {
+    try {
+      return utf8.decode(bytes);
     } on FormatException {
       throw const Refusal(400, 'The request is not UTF-8 text.');
     }
-    final json = _decode(text, 'request');
+  }
+
+  Map<String, Object?> _operation(Uint8List bytes) {
+    final json = _decode(_text(bytes), 'request');
     if (json is List) {
       throw const Refusal(400, 'Send one operation at a time, not a list.');
     }

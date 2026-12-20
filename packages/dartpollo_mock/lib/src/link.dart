@@ -12,6 +12,7 @@ import 'data/store.dart';
 import 'engine/document.dart';
 import 'engine/execute.dart';
 import 'engine/schema.dart';
+import 'file.dart';
 import 'settings.dart';
 import 'settings_check.dart';
 
@@ -100,6 +101,9 @@ class MockLink extends Link {
        failures = failures ?? [...api.settings.failures];
 
   static const _maxKeptVariables = 100000;
+
+  /// Marks the place of a file while the variables are JSON.
+  static const _fileKey = '\u0000file';
 
   MockApi _api;
   MockApi get api => _api;
@@ -250,10 +254,29 @@ class MockLink extends Link {
   @override
   Stream<Response> request(Request request, [NextLink? forward]) async* {
     final Map<String, Object?> variables;
+    final files = <MockFile>[];
     try {
       // The same conversion as in a real request, also for custom classes.
+      final json = jsonEncode(
+        request.variables,
+        toEncodable: (dynamic object) {
+          final file = MockFile.of(object);
+          // ignore: avoid_dynamic_calls, jsonEncode does the same
+          if (file == null) return object.toJson();
+          files.add(file);
+          return {_fileKey: files.length - 1};
+        },
+      );
       variables =
-          jsonDecode(jsonEncode(request.variables)) as Map<String, Object?>;
+          jsonDecode(
+                json,
+                reviver: files.isEmpty
+                    ? null
+                    : (_, value) => value is Map && value.containsKey(_fileKey)
+                          ? files[value[_fileKey] as int]
+                          : value,
+              )
+              as Map<String, Object?>;
       // ignore: avoid_catching_errors, it is how jsonEncode reports bad input
     } on JsonUnsupportedObjectError catch (e, stack) {
       throw RequestFormatException(

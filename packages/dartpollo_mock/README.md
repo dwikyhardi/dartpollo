@@ -8,6 +8,7 @@ A GraphQL mock server for Dart and Flutter. Give it a schema and get a working f
 - **A link for tests** answers the same operations without a server, port or network.
 - **Failure controls** make answers slow, wrong, empty or partial.
 - **Mutations are remembered**, so a new review shows up in the next query.
+- **File uploads** work like in a real API. Files are measured, not kept.
 - **A control page** switches failures, edits data and shows recent requests.
 
 It is written in Dart and does not need Node. Subscriptions are not supported and return an error that says so.
@@ -69,7 +70,8 @@ The [example](example/) has generated types, an app and tests. The [documentatio
 
 ## Limits of this version
 
-- No subscriptions, file uploads, batched operations, `@defer` or `@stream`.
+- No subscriptions, batched operations, `@defer` or `@stream`.
+- The content of uploaded files is dropped, so image addresses stay made up.
 - Arguments that sort a list, and range arguments such as `minPrice`, have no effect.
 - A mutation that changes several objects at once is listed as not recognised.
 - Visitors of a demo are told apart by address, so people behind one network share their changes.

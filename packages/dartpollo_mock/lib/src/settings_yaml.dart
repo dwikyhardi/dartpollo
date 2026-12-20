@@ -341,13 +341,14 @@ class _Reader {
     final all = _section(
       node,
       const {
-        'bodyBytes', 'depth', 'fields', 'listLength', 'storedObjects', //
-        'storedBytes', 'requestsPerMinute', 'openRequests',
+        'bodyBytes', 'uploadBytes', 'depth', 'fields', 'listLength', //
+        'storedObjects', 'storedBytes', 'requestsPerMinute', 'openRequests',
       },
       const ['limits'],
     );
     return MockLimits(
       bodyBytes: _int(all['bodyBytes']) ?? base.bodyBytes,
+      uploadBytes: _int(all['uploadBytes']) ?? base.uploadBytes,
       depth: _int(all['depth']) ?? base.depth,
       fields: _int(all['fields']) ?? base.fields,
       listLength: _int(all['listLength']) ?? base.listLength,

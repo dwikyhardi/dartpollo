@@ -1,5 +1,6 @@
 import 'package:gql/ast.dart';
 
+import '../file.dart';
 import 'literals.dart';
 import 'schema.dart';
 import 'suggestions.dart';
@@ -9,6 +10,9 @@ typedef OnInputError = void Function(String message, List<Object> path);
 
 const _maxInt = 2147483647;
 const _minInt = -2147483648;
+
+/// The custom scalar for files, as the GraphQL multipart request spec names it.
+const uploadScalar = 'Upload';
 
 /// Marks a value that does not fit its type.
 const Object invalid = _Invalid();
@@ -326,6 +330,11 @@ class InputValues {
         if (value is! String && !(value is num && _isWhole(value))) {
           return 'ID cannot represent value: ${inspect(value)}';
         }
+      case uploadScalar:
+        if (value is! MockFile) {
+          return 'Upload cannot represent a value that is not a file: '
+              '${inspect(value)}. Send files as multipart/form-data.';
+        }
     }
     return null;
   }
@@ -371,6 +380,9 @@ class InputValues {
           return 'ID cannot represent a non-string and non-integer value: '
               '$text';
         }
+      case uploadScalar:
+        return 'Upload cannot represent a value that is not a file: $text. '
+            'Use a variable.';
     }
     return null;
   }

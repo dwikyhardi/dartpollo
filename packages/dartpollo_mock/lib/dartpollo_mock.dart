@@ -10,6 +10,7 @@ export 'src/api.dart' show MockApi;
 export 'src/data/mutations.dart' show MutationPlan;
 export 'src/engine/execute.dart' show FieldFailure;
 export 'src/engine/schema.dart' show Schema, SchemaException;
+export 'src/file.dart' show MockFile;
 export 'src/link.dart' show MockLink, MockRequest, MockTimeoutException;
 export 'src/settings.dart'
     show

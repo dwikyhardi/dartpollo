@@ -144,8 +144,16 @@ void main() {
         body: 'x',
         headers: {'content-type': 'multipart/form-data'},
       );
-      expect(type.status, 415);
-      expect(type.error, contains('File uploads'));
+      expect(type.status, 400);
+      expect(type.error, contains('"boundary"'));
+      final text = await send(
+        server,
+        'POST',
+        '/graphql',
+        body: '{}',
+        headers: {'content-type': 'text/plain'},
+      );
+      expect(text.status, 415);
       expect((await send(server, 'PUT', '/graphql')).status, 405);
       expect((await send(server, 'GET', '/nope')).status, 404);
     });

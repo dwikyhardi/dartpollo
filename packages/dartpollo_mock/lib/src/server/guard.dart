@@ -132,7 +132,7 @@ class Guard {
     final origin = request.headers.value('origin');
     final site = request.headers.value('sec-fetch-site');
     final isOther =
-        origin != null && !_isOwn(origin, request) ||
+        origin != null && !isOwn(origin, request) ||
         site == 'cross-site' ||
         site == 'same-site';
     // A link from another website may open the page, but not use its API.
@@ -150,7 +150,7 @@ class Guard {
 
   /// Whether [origin] is this server. The scheme may differ, because a proxy
   /// can add HTTPS.
-  static bool _isOwn(String origin, HttpRequest request) {
+  static bool isOwn(String origin, HttpRequest request) {
     final uri = Uri.tryParse(origin);
     final host = request.headers.value('host')?.toLowerCase();
     return uri != null &&

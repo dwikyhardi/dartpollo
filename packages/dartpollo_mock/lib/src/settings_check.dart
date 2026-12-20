@@ -143,6 +143,7 @@ class _Check {
     }
     final limits = settings.limits;
     positive(['limits', 'bodyBytes'], limits.bodyBytes);
+    positive(['limits', 'uploadBytes'], limits.uploadBytes);
     positive(['limits', 'depth'], limits.depth);
     positive(['limits', 'fields'], limits.fields);
     positive(['limits', 'listLength'], limits.listLength);

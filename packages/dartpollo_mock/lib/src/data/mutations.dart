@@ -1,15 +1,22 @@
 import '../engine/execute.dart' show FieldFailure;
 import '../engine/schema.dart';
+import '../engine/values.dart' show uploadScalar;
+import '../file.dart';
 import '../settings.dart';
 import 'model.dart';
 import 'objects.dart';
 import 'samples.dart';
 import 'store.dart';
 
-enum _Use { value, reference, references }
+enum _Use { value, reference, references, file }
 
 /// Where one argument goes.
-typedef _Input = ({List<String> path, FieldDef field, _Use use});
+typedef _Input = ({
+  List<String> path,
+  SchemaType type,
+  FieldDef field,
+  _Use use,
+});
 
 /// What a mutation does with the data, or why that is not clear.
 class MutationPlan {
@@ -27,6 +34,11 @@ class MutationPlan {
 
   MutationPlan._unclear(FieldDef field, String reason)
     : this._(field, MutationAction.none, reason: reason);
+
+  /// The same plan for a mutation that changes nothing. [inputs] are the files
+  /// that its result describes.
+  MutationPlan._withFiles(MutationPlan plan, List<_Input> inputs)
+    : this._(plan.field, plan.action, reason: plan.reason, inputs: inputs);
 
   final FieldDef field;
   final MutationAction action;
@@ -70,12 +82,16 @@ class Mutations {
   Mutations(this.model) {
     for (final field
         in model.schema.mutationType?.fields.values ?? const <FieldDef>[]) {
-      plans[field.name] = _plan(field);
+      final plan = _plan(field);
+      plans[field.name] = plan.type == null
+          ? MutationPlan._withFiles(plan, _filesOf(field))
+          : plan;
     }
   }
 
   static const _creates = {
     'create', 'add', 'insert', 'register', 'new', 'signup', 'post', //
+    'upload',
   };
   static const _updates = {
     'update', 'edit', 'modify', 'change', 'set', 'rename', 'patch', 'save', //
@@ -181,12 +197,13 @@ class Mutations {
       final typeWords = splitName(type.name).join();
       final isSafe = switch (action) {
         _ when noun.isEmpty => true,
-        // "addItem(cartId): Cart" does not create a cart.
+        // "addItem(cartId): Cart" does not create a cart, and
+        // "uploadAvatar(file): User" does not create a user.
         // A payload can hold other objects than the new one.
         MutationAction.create =>
           field.type.named == type.name &&
               _findId(field, type, strict: true) == null &&
-              splitName(field.name).first != 'add',
+              !const {'add', 'upload'}.contains(splitName(field.name).first),
         MutationAction.update =>
           noun.join().startsWith(typeWords) || _findId(field, type) != null,
         _ => false,
@@ -223,7 +240,9 @@ class Mutations {
           input.inputFields.values.single.type.isList;
     }
     final type = schema.types[arg.type.named]!;
-    return type.kind == TypeKind.inputObject || arg.name == 'ids';
+    return type.kind == TypeKind.inputObject ||
+        arg.name == 'ids' ||
+        type.name == uploadScalar && field.type.isList;
   });
 
   MutationPlan _configured(FieldDef field, MockMutation mutation) {
@@ -340,13 +359,23 @@ class Mutations {
       if (here.join('.') == idPath?.join('.')) continue;
       if (input.name == 'clientMutationId') continue;
       final inputType = schema.types[input.type.named]!;
+      if (inputType.name == uploadScalar) {
+        final about = _aboutFile(type, input);
+        if (about.isEmpty) ignored.add(here.join('.'));
+        // First, so that a "filename" argument goes before the real name.
+        inputs.insertAll(0, [
+          for (final field in about)
+            (path: here, type: inputType, field: field, use: _Use.file),
+        ]);
+        continue;
+      }
       // "authorId" also sets "author", so look for that first.
       final related = inputType.isLeaf ? _relatedField(type, input) : null;
       final field = type.fields[input.name];
       if (field != null && related == null) {
         final use = _useOf(input, inputType, field);
         if (use != null) {
-          inputs.add((path: here, field: field, use: use));
+          inputs.add((path: here, type: inputType, field: field, use: use));
           continue;
         }
       }
@@ -354,6 +383,7 @@ class Mutations {
         if (related != null) {
           inputs.add((
             path: here,
+            type: inputType,
             field: related,
             use: input.type.isList ? _Use.references : _Use.reference,
           ));
@@ -375,6 +405,102 @@ class Mutations {
       }
     }
   }
+
+  /// The files of a mutation whose change is not clear. Its result can still
+  /// show their names.
+  List<_Input> _filesOf(FieldDef field) {
+    final inputs = <_Input>[];
+    final type = schema.types[field.type.named]!;
+    _readInputs(field.args, type, const [], null, inputs, [], {});
+    return [...inputs.where((input) => input.use == _Use.file)];
+  }
+
+  static const _anyFile = MockFile(name: 'file');
+
+  /// Whether objects of [type] describe a file, such as
+  /// `{ filename mimetype size }`. A size alone can belong to anything.
+  bool _isFile(SchemaType type) => type.fields.values.any(
+    (field) => _fileValue(type, field, _anyFile) is String,
+  );
+
+  /// The fields of [type] that describe the file in [input].
+  List<FieldDef> _aboutFile(SchemaType type, InputDef input) {
+    final inner = [
+      for (final field in type.fields.values)
+        if (schema.types[field.type.named]! case final target
+            when field.type.isList == input.type.isList &&
+                target.kind == TypeKind.object &&
+                !model.isEntity(target) &&
+                _isFile(target))
+          field,
+    ];
+    final named = inner.where((field) => field.name == input.name);
+    if (named.isNotEmpty) return [named.first];
+    if (_isFile(type)) {
+      return [
+        for (final field in type.fields.values)
+          if (_fileValue(type, field, _anyFile) != null) field,
+      ];
+    }
+    return inner.length == 1 ? inner : const [];
+  }
+
+  /// What [field] of [type] says about [file], or null if it is not about it.
+  Object? _fileValue(SchemaType type, FieldDef field, MockFile file) {
+    if (field.type.isList) return null;
+    return switch (field.type.named) {
+      'String' => switch (textKind(field.name, type.name)) {
+        'fileName' => file.name,
+        'mimeType' => file.type,
+        _ => null,
+      },
+      'Int' || 'Float' => numberKind(field.name) == 'bytes' ? file.size : null,
+      _ => null,
+    };
+  }
+
+  /// What [field] of [type] shows for [sent], one file or a list of files.
+  Object? _described(SchemaType type, FieldDef field, Object? sent) {
+    final target = schema.types[field.type.named]!;
+    if (target.isLeaf) {
+      final file = sent is List ? sent.firstOrNull : sent;
+      return file is MockFile ? _fileValue(type, field, file) : null;
+    }
+    return switch (sent) {
+      MockFile() => {
+        for (final inner in target.fields.values)
+          inner.name: ?_fileValue(target, inner, sent),
+      },
+      List() => [for (final file in sent) _described(type, field, file)],
+      _ => null,
+    };
+  }
+
+  /// [value] of the input object [input], with the fields of [target] that
+  /// describe its files instead of the files.
+  Object? _withoutFiles(Object? value, SchemaType input, SchemaType target) =>
+      switch (value) {
+        List() => [
+          for (final item in value) _withoutFiles(item, input, target),
+        ],
+        Map<String, Object?>() when input.kind == TypeKind.inputObject => {
+          for (final MapEntry(:key, value: inner) in value.entries)
+            if (input.inputFields[key] case final definition?)
+              if (definition.type.named == uploadScalar)
+                for (final field in _aboutFile(target, definition))
+                  field.name: ?_described(target, field, inner)
+              else
+                key: switch (target.fields[key]) {
+                  final field? => _withoutFiles(
+                    inner,
+                    schema.types[definition.type.named]!,
+                    schema.types[field.type.named]!,
+                  ),
+                  null => inner,
+                },
+        },
+        _ => value,
+      };
 
   _Use? _useOf(InputDef input, SchemaType inputType, FieldDef field) {
     final target = schema.types[field.type.named]!;
@@ -440,7 +566,15 @@ class Mutations {
     final plan = plans[field.name]!;
     final type = plan.type;
     if (type == null || root.fixed.containsKey(responseKey)) {
-      return objects.read(root, field, args: args, responseKey: responseKey);
+      final result = objects.read(
+        root,
+        field,
+        args: args,
+        responseKey: responseKey,
+      );
+      return root.fixed.containsKey(responseKey)
+          ? result
+          : _showFiles(plan, result, args);
     }
     final store = objects.store;
     final MockObject changed;
@@ -480,6 +614,44 @@ class Mutations {
       return objects.read(root, field, args: args, responseKey: responseKey);
     }
     return objects.result(root, field, changed, args);
+  }
+
+  /// Puts what is known about the files of [plan] into its [result].
+  Object? _showFiles(
+    MutationPlan plan,
+    Object? result,
+    Map<String, Object?> args,
+  ) {
+    final sent = [
+      for (final input in plan._inputs) (input.field, _at(args, input.path)),
+    ];
+    if (sent.every((s) => s.$2 == null)) return result;
+    MockObject show(MockObject object, [int index = 0]) => MockObject(
+      object.type,
+      object.id,
+      index: object.index,
+      fixed: {
+        for (final (field, value) in sent)
+          field.name: ?_described(
+            object.type,
+            field,
+            value is List && schema.types[field.type.named]!.isLeaf
+                ? value.elementAtOrNull(index)
+                : value,
+          ),
+        ...object.fixed,
+      },
+    );
+    return switch (result) {
+      MockObject() => show(result),
+      // One result for each file.
+      List() when sent.first.$2 is List => [
+        for (final (index, object)
+            in result.take((sent.first.$2! as List).length).indexed)
+          object is MockObject ? show(object, index) : object,
+      ],
+      _ => result,
+    };
   }
 
   MockObject _existing(
@@ -531,21 +703,27 @@ class Mutations {
       final name = input.field.name;
       if (!_has(args, input.path)) {
         // What was left out of a new object is empty, not invented.
-        if (isNew && !input.field.type.isNonNull) values[name] = null;
+        if (isNew && !input.field.type.isNonNull) {
+          values.putIfAbsent(name, () => null);
+        }
         continue;
       }
       final value = _at(args, input.path);
       // Like "not given", because the field cannot be empty.
       if (value == null && input.field.type.isNonNull) continue;
       final target = schema.types[input.field.type.named]!;
-      values[name] = switch (input.use) {
-        _Use.value => value,
+      final result = switch (input.use) {
+        _Use.value => _withoutFiles(value, input.type, target),
+        _Use.file => _described(type, input.field, value),
         _Use.reference => value == null ? null : _ref(objects, target, value),
         _Use.references => [
           for (final id in value as List? ?? const [])
             if (id != null) _ref(objects, target, id as Object),
         ],
       };
+      // A file without a name keeps the generated one.
+      if (result == null && value != null) continue;
+      values[name] = result;
       // Keep "authorId" in step with "author".
       final id = type.fields['${name}Id'];
       if (input.use == _Use.reference && id != null) values[id.name] = value;

@@ -47,6 +47,7 @@ failures:
   - {timeout: 10, enabled: false}
 limits:
   bodyBytes: 1000
+  uploadBytes: 2000
   depth: 9
   fields: 900
   listLength: 90
@@ -88,11 +89,15 @@ server:
     final limits = settings.limits;
     expect(
       [
-        limits.bodyBytes, limits.depth, limits.fields, limits.listLength, //
+        limits.bodyBytes,
+        limits.uploadBytes,
+        limits.depth,
+        limits.fields,
+        limits.listLength, //
         limits.storedObjects, limits.storedBytes, limits.requestsPerMinute,
         limits.openRequests,
       ],
-      [1000, 9, 900, 90, 80, 8000, 60, 6],
+      [1000, 2000, 9, 900, 90, 80, 8000, 60, 6],
     );
     final server = settings.server;
     expect(server.schema, ['a.graphql', 'b.graphql']);
