@@ -52,7 +52,7 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git merge-base --is-ancestor HEAD origin/main
 
-          packages="dartpollo_annotation dartpollo_generator dartpollo"
+          packages="dartpollo_annotation dartpollo_generator dartpollo dartpollo_mock"
 
           read_version() {
             # $1 = pubspec content on stdin source already captured
