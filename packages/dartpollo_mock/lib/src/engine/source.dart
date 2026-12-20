@@ -1,3 +1,7 @@
+/// How deep untrusted operations and JSON may nest. Parsers and the checks
+/// that follow fragments are recursive, so this keeps their stack small.
+const maxNesting = 200;
+
 /// The deepest `{`, `[` and `(` nesting in GraphQL or JSON [source].
 ///
 /// Parsers are recursive, so this is checked before parsing untrusted input.

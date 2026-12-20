@@ -346,6 +346,29 @@ Open `http://127.0.0.1:4000/control/` to switch failures on and off, add failure
 
 The request list does not show header values or variables, because they can hold real tokens. `logVariables: true` under `server` shows variables.
 
+## Web apps
+
+Browsers tell the server which page sends a request. By default, only pages on your own computer may use the GraphQL address: `localhost`, `127.0.0.1` and `[::1]`, on any port, and the pages of the mock server itself. Other websites that you visit cannot use the server while it runs. Apps on phones and emulators, tests and command-line tools are not affected.
+
+A web app on another address must be listed under `server`. The list replaces the default, so keep the addresses of your computer if you still need them:
+
+<span class="filename">dartpollo_mock.yaml</span>
+
+```yaml
+server:
+  origins: [localhost, 127.0.0.1, "[::1]", https://app.example.com]
+```
+
+An entry with `http://` or `https://` allows only that scheme, and a port in it allows only that port. An entry without them, such as `localhost`, allows both schemes on any port. `"*"` allows every website. Other websites get the status 403, before the server does any work for them.
+
+A phone or another computer that opens your web app from your computer, such as `http://192.168.1.20:3000`, sends the network address of your computer. Add that address, and let others reach the server:
+
+```bash
+DARTPOLLO_MOCK_TOKEN="choose a long password" \
+DARTPOLLO_MOCK_ORIGINS="localhost,127.0.0.1,[::1],192.168.1.20" \
+dart run dartpollo_mock --host 0.0.0.0
+```
+
 ## Emulators and phones
 
 | Device | Address |
@@ -361,7 +384,7 @@ By default only your own computer can reach the server. For a phone on the same 
 DARTPOLLO_MOCK_TOKEN="choose a long password" dart run dartpollo_mock --host 0.0.0.0
 ```
 
-The GraphQL address does not ask for the password, so anyone in your network can query the fake data. An iPhone asks once whether the app may use the local network.
+The GraphQL address does not ask for the password, so anyone in your network can query the fake data. An iPhone asks once whether the app may use the local network. Apps on phones and emulators do not need `origins`, but a web app in the browser of a phone does: see [Web apps](#web-apps).
 
 ## Self-hosting
 
@@ -452,7 +475,7 @@ Only set `trustProxy` behind your own proxy. Otherwise visitors can choose the a
 | `host` | `DARTPOLLO_MOCK_HOST` | The address to listen on. Default `127.0.0.1`. |
 | `port` | `DARTPOLLO_MOCK_PORT` | Default `4000` |
 | `path` | | Default `/graphql` |
-| `origins` | `DARTPOLLO_MOCK_ORIGINS` | Websites that may call the GraphQL address. Default `*`, which is all. |
+| `origins` | `DARTPOLLO_MOCK_ORIGINS` | Websites that may call the GraphQL address. Default: pages on your computer. See [Web apps](#web-apps). |
 | `hosts` | `DARTPOLLO_MOCK_HOSTS` | Public names of the server |
 | `tokenFile` | `DARTPOLLO_MOCK_TOKEN_FILE` | A file with the password |
 | | `DARTPOLLO_MOCK_TOKEN` | The password |
@@ -474,11 +497,19 @@ These protect a shared server. Change them under `limits:`.
 | `uploadBytes` | 10000000 | Size of a request with files |
 | `depth` | 20 | Levels of fields in an operation |
 | `fields` | 50000 | Fields in one response, and other work for it |
+| `responseBytes` | 10000000 | Size of one response |
 | `listLength` | 1000 | Items in one list |
 | `storedObjects` | 5000 | Objects with remembered changes |
 | `storedBytes` | 5000000 | Size of the remembered changes |
 | `requestsPerMinute` | 600 | Requests from one address. Off when only your computer can reach the server. |
 | `openRequests` | 200 | Requests at the same time |
+
+Some limits are fixed:
+
+- A request must arrive within 15 seconds, or within 2 minutes when it has files. Otherwise the answer is 408.
+- An address longer than `bodyBytes` gets 414. Send long operations with POST.
+- An operation may nest at most 200 levels deep, counting the fragments it uses.
+- Like `graphql-js`, the server stops after 50 errors in variables and after 100 errors in an operation.
 
 ## Not supported
 

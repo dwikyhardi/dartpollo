@@ -282,6 +282,7 @@ class MockLimits {
     this.uploadBytes = 10000000,
     this.depth = 20,
     this.fields = 50000,
+    this.responseBytes = 10000000,
     this.listLength = 1000,
     this.storedObjects = 5000,
     this.storedBytes = 5000000,
@@ -300,6 +301,10 @@ class MockLimits {
 
   /// How many fields one response may have. This is the cost of an operation.
   final int fields;
+
+  /// The largest answer in bytes. A large value that comes back many times,
+  /// such as a variable in every field, makes an answer large.
+  final int responseBytes;
 
   /// The most items one list returns.
   final int listLength;
@@ -325,7 +330,7 @@ class MockServerSettings {
     this.host = '127.0.0.1',
     this.port = 4000,
     this.path = '/graphql',
-    this.origins = const ['*'],
+    this.origins = const ['localhost', '127.0.0.1', '[::1]'],
     this.hosts = const [],
     this.tokenFile,
     this.stateFile,
@@ -344,8 +349,11 @@ class MockServerSettings {
   /// The path of the GraphQL address.
   final String path;
 
-  /// Websites that may call the GraphQL address from a browser. `*` is all,
-  /// an empty list is none. The control page never allows other websites.
+  /// Websites that may call the GraphQL address from a browser, such as
+  /// `https://app.example.com` or `localhost`. An entry without a scheme
+  /// allows `http` and `https`, and one without a port allows every port. `*`
+  /// is all, an empty list is none. The default allows pages on this
+  /// computer. The control page never allows other websites.
   final List<String> origins;
 
   /// Domain names the control page is opened with, next to `localhost` and

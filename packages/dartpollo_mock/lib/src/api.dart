@@ -42,9 +42,6 @@ class MockApi {
   static const _maxCachedLength = 50000;
   static const _maxCachedTotal = 500000;
 
-  // Parsers are recursive, so deep input is refused before it is parsed.
-  static const maxNesting = 200;
-
   final Schema schema;
   final MockSettings settings;
   late final Model model;

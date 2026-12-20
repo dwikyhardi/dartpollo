@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../api.dart';
 import '../engine/schema.dart';
 
@@ -92,6 +94,11 @@ scalars:
 
   out.write('''
 
+# Web apps on other addresses that may use the server. Pages on this computer
+# are allowed without this, but not once a list is given.
+# server:
+#   origins: [localhost, 127.0.0.1, "[::1]", https://app.example.com]
+
 # Slow, wrong or empty answers. The control page can switch them too.
 # failures:
 #   - {name: Slow network, delay: 2s, enabled: false}
@@ -102,5 +109,6 @@ scalars:
   return out.toString();
 }
 
+// JSON strings are valid YAML, also with quotes and line breaks inside.
 String _quote(String text) =>
-    RegExp(r'^[A-Za-z0-9_./-]+$').hasMatch(text) ? text : '"$text"';
+    RegExp(r'^[A-Za-z0-9_./-]+$').hasMatch(text) ? text : jsonEncode(text);

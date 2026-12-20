@@ -67,7 +67,7 @@ Object? resolveIntrospection(
     (final InputDef i, 'description') => i.description,
     (final InputDef i, 'type') => _type(schema, i.type),
     (final InputDef i, 'defaultValue') => switch (i.defaultValue) {
-      final node? => printLiteral(node),
+      final node? => printLiteral(node, whole: true),
       null => null,
     },
     (final InputDef i, 'isDeprecated') => i.deprecationReason != null,
@@ -128,19 +128,18 @@ class _Reader {
   final Map<String, ValueNode> _literals = {};
 
   void read(Map<Object?, Object?> root) {
-    String? nameOf(Object? type) =>
-        type is Map ? type['name'] as String? : null;
+    String? nameOf(Object? type) => type is Map ? _nameOr(type['name']) : null;
     schema
       ..description = root['description'] as String?
       ..queryTypeName = nameOf(root['queryType'])
       ..mutationTypeName = nameOf(root['mutationType'])
       ..subscriptionTypeName = nameOf(root['subscriptionType']);
     for (final raw in _maps(root['types'])) {
-      final name = raw['name']! as String;
+      final name = _name(raw['name']);
       if (!name.startsWith('__')) schema.types[name] = _type(raw, name);
     }
     for (final raw in _maps(root['directives'])) {
-      final name = raw['name']! as String;
+      final name = _name(raw['name']);
       schema.directives[name] = DirectiveDef(
         name,
         description: raw['description'] as String?,
@@ -155,7 +154,7 @@ class _Reader {
     final kind = TypeKind.values.where((k) => k.graphqlName == raw['kind']);
     if (kind.isEmpty) {
       throw SchemaException(
-        'Type "$name" has an unknown kind "${raw['kind']}".',
+        'Type "$name" has an unknown kind ${_shown(raw['kind'])}.',
       );
     }
     final type =
@@ -167,7 +166,7 @@ class _Reader {
           ..specifiedByUrl = raw['specifiedByURL'] as String?
           ..isOneOf = raw['isOneOf'] == true;
     for (final field in _maps(raw['fields'])) {
-      final fieldName = field['name']! as String;
+      final fieldName = _name(field['name']);
       type.fields[fieldName] = FieldDef(
         fieldName,
         _ref(field['type']),
@@ -178,7 +177,7 @@ class _Reader {
     }
     type.inputFields.addAll(_inputs(raw['inputFields']));
     for (final value in _maps(raw['enumValues'])) {
-      final valueName = value['name']! as String;
+      final valueName = _name(value['name']);
       type.enumValues[valueName] = EnumValueDef(
         valueName,
         description: value['description'] as String?,
@@ -186,14 +185,36 @@ class _Reader {
       );
     }
     type.interfaces.addAll(
-      _maps(raw['interfaces']).map((i) => i['name']! as String),
+      _maps(raw['interfaces']).map((i) => _name(i['name'])),
     );
     if (type.kind == TypeKind.union) {
       type.members.addAll(
-        _maps(raw['possibleTypes']).map((t) => t['name']! as String),
+        _maps(raw['possibleTypes']).map((t) => _name(t['name'])),
       );
     }
     return type;
+  }
+
+  static final _validName = RegExp(r'^[_A-Za-z][_0-9A-Za-z]*$');
+
+  /// A name from the file. Names end up in messages, in the terminal and in
+  /// the starter settings file, so anything else is refused.
+  static String _name(Object? value) {
+    final name = value! as String;
+    if (_validName.hasMatch(name)) return name;
+    throw SchemaException(
+      '${_shown(name)} is not a GraphQL name. Names have only letters, digits '
+      'and "_", and do not start with a digit.',
+    );
+  }
+
+  static String? _nameOr(Object? value) => value == null ? null : _name(value);
+
+  /// Text from the file as a JSON string, cut short, so that line breaks and
+  /// terminal codes are visible instead of working.
+  static String _shown(Object? value) {
+    final text = '$value';
+    return jsonEncode(text.length > 80 ? '${text.substring(0, 80)}...' : text);
   }
 
   static Iterable<Map<Object?, Object?>> _maps(Object? list) =>
@@ -206,8 +227,8 @@ class _Reader {
 
   Map<String, InputDef> _inputs(Object? list) => {
     for (final raw in _maps(list))
-      raw['name']! as String: InputDef(
-        raw['name']! as String,
+      _name(raw['name']): InputDef(
+        _name(raw['name']),
         _ref(raw['type']),
         description: raw['description'] as String?,
         defaultValue: _literal(raw['defaultValue'] as String?),
@@ -220,7 +241,7 @@ class _Reader {
     return switch (map['kind']) {
       'NON_NULL' => NonNullRef(_ref(map['ofType'])),
       'LIST' => ListRef(_ref(map['ofType'])),
-      _ => NamedRef(map['name']! as String),
+      _ => NamedRef(_name(map['name'])),
     };
   }
 
@@ -236,7 +257,7 @@ class _Reader {
         );
       } on SourceSpanException {
         throw SchemaException(
-          'The default value "$text" is not valid GraphQL.',
+          'The default value ${_shown(text)} is not valid GraphQL.',
         );
       }
     });

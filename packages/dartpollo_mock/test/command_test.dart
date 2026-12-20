@@ -98,6 +98,7 @@ void main() {
     final examples = MockSettings.fromYaml(all);
     expect(examples.failures, hasLength(4));
     expect(examples.mutations, contains('likePost'));
+    expect(examples.server.origins, contains('https://app.example.com'));
     MockApi(shopSchema, settings: examples);
 
     expect(await run(['init', schema, '--settings', settings]), 1);

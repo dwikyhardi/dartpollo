@@ -81,18 +81,18 @@ CheckedDocument checkDocument(Schema schema, DocumentNode document) {
   final validator = _Validator(schema, document);
   try {
     validator.run();
-  } on _Aborted {
-    validator.errors.add(
-      const GraphQLError(
-        message: 'This operation is too complex to validate.',
-      ),
-    );
+  } on _Aborted catch (e) {
+    validator.errors.add(GraphQLError(message: e.message));
   }
   return CheckedDocument(document, List.unmodifiable(validator.errors));
 }
 
 class _Aborted implements Exception {
-  const _Aborted();
+  const _Aborted([
+    this.message = 'This operation is too complex to validate.',
+  ]);
+
+  final String message;
 }
 
 typedef _Usage = ({
@@ -121,8 +121,10 @@ class _Validator {
   _Validator(this.schema, this.document) : values = InputValues(schema);
 
   static const _maxErrors = 100;
-  static const _maxComparisons = 500000;
+  static const _maxSteps = 500000;
   static const _maxReason = 1000;
+  static const _maxMessage = 2000;
+  static const _maxLocations = 50;
 
   final Schema schema;
   final DocumentNode document;
@@ -130,20 +132,35 @@ class _Validator {
   final List<GraphQLError> errors = [];
   final Map<String, FragmentDefinitionNode> fragments = {};
   final Map<String, _Scope> scopes = {};
-  int comparisons = 0;
+  int steps = 0;
+
+  /// Counts work that can grow faster than the document, such as comparing
+  /// fields with each other, and stops when there is too much.
+  void step([int count = 1]) {
+    steps += count;
+    if (steps > _maxSteps) throw const _Aborted();
+  }
 
   void report(
     String message, [
     Iterable<NameNode?> at = const [],
     int back = 0,
   ]) {
+    // As in graphql-js: 100 errors, then one that says the rest is missing.
+    if (errors.length >= _maxErrors) {
+      throw const _Aborted(
+        'Too many validation errors, error limit reached. Validation aborted.',
+      );
+    }
     errors.add(
       GraphQLError(
-        message: message,
-        locations: locate(at, back: back),
+        // A fragment cycle names every fragment on its way.
+        message: message.length > _maxMessage
+            ? '${message.substring(0, _maxMessage)}...'
+            : message,
+        locations: locate(at.take(_maxLocations), back: back),
       ),
     );
-    if (errors.length >= _maxErrors) throw const _Aborted();
   }
 
   void run() {
@@ -192,6 +209,7 @@ class _Validator {
       }
       fragments[name] = node;
     }
+    _checkNesting(operations);
 
     fragmentNodes.forEach(_checkFragment);
     final used = <String>{};
@@ -204,6 +222,86 @@ class _Validator {
       }
     }
     _checkCycles();
+  }
+
+  /// Refuses a document that nests more than [maxNesting] selection sets deep
+  /// once its fragments are put in place. The checks below and the executor
+  /// follow fragments recursively, so a long chain of fragments would
+  /// otherwise use up the stack.
+  void _checkNesting(List<OperationDefinitionNode> operations) {
+    // How deep a selection set goes itself, and each spread in it with how
+    // deep that spread is. Without fragments the text is at most [maxNesting]
+    // deep, so this recursion is safe.
+    ({int own, List<(String, int)> spreads}) read(SelectionSetNode root) {
+      final spreads = <(String, int)>[];
+      var own = 0;
+      void walk(SelectionSetNode set, int depth) {
+        if (depth > own) own = depth;
+        for (final selection in set.selections) {
+          switch (selection) {
+            case FieldNode(:final selectionSet?) ||
+                InlineFragmentNode(:final selectionSet):
+              walk(selectionSet, depth + 1);
+            case FragmentSpreadNode(:final name):
+              spreads.add((name.value, depth));
+            default:
+          }
+        }
+      }
+
+      walk(root, 1);
+      return (own: own, spreads: spreads);
+    }
+
+    final inside = {
+      for (final MapEntry(:key, :value) in fragments.entries)
+        key: read(value.selectionSet),
+    };
+    final nesting = <String, int>{};
+    int deepest(({int own, List<(String, int)> spreads}) set) {
+      var deepest = set.own;
+      for (final (name, depth) in set.spreads) {
+        // A fragment in a cycle counts as empty here: a cycle is an error.
+        final total = depth + (nesting[name] ?? 0);
+        if (total > deepest) deepest = total;
+      }
+      return deepest;
+    }
+
+    // Each fragment is measured after the fragments it spreads, with a stack
+    // of its own instead of recursion.
+    final open = <String>{};
+    for (final start in fragments.keys) {
+      if (nesting.containsKey(start)) continue;
+      final stack = [(start, 0)];
+      open.add(start);
+      while (stack.isNotEmpty) {
+        final (name, next) = stack.removeLast();
+        final set = inside[name]!;
+        if (next < set.spreads.length) {
+          stack.add((name, next + 1));
+          final target = set.spreads[next].$1;
+          if (inside.containsKey(target) &&
+              !nesting.containsKey(target) &&
+              open.add(target)) {
+            stack.add((target, 0));
+          }
+          continue;
+        }
+        nesting[name] = deepest(set);
+        open.remove(name);
+      }
+    }
+    final depths = [
+      ...nesting.values,
+      for (final node in operations) deepest(read(node.selectionSet)),
+    ];
+    if (depths.any((depth) => depth > maxNesting)) {
+      throw const _Aborted(
+        'This operation is nested more than $maxNesting levels deep, '
+        'counting the fragments it uses.',
+      );
+    }
   }
 
   // --- Definitions ----------------------------------------------------------
@@ -273,10 +371,13 @@ class _Validator {
     final usages = [...scope.variables];
     final pending = [...scope.spreads];
     while (pending.isNotEmpty) {
+      step();
       final name = pending.removeLast().value;
       if (!reached.add(name)) continue;
       final fragment = scopes[name];
       if (fragment == null) continue;
+      // Every operation looks at the fragments it uses again.
+      step(fragment.variables.length + fragment.spreads.length);
       usages.addAll(fragment.variables);
       pending.addAll(fragment.spreads);
     }
@@ -352,6 +453,8 @@ class _Validator {
 
     void visit(String name) {
       if (!done.add(name)) return;
+      // Only a fragment cycle gets here, which _checkNesting may not measure.
+      if (path.length > maxNesting) throw const _Aborted();
       positions[name] = path.length;
       for (final spread in scopes[name]?.spreads ?? const <NameNode>[]) {
         final start = positions[spread.value];
@@ -480,7 +583,7 @@ class _Validator {
     );
     _checkDirectives(node.directives, 'FIELD', scope);
     if (name == '__schema' || name == '__type') {
-      if (_introspectsTooDeep(node, 0, {})) {
+      if (_introspectsTooDeep(node, 0, {}, 0)) {
         report('Maximum introspection depth exceeded', at);
         return;
       }
@@ -535,7 +638,14 @@ class _Validator {
     return didYouMean(suggest(name, parent.fields.keys));
   }
 
-  bool _introspectsTooDeep(SelectionNode node, int depth, Set<String> seen) {
+  bool _introspectsTooDeep(
+    SelectionNode node,
+    int depth,
+    Set<String> seen,
+    int nesting,
+  ) {
+    // Only a fragment cycle gets here, which _checkNesting may not measure.
+    if (nesting > maxNesting) throw const _Aborted();
     var level = depth;
     SelectionSetNode? set;
     switch (node) {
@@ -555,7 +665,9 @@ class _Validator {
         if (!seen.add('${name.value}@$level')) return false;
         set = fragments[name.value]?.selectionSet;
     }
-    return set?.selections.any((s) => _introspectsTooDeep(s, level, seen)) ??
+    return set?.selections.any(
+          (s) => _introspectsTooDeep(s, level, seen, nesting + 1),
+        ) ??
         false;
   }
 
@@ -739,7 +851,9 @@ class _Validator {
 
   final Map<SelectionSetNode, Map<String?, Map<String, List<_Occurrence>>>>
   _collected = Map.identity();
-  final Map<FieldNode, Map<(FieldNode, bool), _Conflict?>> _compared =
+  // By identity: equal nodes, such as many "a: name", have equal hash codes.
+  final Map<FieldNode, Map<FieldNode, _Conflict?>> _compared = Map.identity();
+  final Map<FieldNode, Map<FieldNode, _Conflict?>> _comparedApart =
       Map.identity();
 
   void _checkConflicts(SelectionSetNode set, SchemaType? parent) {
@@ -749,8 +863,10 @@ class _Validator {
     ).entries) {
       for (var i = 0; i < fields.length; i++) {
         for (var j = i + 1; j < fields.length; j++) {
-          final pair = (fields[j].node, false);
-          if (_compared[fields[i].node]?.containsKey(pair) ?? false) continue;
+          step();
+          if (_compared[fields[i].node]?.containsKey(fields[j].node) ?? false) {
+            continue;
+          }
           final conflict = _compare(
             key,
             fields[i],
@@ -783,9 +899,11 @@ class _Validator {
     final fields = <String, List<_Occurrence>>{};
     final visited = <String>{};
 
-    void collect(SelectionSetNode set, SchemaType? parent) {
+    void collect(SelectionSetNode set, SchemaType? parent, [int depth = 0]) {
+      // Only a fragment cycle gets here, which _checkNesting may not measure.
+      if (depth > maxNesting) throw const _Aborted();
       for (final selection in set.selections) {
-        if (++comparisons > _maxComparisons) throw const _Aborted();
+        step();
         switch (selection) {
           case FieldNode():
             fields
@@ -806,6 +924,7 @@ class _Validator {
               typeCondition == null
                   ? parent
                   : schema.types[typeCondition.on.name.value],
+              depth + 1,
             );
           case FragmentSpreadNode(:final name):
             final fragment = fragments[name.value];
@@ -813,6 +932,7 @@ class _Validator {
               collect(
                 fragment.selectionSet,
                 schema.types[fragment.typeCondition.on.name.value],
+                depth + 1,
               );
             }
         }
@@ -829,13 +949,15 @@ class _Validator {
     _Occurrence b, {
     required bool exclusive,
   }) {
-    final results = _compared.putIfAbsent(a.node, () => {});
-    final pair = (b.node, exclusive);
-    if (results.containsKey(pair)) return results[pair];
+    final results = (exclusive ? _comparedApart : _compared).putIfAbsent(
+      a.node,
+      Map.identity,
+    );
+    if (results.containsKey(b.node)) return results[b.node];
     // Cyclic fragments come back to the same pair.
-    results[pair] = null;
-    if (++comparisons > _maxComparisons) throw const _Aborted();
-    return results[pair] = _findConflict(key, a, b, exclusive: exclusive);
+    results[b.node] = null;
+    step();
+    return results[b.node] = _findConflict(key, a, b, exclusive: exclusive);
   }
 
   _Conflict? _findConflict(
@@ -916,7 +1038,7 @@ class _Validator {
     ObjectValueNode(:final fields) =>
       '{${(fields.map((f) => '${f.name.value}:${_key(f.value)}').toList()..sort()).join(',')}}',
     ListValueNode(:final values) => '[${values.map(_key).join(',')}]',
-    _ => printLiteral(node),
+    _ => printLiteral(node, whole: true),
   };
 
   bool _typesConflict(TypeRef a, TypeRef b) {

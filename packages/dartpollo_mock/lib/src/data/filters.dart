@@ -208,6 +208,8 @@ class Filter {
   /// Arguments that are not understood do not remove anything.
   bool matches(MockObject item, Map<String, Object?> args) {
     for (final MapEntry(key: name, :value) in args.entries) {
+      // A filter is compared with every item, so a large one costs much.
+      objects.spend(value is List ? 1 + value.length : 1);
       if (value == null) continue;
       final plain = _plain(name);
       switch (value) {
@@ -301,8 +303,8 @@ class Filter {
   static bool _compare(Object? actual, String operator, Object? value) {
     if (value == null) return true;
     final order = _order(actual, value);
-    final text = '$actual'.toLowerCase();
-    final part = '$value'.toLowerCase().replaceAll('%', '');
+    String text() => '$actual'.toLowerCase();
+    String part() => '$value'.toLowerCase().replaceAll('%', '');
     return switch (_plain(operator)) {
       'eq' || 'equals' || 'equal' || 'is' || 'equalto' => _same(actual, value),
       'ne' ||
@@ -323,9 +325,9 @@ class Filter {
       'like' ||
       'ilike' ||
       'includes' ||
-      'matches' => text.contains(part),
-      'startswith' => text.startsWith(part),
-      'endswith' => text.endsWith(part),
+      'matches' => text().contains(part()),
+      'startswith' => text().startsWith(part()),
+      'endswith' => text().endsWith(part()),
       _ => true,
     };
   }

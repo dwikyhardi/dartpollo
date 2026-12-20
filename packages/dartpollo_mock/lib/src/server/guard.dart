@@ -145,6 +145,27 @@ class Guard {
     }
   }
 
+  /// Whether [origin], the value of an `Origin` header, is one of [allowed].
+  /// An entry without a scheme allows both, and one without a port allows
+  /// every port.
+  static bool allowsOrigin(List<String> allowed, String origin) {
+    if (allowed.contains('*')) return true;
+    final uri = Uri.tryParse(origin);
+    // Sandboxed pages and files send "null".
+    if (uri == null || !uri.hasAuthority) return allowed.contains(origin);
+    for (final entry in allowed) {
+      final wanted = Uri.tryParse(entry.contains('://') ? entry : '//$entry');
+      if (wanted == null ||
+          wanted.host.toLowerCase() != uri.host.toLowerCase() ||
+          (wanted.hasScheme && wanted.scheme != uri.scheme) ||
+          (wanted.hasPort && wanted.port != uri.port)) {
+        continue;
+      }
+      return true;
+    }
+    return false;
+  }
+
   static Uri? _hostOf(HttpRequest request) =>
       Uri.tryParse('http://${request.headers.value('host') ?? ''}');
 

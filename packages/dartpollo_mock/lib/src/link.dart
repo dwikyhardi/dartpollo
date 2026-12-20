@@ -101,6 +101,7 @@ class MockLink extends Link {
        failures = failures ?? [...api.settings.failures];
 
   static const _maxKeptVariables = 100000;
+  static const _keptErrors = 20;
 
   /// Marks the place of a file while the variables are JSON.
   static const _fileKey = '\u0000file';
@@ -343,7 +344,8 @@ class MockLink extends Link {
         errorCount: reply.result.errors.length,
         errors: [
           if (keepVariables)
-            for (final error in reply.result.errors) error.message,
+            for (final error in reply.result.errors.take(_keptErrors))
+              error.message,
         ],
         failures: call.applied.toList(),
         duration: watch.elapsed,
@@ -485,6 +487,7 @@ class _Answer {
       resolve: (call) => _resolve(call, objects),
       resolveType: (_, value) => objects.typeOf(value),
       maxFields: limits.fields,
+      maxBytes: limits.responseBytes,
     );
     return MockReply(
       200,

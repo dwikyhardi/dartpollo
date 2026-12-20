@@ -341,7 +341,8 @@ class _Reader {
     final all = _section(
       node,
       const {
-        'bodyBytes', 'uploadBytes', 'depth', 'fields', 'listLength', //
+        'bodyBytes', 'uploadBytes', 'depth', 'fields', 'responseBytes', //
+        'listLength',
         'storedObjects', 'storedBytes', 'requestsPerMinute', 'openRequests',
       },
       const ['limits'],
@@ -351,6 +352,7 @@ class _Reader {
       uploadBytes: _int(all['uploadBytes']) ?? base.uploadBytes,
       depth: _int(all['depth']) ?? base.depth,
       fields: _int(all['fields']) ?? base.fields,
+      responseBytes: _int(all['responseBytes']) ?? base.responseBytes,
       listLength: _int(all['listLength']) ?? base.listLength,
       storedObjects: _int(all['storedObjects']) ?? base.storedObjects,
       storedBytes: _int(all['storedBytes']) ?? base.storedBytes,

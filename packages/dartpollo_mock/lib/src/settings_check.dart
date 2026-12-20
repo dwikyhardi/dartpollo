@@ -146,6 +146,7 @@ class _Check {
     positive(['limits', 'uploadBytes'], limits.uploadBytes);
     positive(['limits', 'depth'], limits.depth);
     positive(['limits', 'fields'], limits.fields);
+    positive(['limits', 'responseBytes'], limits.responseBytes);
     positive(['limits', 'listLength'], limits.listLength);
     positive(['limits', 'storedObjects'], limits.storedObjects, 0);
     positive(['limits', 'storedBytes'], limits.storedBytes, 0);
@@ -164,17 +165,20 @@ class _Check {
       );
     }
     for (final origin in server.origins) {
-      final uri = Uri.tryParse(origin);
+      final uri = Uri.tryParse(origin.contains('://') ? origin : '//$origin');
       final isOrigin =
           uri != null &&
-          uri.hasScheme &&
           uri.host.isNotEmpty &&
-          uri.path.isEmpty;
-      if (origin != '*' && !isOrigin) {
+          uri.path.isEmpty &&
+          !uri.hasQuery &&
+          !uri.hasFragment &&
+          uri.userInfo.isEmpty;
+      if (origin != '*' && origin != 'null' && !isOrigin) {
         _add(
           ['server', 'origins'],
-          '"$origin" is not an origin. Write "*" or an address without a '
-          'path, such as "https://app.example.com".',
+          '"$origin" is not an origin. Write "*", an address without a path, '
+          'such as "https://app.example.com", or a host name, such as '
+          '"localhost".',
         );
       }
     }

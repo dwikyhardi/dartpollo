@@ -93,7 +93,7 @@ class Objects {
   void spend([int steps = 1]) {
     _steps += steps;
     final limit = settings.limits.fields;
-    if (_steps > limit * _stepsPerField) throw TooExpensive(limit);
+    if (_steps > limit * _stepsPerField) throw TooExpensive.fields(limit);
   }
 
   Schema get schema => model.schema;

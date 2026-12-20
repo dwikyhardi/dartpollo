@@ -72,7 +72,10 @@ class MockServer {
     return result;
   }
 
+  /// How long a client may take to send the whole body, so that slow clients
+  /// cannot hold every place of [MockLimits.openRequests].
   static const _bodyTimeout = Duration(seconds: 15);
+  static const _uploadTimeout = Duration(minutes: 2);
   static const _maxVisitors = 200;
   static const _visitorBytes = 100000;
   static const _keptRequests = 200;
@@ -296,13 +299,14 @@ class MockServer {
     final result = ControlApi(this, linkFor(address), access).run(
       request.method,
       request.uri.path.substring('/control/api/'.length),
-      request.uri.queryParameters,
+      _query(request),
       body,
     );
     await _send(request, 200, result);
   }
 
   Future<void> _graphQL(HttpRequest request, String address) async {
+    _checkWebsite(request);
     final headers = _corsHeaders(request);
     if (request.method == 'OPTIONS') {
       await request.drain<void>();
@@ -336,22 +340,19 @@ class MockServer {
     final Map<String, Object?> body;
     switch (request.method) {
       case 'POST' when _isForm(request):
-        // A browser sends a form to any website without asking it first.
-        final origin = request.headers.value('origin');
-        if (origin != null &&
-            !headers.containsKey('access-control-allow-origin') &&
-            !Guard.isOwn(origin, request)) {
-          throw const Refusal(
-            403,
-            'This website may not send files. Add it to "origins" under '
-            '"server" in the settings.',
-          );
-        }
         body = await _form(request);
       case 'POST':
         body = await _json(request);
       case 'GET':
-        final query = request.uri.queryParameters;
+        final limit = _api.settings.limits.bodyBytes;
+        if (request.uri.query.length > limit) {
+          throw Refusal(
+            414,
+            'The address is longer than $limit characters, the limit of this '
+            'server. Send the operation with POST.',
+          );
+        }
+        final query = _query(request);
         final variables = query['variables'];
         body = {
           ...query,
@@ -445,12 +446,46 @@ class MockServer {
     ].where((part) => part.isNotEmpty).join('  ');
   }
 
+  /// Refuses websites that are not in "origins". Refusing to share the answer
+  /// is not enough: a browser sends forms and plain text to any website
+  /// without asking it first, and the server would still do the work.
+  void _checkWebsite(HttpRequest request) {
+    final allowed = _api.settings.server.origins;
+    final origin = request.headers.value('origin');
+    final isRefused = origin == null
+        // Requests for images and scripts have no Origin.
+        ? request.headers.value('sec-fetch-site') == 'cross-site' &&
+              !allowed.contains('*')
+        : !Guard.allowsOrigin(allowed, origin) && !Guard.isOwn(origin, request);
+    if (!isRefused) return;
+    final shown = (origin ?? 'a website').replaceAll(RegExp(r'[^!-~]'), '?');
+    _log(
+      'Refused a request from ${shown.length > 100 ? shown.substring(0, 100) : shown}. '
+      'Add it to "origins" under "server" in the settings to allow it.',
+    );
+    throw const Refusal(
+      403,
+      'This website may not use the mock server. Add it to "origins" under '
+      '"server" in the settings.',
+      {'vary': 'Origin'},
+    );
+  }
+
+  /// The parameters of the address. Throws a [Refusal] when they are not
+  /// UTF-8.
+  static Map<String, String> _query(HttpRequest request) {
+    try {
+      return request.uri.queryParameters;
+    } on FormatException {
+      throw const Refusal(400, 'The address is not UTF-8 text.');
+    }
+  }
+
   Map<String, String> _corsHeaders(HttpRequest request) {
     final origin = request.headers.value('origin');
-    final allowed = _api.settings.server.origins;
-    if (origin == null || allowed.isEmpty) return const {};
-    final isOpen = allowed.contains('*');
-    if (!isOpen && !allowed.contains(origin)) return const {'vary': 'Origin'};
+    // Pages of the server itself need nothing, and others were checked.
+    if (origin == null || Guard.isOwn(origin, request)) return const {};
+    final isOpen = _api.settings.server.origins.contains('*');
     final asked = request.headers.value('access-control-request-headers');
     return {
       'access-control-allow-origin': isOpen ? '*' : origin,
@@ -474,13 +509,21 @@ class MockServer {
       );
     }
     final bytes = BytesBuilder(copy: false);
-    await _read(request, _api.settings.limits.bodyBytes).forEach(bytes.add);
+    await _read(
+      request,
+      _api.settings.limits.bodyBytes,
+      _bodyTimeout,
+    ).forEach(bytes.add);
     return _operation(bytes.takeBytes());
   }
 
   /// The body, up to [limit] bytes. A body that is a little larger is read to
   /// the end, because a client that is still sending does not see the answer.
-  Stream<List<int>> _read(HttpRequest request, int limit) async* {
+  Stream<List<int>> _read(
+    HttpRequest request,
+    int limit,
+    Duration time,
+  ) async* {
     final tooLarge = Refusal(
       413,
       'The request is larger than $limit bytes, the limit of this server.',
@@ -489,8 +532,13 @@ class MockServer {
     final end = limit * 4;
     if (request.contentLength > end) throw tooLarge;
     var length = 0;
+    final chunks = StreamIterator(request);
+    // One deadline for the whole body. A client that sends a byte now and
+    // then must not keep its place.
+    final watch = Stopwatch()..start();
     try {
-      await for (final chunk in request.timeout(_bodyTimeout)) {
+      while (await chunks.moveNext().timeout(time - watch.elapsed)) {
+        final chunk = chunks.current;
         length += chunk.length;
         if (length > end) throw tooLarge;
         if (length <= limit) yield chunk;
@@ -500,6 +548,9 @@ class MockServer {
         'connection': 'close',
       });
     }
+    // The body is not cancelled when it is refused: that would close the
+    // connection before the answer is sent. The server closes it after the
+    // answer, because the body was not read to the end.
     if (length > limit) throw tooLarge;
   }
 
@@ -518,7 +569,7 @@ class MockServer {
     }
     final limits = _api.settings.limits;
     final reader = MultipartReader(
-      _read(request, limits.uploadBytes),
+      _read(request, limits.uploadBytes, _uploadTimeout),
       boundary,
     );
     Map<String, Object?>? operation;
@@ -666,7 +717,7 @@ class MockServer {
   }
 
   Object? _decode(String text, String what) {
-    if (nestingOf(text) > MockApi.maxNesting) {
+    if (nestingOf(text) > maxNesting) {
       throw Refusal(400, 'The $what is nested too deeply.');
     }
     try {

@@ -73,15 +73,17 @@ class MockStore {
   /// Every change by type and ID.
   Iterable<Ref> get changed => _sizes.keys;
 
-  /// Adds [values] to the ones already stored for the object.
-  void put(
+  /// Adds [values] to the ones already stored for the object. Returns the size
+  /// of what is stored for it now.
+  int put(
     String type,
     String id,
     Map<String, Object?> values, {
     bool create = false,
   }) {
     final merged = create ? {...values} : {...valuesOf(type, id), ...values};
-    _keep(Ref(type, id), utf8.encode(jsonEncode(merged)).length);
+    final size = utf8.encode(jsonEncode(merged)).length;
+    _keep(Ref(type, id), size);
     _values.putIfAbsent(type, () => {})[id] = merged;
     _deleted[type]?.remove(id);
     if (create) {
@@ -90,6 +92,7 @@ class MockStore {
         ..insert(0, id);
     }
     _notify();
+    return size;
   }
 
   void delete(String type, String id) {

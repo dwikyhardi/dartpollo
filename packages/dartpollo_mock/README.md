@@ -27,6 +27,8 @@ dart run dartpollo_mock schema.graphql
 
 The command prints the address, which is `http://127.0.0.1:4000/graphql`, and the address of the control page. It also lists what each mutation changes, and the mutations it did not understand. It reloads when the schema or the settings change.
 
+In a browser, only pages on your own computer may use the server, such as `http://localhost:3000`. Other web apps must be listed under `origins`, as the [documentation](https://dwikyhardi.github.io/dartpollo/mock-server/#web-apps) shows.
+
 Write a settings file with comments for your schema:
 
 ```bash

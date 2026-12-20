@@ -6,3 +6,5 @@
 - Failure controls, remembered mutations, and settings in YAML or Dart
 - The `dartpollo_mock` command with reload, a starter settings file and a control page
 - Files for self-hosting: `Dockerfile` and `compose.yaml`
+- In a browser, only pages on this computer may use the server: `localhost`, `127.0.0.1` and `[::1]` on any port. `origins` allows more, and other websites get 403.
+- Limits, so that one request cannot use up the memory or time of the server: `responseBytes` for the size of an answer (10 MB), 50 errors in variables and 100 in an operation, as in `graphql-js`, and 200 levels of nesting, counting fragments. A request must arrive within 15 seconds, or 2 minutes with files (408), and a GET address may not be longer than `bodyBytes` (414).

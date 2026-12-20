@@ -178,10 +178,13 @@ server:
     expect(problems(r'scalars: {Money: {$like: emial}}'), [
       contains('no kind of value named "emial". Did you mean "email"'),
     ]);
-    expect(problems('server: {path: graphql, origins: [app.example.com]}'), [
-      contains('"path" must start with "/"'),
-      contains('"app.example.com" is not an origin'),
-    ]);
+    expect(
+      problems('server: {path: graphql, origins: [https://a.example.com/x]}'),
+      [
+        contains('"path" must start with "/"'),
+        contains('"https://a.example.com/x" is not an origin'),
+      ],
+    );
     expect(problems('types: [User'), [startsWith('mock.yaml:1:')]);
     expect(problems('- a'), [contains('Expected names with values')]);
   });

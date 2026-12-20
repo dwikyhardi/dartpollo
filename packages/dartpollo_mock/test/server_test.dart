@@ -4,6 +4,7 @@ library;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:dartpollo_mock/server.dart';
 import 'package:test/test.dart';
@@ -178,7 +179,9 @@ void main() {
       String? allowed(Reply r) =>
           r.headers.value('access-control-allow-origin');
 
-      final open = await start();
+      final open = await start(
+        server: const MockServerSettings(origins: ['*']),
+      );
       final check = await send(
         open,
         'OPTIONS',
@@ -214,21 +217,86 @@ void main() {
         allowed(await ask(some, '{ viewer { id } }', headers: origin)),
         'https://app.example.com',
       );
-      expect(
-        allowed(
-          await ask(
-            some,
-            '{ viewer { id } }',
-            headers: {'origin': 'https://other.example.com'},
-          ),
-        ),
-        isNull,
+      final other = await ask(
+        some,
+        '{ viewer { id } }',
+        headers: {'origin': 'https://other.example.com'},
       );
+      expect((other.status, allowed(other)), (403, null));
       final none = await start(server: const MockServerSettings(origins: []));
       expect(
-        allowed(await ask(none, '{ viewer { id } }', headers: origin)),
-        isNull,
+        (await ask(none, '{ viewer { id } }', headers: origin)).status,
+        403,
       );
+
+      // A web app that a phone opens from this computer, as the docs show.
+      final network = await start(
+        server: const MockServerSettings(
+          origins: ['localhost', '127.0.0.1', '[::1]', '192.168.1.20'],
+        ),
+      );
+      Future<int> from(String origin) async => (await ask(
+        network,
+        '{ viewer { id } }',
+        headers: {'origin': origin},
+      )).status;
+      expect(await from('http://192.168.1.20:3000'), 200);
+      expect(await from('http://localhost:8080'), 200);
+      expect(await from('http://192.168.1.21:3000'), 403);
+    });
+
+    test('only pages on this computer may use it by default', () async {
+      final server = await start();
+      Future<int> status(
+        Map<String, String> headers, {
+        String query = '{ viewer { id } }',
+        String type = 'application/json',
+      }) async {
+        final request = await client.postUrl(
+          Uri.parse('http://127.0.0.1:${server.port}/graphql'),
+        );
+        request.headers.set('content-type', type);
+        headers.forEach(request.headers.set);
+        request.write(jsonEncode({'query': query}));
+        final response = await request.close();
+        await response.drain<void>();
+        return response.statusCode;
+      }
+
+      for (final origin in [
+        'http://localhost:3000',
+        'https://localhost',
+        'http://127.0.0.1:8080',
+        'http://[::1]:5173',
+        'http://127.0.0.1:${server.port}',
+      ]) {
+        expect(await status({'origin': origin}), 200, reason: origin);
+      }
+      expect(await status({}), 200);
+      expect(await status({'sec-fetch-site': 'same-site'}), 200);
+      // A page elsewhere can send plain text without asking first, so the
+      // request must not run at all.
+      const delete = 'mutation { deleteUser(id: "User-2") }';
+      for (final headers in [
+        {'origin': 'https://evil.example.com'},
+        {'origin': 'http://localhost.evil.example.com'},
+        {'origin': 'null'},
+        {'sec-fetch-site': 'cross-site'},
+      ]) {
+        for (final type in ['text/plain', 'application/json']) {
+          expect(await status(headers, query: delete, type: type), 403);
+        }
+      }
+      final data = (await ask(server, '{ user(id: "User-2") { id } }')).data;
+      expect(data['user'], isNotNull, reason: 'refused requests did nothing');
+      expect(lines.where((l) => l.contains('Refused')), isNotEmpty);
+      final preflight = await send(
+        server,
+        'OPTIONS',
+        '/graphql',
+        headers: {'origin': 'https://evil.example.com'},
+      );
+      expect(preflight.status, 403);
     });
 
     test('failures reach the network', () async {
@@ -265,6 +333,129 @@ void main() {
         ..headers.chunkedTransferEncoding = true
         ..write('{"query": "${'x' * 300}"}');
       expect((await request.close()).statusCode, 413);
+    });
+
+    /// Sends [head], then [more] every [every] until the server closes the
+    /// connection. Returns the answer and how long it took.
+    Future<(String, Duration)> sendOn(
+      MockServer server,
+      String head,
+      List<int> Function() more,
+      Duration every, [
+      Future<void> Function()? meanwhile,
+    ]) async {
+      final socket = await Socket.connect('127.0.0.1', server.port);
+      unawaited(socket.done.catchError((Object _) {}));
+      socket.write(head);
+      final feed = Timer.periodic(every, (_) {
+        try {
+          socket.add(more());
+        } on Object {
+          // The server closed the connection.
+        }
+      });
+      final watch = Stopwatch()..start();
+      final received = BytesBuilder();
+      final closed = Completer<void>();
+      void end([Object? _]) {
+        if (!closed.isCompleted) closed.complete();
+      }
+
+      // Keeps what arrived: writing on after the server closed the
+      // connection can end the stream with an error.
+      socket.listen(received.add, onError: end, onDone: end);
+      await meanwhile?.call();
+      await closed.future.timeout(
+        const Duration(seconds: 30),
+        onTimeout: () {},
+      );
+      final time = watch.elapsed;
+      feed.cancel();
+      socket.destroy();
+      return (latin1.decode(received.takeBytes()), time);
+    }
+
+    test(
+      'a slow client loses its place after 15 seconds',
+      () async {
+        final server = await start(limits: const MockLimits(openRequests: 1));
+        // One byte now and then, so that waiting between bytes never ends it.
+        final (answer, time) = await sendOn(
+          server,
+          'POST /graphql HTTP/1.1\r\nHost: 127.0.0.1\r\n'
+          'Content-Type: application/json\r\nContent-Length: 1000\r\n\r\n',
+          () => [0x20],
+          const Duration(seconds: 1),
+          () async {
+            await Future<void>.delayed(const Duration(milliseconds: 300));
+            expect((await ask(server, '{ viewer { id } }')).status, 503);
+          },
+        );
+        // The connection closes after the answer, though the client sends on.
+        expect(answer, startsWith('HTTP/1.1 408'));
+        expect(time, lessThan(const Duration(seconds: 20)));
+        expect((await ask(server, '{ viewer { id } }')).status, 200);
+      },
+      timeout: const Timeout(Duration(seconds: 60)),
+    );
+
+    test(
+      'a client that sends on after a refusal loses the connection',
+      () async {
+        final server = await start(
+          limits: const MockLimits(bodyBytes: 1000, uploadBytes: 20000),
+        );
+        // A body without a length that never ends.
+        List<int> chunk() => ascii.encode('400\r\n${'x' * 1024}\r\n');
+        const head =
+            'POST /graphql HTTP/1.1\r\nHost: 127.0.0.1\r\n'
+            'Transfer-Encoding: chunked\r\n';
+        final (json, jsonTime) = await sendOn(
+          server,
+          '${head}Content-Type: application/json\r\n\r\n',
+          chunk,
+          const Duration(milliseconds: 2),
+        );
+        expect(json, startsWith('HTTP/1.1 413'));
+        expect(jsonTime, lessThan(const Duration(seconds: 5)));
+
+        // The operation of a form is too large. The rest is read up to four
+        // times the upload limit, so that the client sees the answer.
+        final part = ascii.encode(
+          '400\r\n${'--b\r\nContent-Disposition: form-data; name="operations"'
+              '\r\n\r\n'.padRight(1024, 'x')}\r\n',
+        );
+        var first = true;
+        final (form, formTime) = await sendOn(
+          server,
+          '${head}Content-Type: multipart/form-data; boundary=b\r\n\r\n',
+          () {
+            if (!first) return chunk();
+            first = false;
+            return part;
+          },
+          const Duration(milliseconds: 2),
+        );
+        expect(form, startsWith('HTTP/1.1 413'));
+        expect(formTime, lessThan(const Duration(seconds: 5)));
+        expect((await ask(server, '{ viewer { id } }')).status, 200);
+      },
+    );
+
+    test('refuse addresses that are too long or not UTF-8', () async {
+      final server = await start(limits: const MockLimits(bodyBytes: 2000));
+      final long = await send(server, 'GET', '/graphql?query=${'x' * 3000}');
+      expect(long.status, 414);
+      expect(long.error, contains('POST'));
+      for (final path in [
+        '/graphql?query=%FF%FE',
+        '/control/api/requests?after=%FF',
+      ]) {
+        final reply = await send(server, 'GET', path);
+        expect(reply.status, 400, reason: path);
+        expect(reply.error, contains('UTF-8'));
+      }
+      expect(lines.where((l) => l.contains('Unexpected')), isEmpty);
     });
 
     test('refuse too many requests of one address', () async {

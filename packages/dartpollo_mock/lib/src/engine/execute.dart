@@ -1,4 +1,5 @@
 import 'dart:collection';
+import 'dart:convert';
 
 import 'package:gql/ast.dart';
 
@@ -88,9 +89,17 @@ class FieldFailure implements Exception {
 
 /// Thrown when an operation asks for more than the configured limit.
 class TooExpensive implements Exception {
-  const TooExpensive(this.limit);
+  TooExpensive.fields(int limit)
+    : message =
+          'This operation asks for more than $limit fields, the limit of this '
+          'server. Ask for fewer items or fewer nested lists.';
 
-  final int limit;
+  TooExpensive.bytes(int limit)
+    : message =
+          'The answer to this operation is larger than $limit bytes, the '
+          'limit of this server. Ask for fewer fields or fewer items.';
+
+  final String message;
 }
 
 typedef ResolveField = Object? Function(FieldCall call);
@@ -125,6 +134,7 @@ ExecutionResult execute({
   Map<String, Object?> variables = const {},
   Object? root,
   int maxFields = 1 << 31,
+  int maxBytes = 1 << 62,
 }) {
   if (document.errors.isNotEmpty) {
     return ExecutionResult.failed(document.errors);
@@ -147,6 +157,7 @@ ExecutionResult execute({
     resolve,
     resolveType,
     maxFields,
+    maxBytes,
   ).run(root);
 }
 
@@ -174,6 +185,13 @@ OperationDefinitionNode selectOperation(
   return operations.single;
 }
 
+/// Stops reading variables after this many errors, as `graphql-js` does.
+const maxVariableErrors = 50;
+
+class _TooManyErrors implements Exception {
+  const _TooManyErrors();
+}
+
 (Map<String, Object?>, List<GraphQLError>) coerceVariables(
   InputValues values,
   OperationDefinitionNode operation,
@@ -181,15 +199,39 @@ OperationDefinitionNode selectOperation(
 ) {
   final coerced = <String, Object?>{};
   final errors = <GraphQLError>[];
+  try {
+    _coerceVariables(values, operation, inputs, coerced, errors);
+  } on _TooManyErrors {
+    errors.add(
+      const GraphQLError(
+        message:
+            'Too many errors processing variables, error limit reached. '
+            'Execution aborted.',
+      ),
+    );
+  }
+  return (coerced, errors);
+}
+
+void _coerceVariables(
+  InputValues values,
+  OperationDefinitionNode operation,
+  Map<String, Object?> inputs,
+  Map<String, Object?> coerced,
+  List<GraphQLError> errors,
+) {
   for (final definition in operation.variableDefinitions) {
     final name = definition.variable.name.value;
     final type = readTypeNode(definition.type);
-    void fail(String message) => errors.add(
-      GraphQLError(
-        message: message,
-        locations: locate([definition.variable.name], back: 1),
-      ),
-    );
+    void fail(String message) {
+      if (errors.length >= maxVariableErrors) throw const _TooManyErrors();
+      errors.add(
+        GraphQLError(
+          message: message,
+          locations: locate([definition.variable.name], back: 1),
+        ),
+      );
+    }
 
     if (!inputs.containsKey(name)) {
       final defaultValue = definition.defaultValue?.value;
@@ -217,7 +259,6 @@ OperationDefinitionNode selectOperation(
     );
     if (!identical(value, invalid)) coerced[name] = value;
   }
-  return (coerced, errors);
 }
 
 String _printPath(List<Object> path) => path.isEmpty
@@ -256,6 +297,7 @@ class _Execution {
     this.resolve,
     this.resolveType,
     this.maxFields,
+    this.maxBytes,
   );
 
   final Schema schema;
@@ -266,12 +308,19 @@ class _Execution {
   final ResolveField resolve;
   final ResolveType resolveType;
   final int maxFields;
+  final int maxBytes;
 
   final List<GraphQLError> errors = [];
   static const maxIntrospected = 1000000;
+  static const _maxMessage = 2000;
 
   int _fields = 0;
   int _introspected = 0;
+  int _bytes = 0;
+
+  /// Arguments do not change between the items of a list, so each node is
+  /// read once. Holds the values, or the [FieldFailure] they gave.
+  final Map<List<ArgumentNode>, Object> _argumentsOf = Map.identity();
 
   /// Selections below the same nodes are the same for every item of a list.
   final Map<List<FieldNode>, Map<String, Map<String, List<FieldNode>>>>
@@ -293,13 +342,7 @@ class _Execution {
     } on FieldFailure catch (e) {
       return ExecutionResult(errors: [GraphQLError(message: e.message)]);
     } on TooExpensive catch (e) {
-      return ExecutionResult.failed([
-        GraphQLError(
-          message:
-              'This operation asks for more than ${e.limit} fields, the limit '
-              'of this server. Ask for fewer items or fewer nested lists.',
-        ),
-      ]);
+      return ExecutionResult.failed([GraphQLError(message: e.message)]);
     }
   }
 
@@ -356,6 +399,22 @@ class _Execution {
     String owner,
   ) {
     if (definitions.isEmpty) return const {};
+    final known = _argumentsOf[nodes] ??= () {
+      try {
+        return _readArguments(nodes, definitions, owner);
+      } on FieldFailure catch (e) {
+        return e;
+      }
+    }();
+    if (known is FieldFailure) throw known;
+    return known as Map<String, Object?>;
+  }
+
+  Map<String, Object?> _readArguments(
+    List<ArgumentNode> nodes,
+    Map<String, InputDef> definitions,
+    String owner,
+  ) {
     final args = <String, Object?>{};
     for (final definition in definitions.values) {
       final name = definition.name;
@@ -406,10 +465,10 @@ class _Execution {
     if (type.name.startsWith('__')) {
       // Reading a large schema takes many fields, so it has its own limit.
       if (++_introspected > maxIntrospected) {
-        throw const TooExpensive(maxIntrospected);
+        throw TooExpensive.fields(maxIntrospected);
       }
     } else if (++_fields > maxFields) {
-      throw TooExpensive(maxFields);
+      throw TooExpensive.fields(maxFields);
     }
     if (name == '__typename') return type.name;
     final field = schema.fieldOf(type, name)!;
@@ -447,10 +506,14 @@ class _Execution {
     if (e is _Propagate) {
       error = e.error;
     } else {
+      final message = e is FieldFailure || e is OutputError
+          ? '$e'
+          : 'Unexpected error: $e';
+      _spend(message.length + 100);
       error = GraphQLError(
-        message: e is FieldFailure || e is OutputError
-            ? '$e'
-            : 'Unexpected error: $e',
+        message: message.length > _maxMessage
+            ? '${message.substring(0, _maxMessage)}...'
+            : message,
         locations: locate([for (final n in nodes) n.alias ?? n.name]),
         path: path.toList(),
         extensions: e is FieldFailure ? e.extensions : null,
@@ -503,7 +566,15 @@ class _Execution {
     }
 
     var named = schema.types[type.named]!;
-    if (named.isLeaf) return coerceOutput(named, value);
+    if (named.isLeaf) {
+      final leaf = coerceOutput(named, value);
+      _spend(switch (leaf) {
+        String() => leaf.length + 2,
+        num() || bool() => 8,
+        _ => _sizeOf(leaf),
+      });
+      return leaf;
+    }
     if (named.isAbstract) named = _runtimeType(named, parent, field, value);
     final fields = _subfields.putIfAbsent(nodes, () => {}).putIfAbsent(
       named.name,
@@ -519,6 +590,23 @@ class _Execution {
       },
     );
     return _executeFields(named, value, path, fields);
+  }
+
+  /// Counts the size of the answer, which can repeat a large value many times.
+  void _spend(int bytes) {
+    _bytes += bytes;
+    if (_bytes > maxBytes) throw TooExpensive.bytes(maxBytes);
+  }
+
+  /// The size of a value of a custom scalar, which can be a map or a list.
+  static int _sizeOf(Object value) {
+    try {
+      return jsonEncode(value).length;
+      // ignore: avoid_catching_errors, it is how jsonEncode reports bad input
+    } on JsonUnsupportedObjectError {
+      // The server reports it when it encodes the answer.
+      return 8;
+    }
   }
 
   SchemaType _runtimeType(
