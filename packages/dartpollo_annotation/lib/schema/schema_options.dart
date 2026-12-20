@@ -106,7 +106,7 @@ class DartType {
     } else if (json is YamlMap) {
       return _$DartTypeFromJson({
         'name': json['name'],
-        'imports': (json['imports'] as YamlList).map((s) => s).toList(),
+        'imports': json['imports'],
       });
     } else {
       throw FormatException('Invalid YAML: $json');
