@@ -9,6 +9,8 @@ name: Auto Tag Release
 #   detect version change -> dart pub publish --dry-run
 #       -> pass -> create tag -> publish-<package> workflow triggered
 #       -> fail -> job fails
+# A package that pub.dev does not know yet is skipped: publish its first
+# version by hand, because publishing from a tag only works after that.
 #
 # A release credential is required: GITHUB_TOKEN tag pushes cannot trigger publishing.
 on:
@@ -72,6 +74,18 @@ jobs:
             if curl --fail --silent "https://pub.dev/api/packages/$pkg/versions/$current" > /dev/null; then
               echo "::notice::$pkg $current is already published - skipping."
               continue
+            fi
+
+            # pub.dev publishes a tag only for a package that already exists
+            # there, so the first version of a new package is published by hand.
+            status="$(curl --silent --output /dev/null --write-out '%{http_code}' "https://pub.dev/api/packages/$pkg" || true)"
+            if [ "$status" = "404" ]; then
+              echo "::warning::$pkg is not on pub.dev yet - skipping. Publish its first version by hand with 'dart pub publish'; later versions are tagged here."
+              continue
+            fi
+            if [ "$status" != "200" ]; then
+              echo "::error::Cannot ask pub.dev about $pkg (HTTP $status)."
+              exit 1
             fi
 
             echo "::group::Dry-run publish for $pkg"
