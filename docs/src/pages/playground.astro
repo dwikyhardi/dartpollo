@@ -1,0 +1,261 @@
+---
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import DocsLayout from '../layouts/DocsLayout.astro';
+import { defaultOptions, namingSchemes } from '../playground/build-yaml.ts';
+import examples from '../playground/examples.json';
+import { maxFieldLength } from '../playground/share.ts';
+import '../playground/playground.css';
+
+const base = import.meta.env.BASE_URL;
+// Astro always runs from docs/, and the samples live across the repository.
+const read = (path?: string) => (path ? readFileSync(resolve('..', path), 'utf8') : '');
+const samples = examples.map((example) => ({
+  id: example.id,
+  work: {
+    schema: read(example.schema),
+    operations: read(example.operations),
+    fragments: read(example.fragments),
+    options: { ...defaultOptions, ...example.options },
+    variables: example.variables ?? '',
+    endpoint: example.endpoint ?? '',
+  },
+}));
+// An escaped "<" cannot end the script element.
+const sampleJson = JSON.stringify(samples).replaceAll('<', '\\u003c');
+
+const switches = [
+  { key: 'generateHelpers', yaml: 'generate_helpers', text: 'Query classes for the optional Dartpollo client.' },
+  { key: 'generateQueries', yaml: 'generate_queries', text: 'Documents, operation names and argument classes. Always on with helpers.' },
+  { key: 'convertEnumToString', yaml: 'convert_enum_to_string', text: 'Use String instead of generated enums.' },
+  { key: 'appendTypeName', yaml: 'append_type_name', text: 'Add the type name field to every selection.' },
+  { key: 'optimizeDocumentNodes', yaml: 'optimize_document_nodes', text: 'Shorter documents. Keep off: it has known problems with enum values and directives.' },
+];
+---
+
+<DocsLayout
+  title="Playground"
+  description="Edit a GraphQL schema and operations in the browser and see the Dart code that Dartpollo generates."
+  wide
+  connectAnywhere
+>
+  <div id="playground">
+    <header class="intro">
+      <h1>Playground</h1>
+      <p>Edit a GraphQL schema and operations, and see the Dart code that Dartpollo generates from them.</p>
+      <p>
+        Everything stays in your browser. Only <strong>Run</strong> and <strong>Load schema</strong> send anything, straight
+        to the address you typed, and such a request gives that server your operation, variables and headers. Subscriptions
+        are not part of this version.
+      </p>
+      <noscript><p class="notice">The playground needs JavaScript, because it runs the generator in your browser.</p></noscript>
+    </header>
+
+    <div class="toolbar">
+      <label class="field inline">
+        <span>Example</span>
+        <select id="example">
+          <option value="" hidden disabled>Your own version</option>
+          {examples.map(({ id, label }) => <option value={id}>{label}</option>)}
+        </select>
+      </label>
+      <button type="button" id="share">Share</button>
+      <button type="button" id="reset">Reset</button>
+      <span id="toast" class="note"></span>
+    </div>
+
+    <section id="notice" class="notice" aria-label="Shared link" hidden>
+      <div id="notice-text"></div>
+      <div id="notice-actions" class="actions"></div>
+    </section>
+
+    <div id="status" class="status" data-state="busy">
+      <span id="status-text">Loading the generator…</span>
+      <span id="status-actions" class="actions"></span>
+    </div>
+
+    <div class="panes">
+      <section class="pane" aria-labelledby="input-title">
+        <h2 id="input-title">Your files</h2>
+        <div class="tabs" role="tablist" aria-labelledby="input-title" id="input-tabs">
+          <button type="button" role="tab" id="tab-schema" aria-controls="panel-schema">Schema</button>
+          <button type="button" role="tab" id="tab-operations" aria-controls="panel-operations">Operations</button>
+          <button type="button" role="tab" id="tab-fragments" aria-controls="panel-fragments">Fragments</button>
+          <button type="button" role="tab" id="tab-options" aria-controls="panel-options">Options</button>
+        </div>
+        <div class="panel" role="tabpanel" id="panel-schema" aria-labelledby="tab-schema" hidden>
+          <div class="bar">
+            <code>schema.graphql</code>
+            <button type="button" id="open-file">Open file</button>
+            <input type="file" id="file" accept=".graphql,.graphqls,.gql,.json" hidden />
+          </div>
+          <p class="note warning" id="file-problem" hidden></p>
+          <div class="editor" id="schema"></div>
+        </div>
+        <div class="panel" role="tabpanel" id="panel-operations" aria-labelledby="tab-operations" hidden>
+          <div class="bar"><code id="operations-path"></code></div>
+          <div class="editor" id="operations"></div>
+        </div>
+        <div class="panel" role="tabpanel" id="panel-fragments" aria-labelledby="tab-fragments" hidden>
+          <div class="bar"><code>lib/graphql/fragments/shared.graphql</code><span class="note">Optional</span></div>
+          <div class="editor" id="fragments"></div>
+        </div>
+        <div class="panel options" role="tabpanel" id="panel-options" aria-labelledby="tab-options" hidden>
+          {switches.map(({ key, yaml, text }) => (
+            <label class="check option">
+              <input type="checkbox" data-option={key} />
+              <span><code>{yaml}</code><span class="note">{text}</span></span>
+            </label>
+          ))}
+          <label class="field">
+            <span><code>naming_scheme</code></span>
+            <select data-option="namingScheme" aria-describedby="naming-note">
+              {namingSchemes.map((scheme) => <option>{scheme}</option>)}
+            </select>
+            <span class="note" id="naming-note">How nested class names are built. <code>simple</code> can produce the same name twice.</span>
+          </label>
+          <label class="field">
+            <span><code>type_name_field</code></span>
+            <input type="text" data-option="typeNameField" maxlength={maxFieldLength} autocomplete="off" spellcheck="false" aria-describedby="type-note" />
+            <span class="note" id="type-note">The field that tells union and interface members apart.</span>
+          </label>
+          <label class="field">
+            <span><code>ignore_for_file</code></span>
+            <input type="text" data-option="ignoreForFile" maxlength={maxFieldLength} autocomplete="off" spellcheck="false" placeholder="must_be_immutable" aria-describedby="ignore-note" />
+            <span class="note" id="ignore-note">Lint names to switch off in generated files, separated by commas.</span>
+          </label>
+          <label class="field">
+            <span>Operations file name</span>
+            <input type="text" data-option="fileName" maxlength={maxFieldLength} autocomplete="off" spellcheck="false" pattern="\w+" aria-describedby="file-note" />
+            <span class="note" id="file-note">Letters, digits and _. It also names the generated file; anything else falls back to <code>operations</code>.</span>
+          </label>
+          <fieldset>
+            <legend><code>scalar_mapping</code></legend>
+            <p class="note">The Dart type for each custom scalar. Separate several imports with commas. A converter import holds your own functions; see <a href={`${base}/graphql-features/`}>GraphQL features</a> for their names.</p>
+            <ul id="scalars" class="rows"></ul>
+            <button type="button" id="add-scalar">Add scalar</button>
+          </fieldset>
+          <p class="note">Every option is explained in the <a href={`${base}/reference/generator-options/`}>generator reference</a>.</p>
+        </div>
+      </section>
+
+      <section class="pane" aria-labelledby="output-title">
+        <h2 id="output-title">Result</h2>
+        <div class="tabs" role="tablist" aria-labelledby="output-title" id="output-tabs">
+          <button type="button" role="tab" id="tab-dart" aria-controls="panel-dart">Generated Dart</button>
+          <button type="button" role="tab" id="tab-yaml" aria-controls="panel-yaml">build.yaml</button>
+          <button type="button" role="tab" id="tab-project" aria-controls="panel-project">Use in a project</button>
+        </div>
+        <div class="panel" role="tabpanel" id="panel-dart" aria-labelledby="tab-dart" hidden>
+          <div class="bar">
+            <code id="output-path"></code>
+            <strong id="outdated" class="warning" hidden>Outdated: made before the error</strong>
+            <span class="actions">
+              <span role="group" aria-label="Layout" class="group">
+                <button type="button" id="readable" aria-pressed="true">Readable</button>
+                <button type="button" id="exact" aria-pressed="false">Exact</button>
+              </span>
+              <button type="button" id="copy-dart" disabled>Copy</button>
+              <button type="button" id="download" disabled>Download</button>
+            </span>
+          </div>
+          <div class="editor" id="dart"></div>
+          <p class="note" id="layout-note"></p>
+          <p class="note part-note">The matching <code id="part-name">.g.dart</code> part comes from <code>json_serializable</code> and is not produced here.</p>
+        </div>
+        <div class="panel" role="tabpanel" id="panel-yaml" aria-labelledby="tab-yaml" hidden>
+          <div class="bar">
+            <code>build.yaml</code>
+            <span class="actions"><button type="button" id="copy-yaml">Copy</button></span>
+          </div>
+          <div class="editor" id="yaml"></div>
+          <p class="note">The page generates from exactly this file. It follows your choices under Options.</p>
+        </div>
+        <div class="panel project" role="tabpanel" id="panel-project" aria-labelledby="tab-project" hidden>
+          <ol>
+            <li>Save your files and <code>build.yaml</code> in your package: <span id="project-files"></span>.</li>
+            <li>Add the packages:<pre><code id="pub-add"></code></pre></li>
+            <li>Generate the code:<pre><code>dart run build_runner build</code></pre></li>
+          </ol>
+          <p>
+            <code>build_runner</code> writes the file shown here and then the <code>.g.dart</code> part with the JSON
+            serializers. That part comes from <code>json_serializable</code> and is not produced on this page.
+          </p>
+          <p class="note">
+            This page runs the generator from the current repository, which can be newer than the published version.{' '}
+            <a href={`${base}/getting-started/`}>Getting started</a> has a complete package.
+          </p>
+        </div>
+      </section>
+
+      <section class="pane" aria-labelledby="server-title">
+        <h2 id="server-title">Server</h2>
+        <label class="field">
+          <span>GraphQL address</span>
+          <input type="url" id="endpoint" maxlength={maxFieldLength} placeholder="https://example.com/graphql" autocomplete="off" spellcheck="false" aria-describedby="endpoint-note" />
+        </label>
+        <p class="note warning" id="endpoint-note" hidden></p>
+        <button type="button" id="load-schema">Load schema</button>
+        <p class="note" id="schema-note" hidden></p>
+
+        <fieldset>
+          <legend>Request headers</legend>
+          <ul id="headers" class="rows"></ul>
+          <button type="button" id="add-header">Add header</button>
+          <label class="check option">
+            <input type="checkbox" id="remember" />
+            <span>Remember on this device<span class="note">Off: headers are forgotten when you close this page. On: they are stored in this browser, where every site under the same github.io address can read them.</span></span>
+          </label>
+        </fieldset>
+
+        <h3 id="variables-title">Variables</h3>
+        <p class="note">A JSON object with the values for the operation. Leave empty for none.</p>
+        <div class="editor short" id="variables"></div>
+        <p class="note warning" id="variables-note" hidden></p>
+
+        <label class="field" id="operation-field" hidden>
+          <span>Operation</span>
+          <select id="operation"></select>
+        </label>
+        <div class="actions">
+          <button type="button" id="run" class="primary" aria-describedby="run-note" disabled>Run</button>
+          <button type="button" id="cancel" hidden>Cancel</button>
+          <span class="note" id="run-note"></span>
+        </div>
+      </section>
+
+      <section class="pane" aria-labelledby="response-title">
+        <h2 id="response-title">Response</h2>
+        <p id="response-status" class="response-status">No request sent yet.</p>
+        <p id="response-note" class="note" hidden></p>
+        <div class="editor" id="response"></div>
+      </section>
+    </div>
+
+    <div id="announcer" class="visually-hidden" role="status"></div>
+
+    <dialog id="ask" aria-labelledby="ask-title">
+      <h2 id="ask-title"></h2>
+      <div id="ask-text"></div>
+      <div id="ask-choices" class="actions"></div>
+    </dialog>
+
+    <dialog id="share-dialog" aria-labelledby="share-title">
+      <h2 id="share-title">Share this version</h2>
+      <p>The link holds your files and options in the part after <code>#</code>, which browsers do not send to any server. Request headers are never included.</p>
+      <label class="check"><input type="checkbox" id="share-variables" /><span>Include variables</span></label>
+      <label class="check"><input type="checkbox" id="share-endpoint" /><span>Include server address</span></label>
+      <p class="note warning" id="share-warning" hidden></p>
+      <label class="field"><span>Link</span><input type="text" id="share-link" readonly /></label>
+      <div class="actions">
+        <button type="button" id="share-copy" class="primary">Copy link</button>
+        <button type="button" id="share-close">Close</button>
+      </div>
+      <p class="note" id="share-copied" role="status"></p>
+    </dialog>
+  </div>
+  <script type="application/json" id="examples" set:html={sampleJson} />
+  <script>
+    import '../playground/main.ts';
+  </script>
+</DocsLayout>

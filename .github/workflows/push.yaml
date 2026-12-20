@@ -28,6 +28,21 @@ jobs:
         working-directory: docs
       - run: npm run check:links
         working-directory: docs
+      - name: Analyze playground generator
+        run: dart analyze --fatal-infos
+        working-directory: docs/playground
+      - name: Check playground generator formatting
+        run: dart format --output=none --set-exit-if-changed .
+        working-directory: docs/playground
+      - name: Compare playground output with build_runner
+        run: npm run test:generator
+        working-directory: docs
+      - name: Test playground modules
+        run: npm run test:unit
+        working-directory: docs
+      - name: Test the built site in Chrome
+        run: npm run test:browser
+        working-directory: docs
       - name: Check documentation validation scripts
         run: python3 -m unittest discover -s docs/scripts
       - name: Run published quickstart and compile client alternatives

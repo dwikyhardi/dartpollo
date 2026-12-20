@@ -42,6 +42,7 @@ Choose [package:graphql](https://dwikyhardi.github.io/dartpollo/graphql-client/)
 
 ## Examples and maintenance
 
+- [Playground](https://dwikyhardi.github.io/dartpollo/playground/): edit a schema, operations and options in the browser and see the generated Dart.
 - [Offline developer recipes](docs/examples/developer-guide/): nested inputs, enums, unions, custom scalars and fake-link consumer tests, using published dependencies.
 - [Pokémon](packages/dartpollo/example/pokemon/): local SDL and token-free public endpoint; uses checkout packages.
 - [GitHub](packages/dartpollo/example/github/): schema preparation, authentication and concrete union results; uses checkout packages.

@@ -14,6 +14,7 @@ export const navigation: NavigationGroup[] = [
     links: [
       { href: '/', label: 'Overview' },
       { href: '/getting-started/', label: 'Getting started' },
+      { href: '/playground/', label: 'Playground' },
       { href: '/mental-model/', label: 'Mental model' },
       { href: '/integration-modes/', label: 'Integration modes' },
     ],

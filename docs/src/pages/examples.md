@@ -12,6 +12,10 @@ Run examples for generated models, client integration and testing.
 
 </header>
 
+## Try the generator in your browser
+
+The [playground](../playground/) runs this repository's generator on the page. Pick one of the examples below or paste your own schema and operations, then copy the generated Dart and the matching `build.yaml`.
+
 ## Offline developer recipes
 
 The [example project](https://github.com/dwikyhardi/dartpollo/tree/main/docs/examples/developer-guide) covers nested mutation inputs, enums, unions, custom scalars and shared fragments.

@@ -34,7 +34,14 @@ code, pre { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monosp
 .topbar nav { display: flex; gap: 1.25rem; }
 .topbar nav a { min-height: 44px; display: inline-flex; align-items: center; color: var(--muted); font-size: .9rem; text-decoration: none; }
 .topbar nav a:hover { color: var(--text); }
-.mobile-nav { display: none; }
+.mobile-nav { position: sticky; top: 64px; z-index: 9; display: none; border-bottom: 1px solid var(--line-soft); background: var(--surface); }
+.mobile-nav > summary { min-height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 1rem; color: var(--muted); cursor: pointer; list-style: none; }
+.mobile-nav > summary::after { content: ''; width: 7px; height: 7px; border-right: 1px solid currentColor; border-bottom: 1px solid currentColor; transform: rotate(45deg); }
+.mobile-nav[open] > summary::after { transform: rotate(225deg); }
+.mobile-nav > nav { max-height: calc(100dvh - 112px); display: block; padding: .5rem 1rem 1rem; overflow-y: auto; overscroll-behavior: contain; }
+.mobile-nav .nav-group-links a { min-height: 44px; }
+.mobile-nav.always { display: block; }
+html:has(.mobile-nav.always) { scroll-padding-top: 8rem; }
 
 .docs-grid {
   position: relative;
@@ -46,6 +53,8 @@ code, pre { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monosp
   padding: 4rem 1.5rem 0;
 }
 .docs-grid.no-toc { max-width: none; grid-template-columns: 220px minmax(0, 1fr); }
+.docs-grid.wide { display: block; max-width: none; padding-top: 2rem; }
+.docs-grid.wide > .prose { display: block; }
 .sidebar {
   position: sticky;
   top: 64px;
@@ -167,16 +176,17 @@ footer a { color: var(--faint); }
   .mode-summary article + article { padding-left: 0; border-top: 1px solid var(--line-soft); border-left: 0; }
 }
 
+@media (min-width: 681px) {
+  .mobile-nav.always > summary { padding: 0 1.5rem; }
+  .mobile-nav.always > nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: start; gap: 0 1.5rem; padding: .5rem 1rem 1rem; }
+  .mobile-nav.always .nav-group + .nav-group { margin-top: 0; }
+}
+
 @media (max-width: 680px) {
   .brand code { display: none; }
   .topbar { padding: 0 1rem; }
-  .mobile-nav { position: sticky; top: 64px; z-index: 9; display: block; border-bottom: 1px solid var(--line-soft); background: var(--surface); }
+  .mobile-nav { display: block; }
   html { scroll-padding-top: 8rem; }
-  .mobile-nav > summary { min-height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 1rem; color: var(--muted); cursor: pointer; list-style: none; }
-  .mobile-nav > summary::after { content: ''; width: 7px; height: 7px; border-right: 1px solid currentColor; border-bottom: 1px solid currentColor; transform: rotate(45deg); }
-  .mobile-nav[open] > summary::after { transform: rotate(225deg); }
-  .mobile-nav > nav { max-height: calc(100dvh - 112px); display: block; padding: .5rem 1rem 1rem; overflow-y: auto; overscroll-behavior: contain; }
-  .mobile-nav .nav-group-links a { min-height: 44px; }
   .docs-grid { display: block; padding: 3rem 1rem 0; background: none; }
   .sidebar { display: none; }
   .prose { padding-bottom: 5rem; }

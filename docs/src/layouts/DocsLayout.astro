@@ -6,6 +6,10 @@ import { navigation, navigationItems } from '../data/navigation';
 interface Props {
   title: string;
   description?: string;
+  /** Full-width page: no sidebar or previous/next links, navigation in the top strip. */
+  wide?: boolean;
+  /** Lets the page's scripts send requests to any http(s) address. */
+  connectAnywhere?: boolean;
 }
 
 interface Heading {
@@ -15,6 +19,7 @@ interface Heading {
 }
 
 const { title, description = 'Dartpollo generator documentation' } = Astro.props.frontmatter ?? Astro.props;
+const { wide = false, connectAnywhere = false } = Astro.props;
 const headings = ((Astro.props.headings ?? []) as Heading[]).filter(({ depth }) => depth === 2 || depth === 3);
 const base = import.meta.env.BASE_URL;
 const relativePath = Astro.url.pathname.startsWith(base) ? Astro.url.pathname.slice(base.length) : Astro.url.pathname;
@@ -27,11 +32,26 @@ const previous = currentIndex > 0 ? navigationItems[currentIndex - 1] : undefine
 const next = currentIndex >= 0 && currentIndex < navigationItems.length - 1
   ? navigationItems[currentIndex + 1]
   : undefined;
+
+// GitHub Pages cannot send headers, so the policy travels in the page.
+// Shiki and CodeMirror set inline styles; nothing needs inline scripts.
+const contentSecurityPolicy = [
+  "default-src 'none'",
+  "script-src 'self'",
+  "worker-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  `connect-src 'self'${connectAnywhere ? ' https: http:' : ''}`,
+  "base-uri 'none'",
+  "form-action 'none'",
+  "object-src 'none'",
+].join('; ');
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
+    <meta http-equiv="Content-Security-Policy" content={contentSecurityPolicy} />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
     <meta name="description" content={description} />
@@ -52,7 +72,7 @@ const next = currentIndex >= 0 && currentIndex < navigationItems.length - 1
       </nav>
     </header>
 
-    <details class="mobile-nav">
+    <details class:list={['mobile-nav', { always: wide }]}>
       <summary>Documentation</summary>
       <nav aria-label="Mobile documentation navigation">
         {navigation.map((group) => (
@@ -68,8 +88,8 @@ const next = currentIndex >= 0 && currentIndex < navigationItems.length - 1
       </nav>
     </details>
 
-    <div class:list={['docs-grid', { 'no-toc': headings.length === 0 }]}>
-      <aside class="sidebar" aria-label="Documentation navigation">
+    <div class:list={['docs-grid', { 'no-toc': headings.length === 0, wide }]}>
+      {!wide && <aside class="sidebar" aria-label="Documentation navigation">
         {navigation.map((group) => (
           <details class="nav-group" open>
             <summary>{group.label}</summary>
@@ -80,7 +100,7 @@ const next = currentIndex >= 0 && currentIndex < navigationItems.length - 1
             </nav>
           </details>
         ))}
-      </aside>
+      </aside>}
 
       <main id="content" class="prose">
         {headings.length > 0 && (
@@ -90,7 +110,7 @@ const next = currentIndex >= 0 && currentIndex < navigationItems.length - 1
           </details>
         )}
         <slot />
-        {(previous || next) && (
+        {!wide && (previous || next) && (
           <nav class="page-nav" aria-label="Previous and next pages">
             {previous
               ? <a class="previous" href={hrefFor(previous.href)}><span>Previous</span>{previous.label}</a>
