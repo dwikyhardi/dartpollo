@@ -11,4 +11,6 @@ Future<void> main(List<String> arguments) async {
     stdin.readLineSync();
   }
   await stdout.flush();
+  // A browser that is still opening must not keep the command running.
+  exit(exitCode);
 }

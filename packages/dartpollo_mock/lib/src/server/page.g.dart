@@ -42,6 +42,7 @@ const controlPage = <String, (String, String)>{
 
   <div id="setup" hidden>
     <p class="lead">The mock server needs a schema: the file that describes your API, with its types and fields. It makes up answers from it.</p>
+    <p id="cannot-save" class="notice" hidden></p>
     <div id="drop" class="drop">
       <p><strong>Drop the schema file here</strong></p>
       <input type="file" id="file" accept=".graphql,.graphqls,.gql,.json" hidden>
@@ -456,6 +457,7 @@ async function loadState() {
 async function show() {
   showAddresses();
   showProblem();
+  showSaving();
   const setup = state.needsSchema;
   $('setup').hidden = !setup;
   $('content').hidden = setup;
@@ -495,6 +497,7 @@ async function watch() {
       } else {
         showAddresses();
         showProblem();
+        showSaving();
       }
       if (!next.needsSchema && (changed || $('live').checked)) await loadRequests();
     } catch (error) {
@@ -505,12 +508,23 @@ async function watch() {
   setTimeout(watch, state?.needsSchema ? 1000 : 2000);
 }
 
+// Offers to add a schema only when the mock server would use the file, and
+// else says where the file must be.
+function showSaving() {
+  const why = state.canSave ? '' : state.whyCannotSave ?? '';
+  $('drop').hidden = !state.canSave;
+  $('fetch-form').hidden = !state.canSave;
+  if ($('cannot-save').textContent !== why) $('cannot-save').textContent = why;
+  $('cannot-save').hidden = !why;
+}
+
 function showProblem() {
   const problem = state.schemaProblem;
   const text = !problem
     ? ''
     : state.needsSchema
-      ? `The schema or the settings file has a mistake: ${problem} Fix the file and save it, or add another schema below.`
+      // The notice below the lead says what to do.
+      ? `The schema cannot be used yet: ${problem}`
       : `The schema or the settings file has a mistake: ${problem} The last working schema keeps running. Fix the file and save it, and the mock server switches to it by itself.`;
   if ($('problem').textContent !== text) $('problem').textContent = text;
   $('problem').hidden = !text;

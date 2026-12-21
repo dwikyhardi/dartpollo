@@ -299,6 +299,89 @@ void main() {
       expect(preflight.status, 403);
     });
 
+    test('refuses names that a website can point at this computer', () async {
+      final server = await start();
+      final port = server.port;
+      // A website can point its own name at 127.0.0.1 (DNS rebinding). The
+      // browser then sends that name, and the page counts as the server's own.
+      const introspection = '{ __schema { queryType { name } } }';
+      const delete = 'mutation { deleteUser(id: "User-2") }';
+      final query = Uri.encodeQueryComponent(introspection);
+      for (final name in ['rebind.test:4795', 'rebind.example:4790']) {
+        final page = {'host': name, 'origin': 'http://$name'};
+        final get = await send(
+          server,
+          'GET',
+          '/graphql?query=$query',
+          headers: page,
+        );
+        expect(get.status, 403, reason: name);
+        expect(get.error, contains('http://127.0.0.1:$port/graphql'));
+        expect(get.error, contains('--lan'));
+        expect((await ask(server, introspection, headers: page)).status, 403);
+        expect((await ask(server, delete, headers: page)).status, 403);
+        // Also without a browser.
+        expect(
+          (await ask(server, introspection, headers: {'host': name})).status,
+          403,
+        );
+      }
+      final data = (await ask(server, '{ user(id: "User-2") { id } }')).data;
+      expect(data['user'], isNotNull, reason: 'refused requests did nothing');
+      expect(server.link!.store.changed, isEmpty);
+      for (final name in [
+        'evillocalhost',
+        'localhost.evil.test',
+        '0.0.0.0',
+        '192.168.1.5',
+      ]) {
+        final reply = await ask(
+          server,
+          introspection,
+          headers: {'host': '$name:$port'},
+        );
+        expect(reply.status, 403, reason: name);
+      }
+      final preflight = await send(
+        server,
+        'OPTIONS',
+        '/graphql',
+        headers: {
+          'host': 'rebind.test:4795',
+          'origin': 'http://rebind.test:4795',
+        },
+      );
+      expect(preflight.status, 403);
+
+      for (final name in [
+        '127.0.0.1:$port',
+        'localhost:$port',
+        'app.localhost:$port',
+        '[::1]:$port',
+        // The Android emulator and Docker containers.
+        '10.0.2.2:4000',
+        'host.docker.internal:$port',
+      ]) {
+        final reply = await ask(
+          server,
+          introspection,
+          headers: {'host': name},
+        );
+        expect(reply.status, 200, reason: name);
+      }
+      // A web app on this computer.
+      final app = await ask(
+        server,
+        introspection,
+        headers: {'host': 'localhost:$port', 'origin': 'http://localhost:3000'},
+      );
+      expect(app.status, 200);
+      expect(
+        app.headers.value('access-control-allow-origin'),
+        'http://localhost:3000',
+      );
+    });
+
     test('failures reach the network', () async {
       final server = await start(
         failures: const [
@@ -418,13 +501,19 @@ void main() {
         }, 'POST'),
         403,
       );
-      // The GraphQL address has no such check: an Android emulator sends this.
-      final emulator = await ask(
+      // The Android emulator reaches the computer at 10.0.2.2.
+      expect(await status({'host': '10.0.2.2:${server.port}'}), 200);
+      final rebound = await control(
         server,
-        '{ viewer { id } }',
-        headers: {'host': '10.0.2.2:4000'},
+        'GET',
+        'state',
+        headers: {'host': 'rebind.test:${server.port}'},
       );
-      expect(emulator.status, 200);
+      expect(rebound.status, 403);
+      expect(
+        rebound.error,
+        contains('http://127.0.0.1:${server.port}/control/'),
+      );
       // No other website may read the control API.
       final reply = await control(
         server,
@@ -693,25 +782,89 @@ void main() {
         headers: {'origin': 'http://${phone.host}:8080'},
       );
       expect(page.status, 200);
-      // The computer itself may open the control page with its address.
-      final control = await client.getUrl(
+      final name = Platform.localHostname.toLowerCase().replaceFirst(
+        RegExp(r'\.local$'),
+        '',
+      );
+      for (final host in [name, '$name.local', 'localhost']) {
+        final reply = await ask(
+          server,
+          '{ __typename }',
+          headers: {'host': '$host:${server.port}'},
+        );
+        expect(reply.status, 200, reason: host);
+      }
+      final other = await ask(
+        server,
+        '{ __typename }',
+        headers: {'host': 'rebind.test:${server.port}'},
+      );
+      expect(other.status, 403);
+      expect(other.error, contains('an address that the mock server shows'));
+      // The control page can change files, so it does not open with the
+      // network address, also on the computer itself.
+      final request = await client.getUrl(
         phone.replace(path: '/control/api/state'),
       );
-      expect((await control.close()).statusCode, 200);
+      final control = await request.close();
+      expect(control.statusCode, 403);
+      expect(
+        await utf8.decodeStream(control),
+        contains('http://127.0.0.1:${server.port}/control/'),
+      );
     });
 
-    test('knows the addresses of this computer', () {
-      for (final address in ['127.0.0.1', '::1', '::ffff:127.0.0.1']) {
-        expect(isThisComputer(InternetAddress(address)), isTrue);
+    test('lan checks the network addresses before it takes a port', () async {
+      final phone = [
+        for (final face in await NetworkInterface.list())
+          for (final address in face.addresses)
+            if (address.type == InternetAddressType.IPv4) address,
+      ].firstOrNull;
+      if (phone == null) {
+        markTestSkipped('This computer has no network address.');
+        return;
       }
-      final phone = InternetAddress('192.168.1.5');
-      expect(isThisComputer(phone), isFalse);
-      expect(isThisComputer(InternetAddress('::ffff:192.168.1.5')), isFalse);
-      expect(isThisComputer(phone, {'192.168.1.5'}), isTrue);
-      expect(
-        isThisComputer(InternetAddress('::ffff:192.168.1.5'), {'192.168.1.5'}),
-        isTrue,
+      // Another program on one network address would get the requests of
+      // phones.
+      final other = await ServerSocket.bind(phone, 0);
+      addTearDown(other.close);
+      await expectLater(
+        listen(MockServerSettings(port: other.port, lan: true)),
+        throwsA(isA<MockServerException>()),
       );
+    });
+
+    test('knows loopback addresses and the names of this computer', () {
+      for (final address in [
+        '127.0.0.1',
+        '127.0.0.2',
+        '::1',
+        '::ffff:127.0.0.1',
+      ]) {
+        expect(isLoopback(InternetAddress(address)), isTrue, reason: address);
+      }
+      expect(isLoopback(InternetAddress('192.168.1.5')), isFalse);
+      expect(isLoopback(InternetAddress('::ffff:192.168.1.5')), isFalse);
+      for (final name in [
+        'localhost',
+        'app.localhost',
+        '127.0.0.1',
+        '::1',
+        '10.0.2.2',
+        'host.docker.internal',
+      ]) {
+        expect(isLocalName(name), isTrue, reason: name);
+      }
+      for (final name in [
+        '',
+        'evillocalhost',
+        'localhost.evil.test',
+        '0.0.0.0',
+        '192.168.1.5',
+        'docker.internal',
+      ]) {
+        expect(isLocalName(name), isFalse, reason: name);
+      }
     });
   });
 

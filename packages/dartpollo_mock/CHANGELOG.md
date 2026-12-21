@@ -9,8 +9,9 @@ The mock server is a tool for local development. Never expose it to the internet
 - Failure controls, remembered mutations, and settings in YAML or Dart
 - The `dartpollo_mock` command with reload, a starter settings file and a control page
 - `dartpollo_mock` without arguments finds the schema in the folder, uses port 4000 or the next free port, and opens the control page in the browser. `--no-open` and `DARTPOLLO_MOCK_OPEN=false` keep the browser closed, and CI never opens it.
-- Without a schema, the control page asks for one, or fetches it from the address of a GraphQL server
-- Local only by default: the server listens on `127.0.0.1` and `::1`. `--lan` lets phones on the same network reach it. The control page only opens on the computer that runs the server.
+- Without a schema, the control page asks for one, or fetches it from the address of a GraphQL server. When the settings or `build.yaml` name a schema file that is not there, it says where to put the file instead.
+- Local only by default: the server listens on `127.0.0.1` and `::1`. `--lan` lets phones on the same network reach it. The control page only opens on the computer that runs the server, at `127.0.0.1` or `localhost`, also with `--lan`.
+- The server only answers to names of this computer: `localhost` and `*.localhost`, `127.0.0.1`, `[::1]`, `10.0.2.2` for the Android emulator and `host.docker.internal`, and with `--lan` the network addresses and the host name of the computer. Other names get 403, so a website cannot point its own name at the computer and use the server (DNS rebinding).
 - In a browser, only pages on this computer may use the server: `localhost`, `127.0.0.1` and `[::1]` on any port, and with `--lan` the network addresses of the computer. `origins` allows more, and other websites get 403.
 - Limits against mistakes: `requestBytes` for the size of a request (100 MB) and `listLength` for the items in one list (1000)
 - Executables for macOS, Windows and Linux, attached to each GitHub release

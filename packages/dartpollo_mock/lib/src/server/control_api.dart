@@ -90,6 +90,8 @@ class ControlApi {
       'lan': server.settings.lan,
       'schema': server.settings.schema,
       'needsSchema': server.link == null,
+      'canSave': server.whyCannotSave == null,
+      'whyCannotSave': server.whyCannotSave,
       'schemaProblem': server.schemaProblem,
       'folder': server.folder ?? Directory.current.path,
     };
@@ -329,21 +331,13 @@ class ControlApi {
 
   // --- Schema ----------------------------------------------------------------
 
-  void _needNoSchema() {
-    if (server.link != null) {
-      throw Refusal(
-        409,
-        'The server already uses a schema: '
-        '${server.settings.schema.join(', ')}. To use another one, replace '
-        'that file, or change "schema" in the settings. The server reloads by '
-        'itself.',
-      );
-    }
+  void _needCanSave() {
+    if (server.whyCannotSave case final reason?) throw Refusal(409, reason);
   }
 
   /// Checks a schema and saves it, so that the server can start with it.
   ControlJson _saveSchema(String fileName, String text) {
-    _needNoSchema();
+    _needCanSave();
     final isJson = text.trimLeft().startsWith('{');
     try {
       MockApi.fromSchema(Schema.parse(text, name: fileName));
@@ -353,14 +347,8 @@ class ControlApi {
         '${e.message}\nFix the file and add it again, or pick another one.',
       );
     }
-    final save = server.saveSchema;
-    if (save == null) {
-      throw const Refusal(
-        409,
-        'This server cannot save a schema. Start it with one.',
-      );
-    }
     try {
+      final save = server.saveSchema!;
       return {'saved': save(isJson ? 'schema.json' : 'schema.graphql', text)};
     } on MockServerException catch (e) {
       throw Refusal(409, e.message);
@@ -378,7 +366,8 @@ class ControlApi {
 
   /// Asks a GraphQL server for its schema and saves it.
   Future<ControlJson> _fetchSchema(ControlJson body) async {
-    _needNoSchema();
+    // Before the download, which can send a key to the other server.
+    _needCanSave();
     final address = _need(body, 'address').trim();
     final uri = Uri.tryParse(address);
     if (uri == null ||

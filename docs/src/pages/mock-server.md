@@ -99,7 +99,7 @@ With the [Dartpollo client](../dartpollo-client/), only the address changes: `Da
 
 The work folder is the current folder. A downloaded server that starts in your home folder, as it does after a double-click on macOS, uses its own folder instead.
 
-Without a schema, the server starts anyway when you start it yourself in a terminal, and the control page asks for one. You can choose a file, or give the address of a GraphQL server to read the schema from. Until then, the GraphQL address answers with the status 503 and the message "There is no schema yet. Open http://127.0.0.1:4000/control/ to add one." A schema file with a mistake works the same way: the control page shows the mistake, and the server uses the file once it is fixed. In CI and scripts, a missing or broken schema stops the server with a message instead.
+Without a schema, the server starts anyway when you start it yourself in a terminal, and the control page asks for one. You can choose a file, or give the address of a GraphQL server to read the schema from. Until then, the GraphQL address answers with the status 503 and the message "There is no schema yet. Open http://127.0.0.1:4000/control/ to add one." A schema file with a mistake works the same way: the control page shows the mistake, and the server uses the file once it is fixed. When `dartpollo_mock.yaml` or `build.yaml` names a schema file that is not there, or a schema file with a mistake is in the folder, the control page does not offer to add a schema, because the server would not use it. It says where the file must be instead. In CI and scripts, a missing or broken schema stops the server with a message instead.
 
 The server uses port 4000. When no port is chosen and 4000 is taken, it uses the next free port and prints it. A port that you choose and that is taken stops the server with a message.
 
@@ -429,7 +429,7 @@ Open `http://127.0.0.1:4000/control/`. When the server starts in a terminal, it 
 
 Changes to failures last until the server stops or the settings reload.
 
-The control page only opens on the computer that runs the server, also with `--lan`, because it can write files: the schema and the data file. Other websites cannot use it either.
+The control page only opens on the computer that runs the server, also with `--lan`, because it can write files: the schema and the data file. Open it with `127.0.0.1` or `localhost`. The network address of the computer does not open it, also not on the computer itself. Other websites cannot use it either.
 
 The request list does not show header values or variables, because they can hold real tokens. `logVariables: true` under `server` shows variables.
 
@@ -446,6 +446,8 @@ Everything the control page does, a script can do with the control API. It has t
 | `lan` | Whether other devices on the network can reach the server |
 | `schema` | The schema files in use. Empty when there is none. |
 | `needsSchema` | `true` when there is no schema yet |
+| `canSave` | `true` when the server can save a schema and would use it |
+| `whyCannotSave` | When `canSave` is `false`, why, with a next step, such as where the schema file must be. Otherwise `null`. |
 | `schemaProblem` | The mistake in the schema file, with a next step, or `null` |
 | `folder` | The folder where a new schema is saved |
 
@@ -469,7 +471,7 @@ curl http://127.0.0.1:4000/control/api/schema/fetch \
   -d '{"address": "https://api.example.com/graphql", "authorization": "Bearer ..."}'
 ```
 
-A schema with a mistake gets the status 400, with the mistake and a next step. When a schema is already in use, the answer is 409. After a save, the server uses the new schema within about a second. A script can ask for `state` until `needsSchema` is `false`.
+A schema with a mistake gets the status 400, with the mistake and a next step. When `canSave` is `false`, such as when a schema is already in use, the answer is 409 with the message of `whyCannotSave`, and the mock server does not ask the other server for anything. After a save, the server uses the new schema within about a second. A script can ask for `state` until `needsSchema` is `false`.
 
 The other addresses under `/control/api/` are `requests`, `objects`, `object`, `object/restore`, `failures`, `failure` and `reset`.
 
@@ -477,7 +479,7 @@ The other addresses under `/control/api/` are `requests`, `objects`, `object`, `
 
 Browsers tell the server which page sends a request. By default, only pages on your own computer may use the GraphQL address: `localhost`, `127.0.0.1` and `[::1]`, on any port, and the pages of the mock server itself. With `--lan`, pages on the network addresses of your computer may use it too, such as `http://192.168.1.20:3000`.
 
-So other websites that you visit cannot use the server while it runs. Apps on phones and emulators, tests and command-line tools are not affected.
+So other websites that you visit cannot use the server while it runs. Apps on phones and emulators, tests and command-line tools do not need this list, but they must use one of the [host names](#host-names) of the server.
 
 A web app on another address must be listed under `server`. The list adds to the pages that are allowed by default:
 
@@ -489,6 +491,20 @@ server:
 ```
 
 An entry with `http://` or `https://` allows only that scheme, and a port in it allows only that port. An entry without them, such as `shop.test`, allows both schemes on any port. `"*"` allows every website. Other websites get the status 403, before the server does any work for them.
+
+### Host names
+
+The server only answers to names that mean this computer, on any port:
+
+- `localhost`, and names that end in `.localhost`, such as `shop.localhost`
+- `127.0.0.1` and `[::1]`
+- `10.0.2.2`, which the Android emulator uses
+- `host.docker.internal`, which Docker containers use
+- with `--lan`, the network addresses of the computer, its host name, and its host name with `.local`, such as `my-mac.local`
+
+Other names get the status 403, with a message that says which address to use. Without this check, a website could point one of its own names at your computer and use the server from your browser (DNS rebinding).
+
+So a name for your computer in `/etc/hosts`, or a development server that passes requests on with the name of the page, gets 403. Use `127.0.0.1` or `localhost` instead, or let the development server change the name, such as with `changeOrigin: true` in Vite or webpack. A changed network address works without a restart.
 
 ## Emulators and phones
 

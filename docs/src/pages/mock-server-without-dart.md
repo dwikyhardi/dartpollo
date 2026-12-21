@@ -38,7 +38,7 @@ Double-click the file. A window opens with the messages of the server, and the c
 
 The first time, your computer may warn you, because the file is not signed. The next sections show what to do.
 
-Without a schema, the control page asks for one. Choose the schema file, or give the address of a GraphQL server to read the schema from. The server saves it next to itself and uses it from then on.
+Without a schema, the control page asks for one. Choose the schema file, or give the address of a GraphQL server to read the schema from. The server saves it next to itself and uses it from then on. If the settings of your project name a schema file that is not there, the control page says where to put that file instead.
 
 The control page shows the GraphQL address for your app, such as `http://127.0.0.1:4000/graphql`. [Emulators and phones](../mock-server/#emulators-and-phones) lists the addresses for emulators and phones.
 

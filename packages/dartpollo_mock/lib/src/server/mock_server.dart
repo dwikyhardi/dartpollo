@@ -35,11 +35,13 @@ class MockServer {
     this._servers,
     this._settings,
     this._log,
-    this._own,
-    this.networkAddresses,
+    this._addresses,
     this.folder,
     this.saveSchema,
-  ) : failures = [] {
+    this._whyCannotSave,
+  ) : failures = [],
+      _names = _hostNames(),
+      _namesRead = DateTime.now() {
     for (final server in _servers) {
       server
         ..idleTimeout = const Duration(seconds: 60)
@@ -56,78 +58,93 @@ class MockServer {
     MockApi api, {
     void Function(String line)? log,
   }) async {
-    final server = await _start(api.settings.server, log, null, null);
+    final server = await _start(api.settings.server, log, null, null, null);
     await server._use(api);
     return server;
   }
 
   /// Starts without a schema, for the command. GraphQL answers 503 and the
   /// control page asks for a schema, which [saveSchema] writes to a file in
-  /// [folder]. Call [useApi] once the schema is read.
+  /// [folder]. [whyCannotSave] says why the server would not use a saved
+  /// file, or returns null. Call [useApi] once the schema is read.
   static Future<MockServer> startWithoutSchema(
     MockServerSettings settings, {
     required String folder,
     required String Function(String fileName, String text) saveSchema,
+    String? Function()? whyCannotSave,
     void Function(String line)? log,
-  }) => _start(settings, log, folder, saveSchema);
+  }) => _start(settings, log, folder, saveSchema, whyCannotSave);
 
   static Future<MockServer> _start(
     MockServerSettings settings,
     void Function(String line)? log,
     String? folder,
     String Function(String fileName, String text)? saveSchema,
+    String? Function()? whyCannotSave,
   ) async {
-    final servers = await _bind(settings);
-    final own = <String>{};
-    final network = <Uri>[];
-    if (settings.lan) {
-      try {
-        for (final face in await NetworkInterface.list()) {
-          for (final address in face.addresses) {
-            own.add(address.address);
-            // shortcut: phones get IPv4 addresses only, which every Wi-Fi
-            // has. Add IPv6 ones when someone needs them.
-            if (address.type == InternetAddressType.IPv4 &&
-                !address.isLoopback &&
-                !address.isLinkLocal) {
-              network.add(
-                Uri(
-                  scheme: 'http',
-                  host: address.address,
-                  port: servers.first.port,
-                  path: settings.path,
-                ),
-              );
-            }
-          }
-        }
-      } on SocketException {
-        // Without the list, phones still work with the address the computer
-        // shows in its network settings.
-      }
-    }
+    final addresses = settings.lan
+        ? await _readAddresses()
+        : const <InternetAddress>[];
+    final servers = await _bind(settings, _forPhones(addresses));
     return MockServer._(
       servers,
       settings,
       log ?? (_) {},
-      own,
-      network,
+      addresses,
       folder,
       saveSchema,
+      whyCannotSave,
     );
+  }
+
+  /// The network addresses of this computer.
+  static Future<List<InternetAddress>> _readAddresses() async {
+    try {
+      return [
+        for (final face in await NetworkInterface.list()) ...face.addresses,
+      ];
+    } on SocketException {
+      // Without the list, phones still work with the address the computer
+      // shows in its network settings.
+      return const [];
+    }
+  }
+
+  /// The addresses that phones use.
+  // shortcut: phones get IPv4 addresses only, which every Wi-Fi has. Add IPv6
+  // ones when someone needs them.
+  static List<InternetAddress> _forPhones(List<InternetAddress> addresses) => [
+    for (final address in addresses)
+      if (address.type == InternetAddressType.IPv4 &&
+          !address.isLoopback &&
+          !address.isLinkLocal)
+        address,
+  ];
+
+  /// The names of this computer on the network: its host name, also with
+  /// ".local".
+  static Set<String> _hostNames() {
+    final host = Platform.localHostname.toLowerCase();
+    final base = host.endsWith('.local')
+        ? host.substring(0, host.length - '.local'.length)
+        : host;
+    return {base, '$base.local'};
   }
 
   /// The first ports that are tried when no port is chosen.
   static const _defaultPort = 4000;
   static const _portsToTry = 20;
 
-  static Future<List<HttpServer>> _bind(MockServerSettings settings) async {
+  static Future<List<HttpServer>> _bind(
+    MockServerSettings settings,
+    List<InternetAddress> phones,
+  ) async {
     final chosen = settings.port;
     final ports = chosen != null
         ? [chosen]
         : [for (var i = 0; i < _portsToTry; i++) _defaultPort + i, 0];
     for (final port in ports) {
-      final servers = await _bindPort(port, lan: settings.lan);
+      final servers = await _bindPort(port, lan: settings.lan, phones: phones);
       if (servers != null) return servers;
     }
     throw MockServerException(
@@ -144,8 +161,9 @@ class MockServer {
   static Future<List<HttpServer>?> _bindPort(
     int port, {
     required bool lan,
+    List<InternetAddress> phones = const [],
   }) async {
-    if (port != 0 && await _isAnswering(port)) return null;
+    if (port != 0 && await _isAnswering(port, phones)) return null;
     try {
       if (lan) {
         try {
@@ -176,13 +194,18 @@ class MockServer {
     }
   }
 
-  /// Whether a program already answers on [port] of this computer. macOS
-  /// lets a server listen on 127.0.0.1 while another one listens on all
-  /// addresses, and then takes the requests of the other one.
-  static Future<bool> _isAnswering(int port) async {
+  /// Whether a program already answers on [port] of this computer, or on
+  /// one of the addresses for [phones]. macOS lets a server listen on all
+  /// addresses while another one listens on one of them, or the other way
+  /// round, and then one of them takes the requests of the other.
+  static Future<bool> _isAnswering(
+    int port, [
+    List<InternetAddress> phones = const [],
+  ]) async {
     for (final host in [
       InternetAddress.loopbackIPv4,
       InternetAddress.loopbackIPv6,
+      ...phones,
     ]) {
       try {
         (await Socket.connect(
@@ -214,11 +237,23 @@ class MockServer {
   final void Function(String line) _log;
 
   /// The network addresses of this computer, with [MockServerSettings.lan].
-  final Set<String> _own;
+  List<InternetAddress> _addresses;
+
+  /// The host names of this computer, and when [_addresses] were read.
+  final Set<String> _names;
+  DateTime _namesRead;
 
   /// The GraphQL address for phones on the same network. Empty without
   /// [MockServerSettings.lan].
-  final List<Uri> networkAddresses;
+  List<Uri> get networkAddresses => [
+    for (final address in _forPhones(_addresses))
+      Uri(
+        scheme: 'http',
+        host: address.address,
+        port: port,
+        path: _settings.path,
+      ),
+  ];
 
   /// Where the control page saves a schema, when the server has none.
   final String? folder;
@@ -226,6 +261,17 @@ class MockServer {
   /// Writes a schema from the control page to a file and returns its path.
   /// Throws a [MockServerException] when it cannot.
   final String Function(String fileName, String text)? saveSchema;
+
+  final String? Function()? _whyCannotSave;
+
+  /// Why the control page cannot save a schema now, or null when it can.
+  String? get whyCannotSave => _api != null
+      ? 'The server already uses a schema: ${_settings.schema.join(', ')}. To '
+            'use another one, replace that file, or change "schema" in the '
+            'settings. The server reloads by itself.'
+      : saveSchema == null
+      ? 'This server cannot save a schema. Start it with one.'
+      : _whyCannotSave?.call();
 
   /// Why the schema cannot be used, shown on the control page while the
   /// server has none.
@@ -398,7 +444,7 @@ class MockServer {
       return;
     }
     if (path == '/' || path == '/control' || path.startsWith('/control/')) {
-      _checkControl(request);
+      await _checkControl(request);
     }
     if (path == '/' || path == '/control') {
       await request.drain<void>();
@@ -441,18 +487,62 @@ class MockServer {
     await request.response.close();
   }
 
-  /// The control page can change files, so only this computer may use it.
-  void _checkControl(HttpRequest request) {
+  /// The control page can change files, so only this computer may use it,
+  /// also with [MockServerSettings.lan].
+  Future<void> _checkControl(HttpRequest request) async {
+    final open =
+        'Open http://127.0.0.1:$port/control/ on the computer that runs the '
+        'mock server.';
     final peer = request.connectionInfo?.remoteAddress;
-    if (peer == null || !isThisComputer(peer, _own)) {
+    if (peer == null || !isLoopback(peer)) {
       throw Refusal(
         403,
-        'The control page only opens on the computer that runs the mock '
-        'server. Open http://127.0.0.1:$port/control/ there.',
+        '$open The control page does not open with a network address.',
       );
     }
-    checkHost(request);
+    await _checkHost(
+      request,
+      (name) => '$open The control page does not open with the name "$name".',
+    );
     checkOrigin(request);
+  }
+
+  /// Refuses names that are not this computer. Without this, a website could
+  /// point its own name at this computer and use the server (DNS rebinding).
+  Future<void> _checkHost(
+    HttpRequest request,
+    String Function(String name) message,
+  ) async {
+    final name = hostName(request);
+    if (name == null || isLocalName(name)) return;
+    if (_settings.lan && await _isNetworkName(name)) return;
+    final shown = _shown(name);
+    _log(
+      'Refused a request for the name "$shown". Use 127.0.0.1 or localhost.',
+    );
+    throw Refusal(403, message(shown));
+  }
+
+  /// Whether [name] is this computer on the network. When it is not, the
+  /// addresses are read again, at most every few seconds, so that a new
+  /// address works without a restart.
+  Future<bool> _isNetworkName(String name) async {
+    // IPv6 addresses have more than one spelling.
+    final address = InternetAddress.tryParse(name);
+    bool isKnown() =>
+        address == null ? _names.contains(name) : _addresses.contains(address);
+    if (isKnown()) return true;
+    final now = DateTime.now();
+    if (now.difference(_namesRead) < const Duration(seconds: 5)) return false;
+    _namesRead = now;
+    _addresses = await _readAddresses();
+    return isKnown();
+  }
+
+  /// [text] from outside, as harmless characters for messages and the log.
+  static String _shown(String text) {
+    final shown = text.replaceAll(RegExp(r'[^!-~]'), '?');
+    return shown.length > 100 ? shown.substring(0, 100) : shown;
   }
 
   Future<void> _control(HttpRequest request) async {
@@ -473,6 +563,17 @@ class MockServer {
     _checkWebsite(request);
     final headers = _corsHeaders(request);
     try {
+      await _checkHost(request, (name) {
+        final path = _settings.path;
+        final phone = _settings.lan
+            ? 'On a phone, use an address that the mock server shows when it '
+                  'starts.'
+            : 'For a phone, start the mock server with --lan.';
+        return 'The mock server does not answer to the name "$name". On this '
+            'computer, use http://127.0.0.1:$port$path or '
+            'http://localhost:$port$path, and in the Android emulator '
+            'http://10.0.2.2:$port$path. $phone';
+      });
       await _answer(request, headers);
     } on Refusal catch (e) {
       // Websites can only read the reason with these headers.
@@ -605,8 +706,10 @@ class MockServer {
     ...localOrigins,
     ..._settings.origins,
     ...{
-      for (final address in _own)
-        address.contains(':') ? '[$address]' : address,
+      for (final address in _addresses)
+        address.type == InternetAddressType.IPv6
+            ? '[${address.address}]'
+            : address.address,
     },
   ];
 
@@ -622,9 +725,8 @@ class MockServer {
               !allowed.contains('*')
         : !allowsOrigin(allowed, origin) && !isOwn(origin, request);
     if (!isRefused) return;
-    final shown = (origin ?? 'a website').replaceAll(RegExp(r'[^!-~]'), '?');
     _log(
-      'Refused a request from ${shown.length > 100 ? shown.substring(0, 100) : shown}. '
+      'Refused a request from ${origin == null ? 'a website' : _shown(origin)}. '
       'Add it to "origins" under "server" in the settings to allow it.',
     );
     throw const Refusal(

@@ -302,6 +302,9 @@ targets:
       saved.json['saved'],
       '${folder.absolute.path}${Platform.pathSeparator}schema.graphql',
     );
+    // Until the next reload, the saved file is no reason to refuse.
+    state = (await control(server, 'GET', 'state')).json;
+    if (state['needsSchema'] == true) expect(state['whyCannotSave'], isNull);
     await line('Now using the schema');
     state = (await control(server, 'GET', 'state')).json;
     expect(state['needsSchema'], isFalse);
@@ -325,19 +328,154 @@ targets:
     final state = (await control(server, 'GET', 'state')).json;
     expect(state['needsSchema'], isTrue);
     expect(state['schemaProblem'], contains('Strin'));
-    // Saving would replace the file of the user.
-    final saved = await control(server, 'POST', 'schema', {
-      'fileName': 'mine.graphql',
-      'text': shopSchema,
-    });
-    expect(saved.status, 409);
-    expect(saved.message, contains('already exists'));
+    expect(state['canSave'], isFalse);
+    expect(state['whyCannotSave'], contains('schema.graphql is the schema'));
+    // Saving would replace the file of the user, and another kind of file
+    // would not be used.
+    for (final text in [shopSchema, '{"data": {}}']) {
+      final saved = await control(server, 'POST', 'schema', {
+        'fileName': 'mine',
+        'text': text,
+      });
+      expect(saved.status, 409);
+      expect(saved.message, contains('Fix the mistake'));
+    }
+    expect(File('${folder.path}/schema.json').existsSync(), isFalse);
     schema.writeAsStringSync('type Query { a: String }');
     await line('Now using the schema');
     expect(await ask(server, '{ a }'), contains('data'));
     stop.complete();
     expect(await exit, 0);
   });
+
+  test('offers to add a schema only where the server uses it', () async {
+    write('build.yaml', '''
+targets:
+  \$default:
+    builders:
+      dartpollo_generator|dartpollo:
+        options:
+          schema_mapping:
+            - schema: github.schema.graphql
+              queries_glob: lib/graphql/*.graphql
+''');
+    var asked = 0;
+    final remote = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(remote.close);
+    remote.listen((request) async {
+      asked++;
+      await request.drain<void>();
+      await request.response.close();
+    });
+    final (server, exit, stop) = await start(interactive: true);
+    final wanted = File('${folder.path}/github.schema.graphql').absolute.path;
+    var state = (await control(server, 'GET', 'state')).json;
+    expect(state['needsSchema'], isTrue);
+    expect(state['canSave'], isFalse);
+    expect(state['whyCannotSave'], contains(wanted));
+    // The download would send the key and then be thrown away.
+    final fetched = await control(server, 'POST', 'schema/fetch', {
+      'address': 'http://127.0.0.1:${remote.port}/graphql',
+      'authorization': 'Bearer abc',
+    });
+    expect(fetched.status, 409);
+    expect(fetched.message, contains(wanted));
+    expect(asked, 0);
+    final saved = await control(server, 'POST', 'schema', {
+      'fileName': 'mine.graphql',
+      'text': shopSchema,
+    });
+    expect(saved.status, 409);
+    expect(folder.listSync(), hasLength(1), reason: 'only build.yaml');
+    // A broken file that build.yaml names needs a fix, not another file.
+    write('github.schema.graphql', 'type Query { a: Strin }');
+    final watch = Stopwatch()..start();
+    while (!'${state['schemaProblem']}'.contains('Strin') &&
+        watch.elapsed.inSeconds < 20) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      state = (await control(server, 'GET', 'state')).json;
+    }
+    expect(state['canSave'], isFalse);
+    expect(state['whyCannotSave'], contains('Fix the mistake'));
+    File('${folder.path}/github.schema.graphql').deleteSync();
+
+    File('${folder.path}/build.yaml').deleteSync();
+    watch.reset();
+    while (state['canSave'] != true && watch.elapsed.inSeconds < 20) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      state = (await control(server, 'GET', 'state')).json;
+    }
+    expect(state['canSave'], isTrue);
+    expect(state['whyCannotSave'], isNull);
+    stop.complete();
+    expect(await exit, 0);
+  });
+
+  test(
+    'saves the schema only as a new file',
+    () async {
+      final outside = Directory.systemTemp.createTempSync('outside');
+      addTearDown(() => outside.deleteSync(recursive: true));
+      final target = File('${outside.path}/target.graphql');
+      // A link that points out of the folder, to a file that is not there.
+      Link('${folder.path}/schema.graphql').createSync(target.path);
+      final (server, exit, stop) = await start(interactive: true);
+      final saved = await control(server, 'POST', 'schema', {
+        'fileName': 'mine.graphql',
+        'text': shopSchema,
+      });
+      expect(saved.status, 409, reason: '${saved.json}');
+      expect(saved.message, contains('already exists'));
+      expect(target.existsSync(), isFalse);
+      stop.complete();
+      expect(await exit, 0);
+    },
+    skip: Platform.isWindows ? 'Links need extra rights on Windows.' : false,
+  );
+
+  test(
+    'a browser that does not answer does not stop the server',
+    () async {
+      final bin = Directory('${folder.path}/bin')..createSync();
+      final marker = File('${folder.path}/opened');
+      for (final name in ['open', 'xdg-open']) {
+        File('${bin.path}/$name').writeAsStringSync(
+          '#!/bin/sh\necho \$\$ > "${marker.path}"\nexec sleep 60\n',
+        );
+      }
+      await Process.run('chmod', [
+        '+x',
+        '${bin.path}/open',
+        '${bin.path}/xdg-open',
+      ]);
+      final stop = Completer<void>();
+      final started = Completer<MockServer>();
+      final exit = runCommand(
+        ['--port', '0'],
+        environment: {
+          'PATH': '${bin.path}:${Platform.environment['PATH']}',
+        },
+        out: lines.add,
+        stop: stop.future,
+        onStart: started.complete,
+        interactive: true,
+        folder: folder.path,
+      );
+      await started.future.timeout(const Duration(seconds: 20));
+      final watch = Stopwatch()..start();
+      while (!marker.existsSync() || marker.readAsStringSync().trim().isEmpty) {
+        if (watch.elapsed.inSeconds > 20) fail('The browser was not opened.');
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      final opener = int.parse(marker.readAsStringSync().trim());
+      addTearDown(() => Process.killPid(opener));
+      write('schema.graphql', shopSchema);
+      await line('Now using the schema');
+      stop.complete();
+      expect(await exit.timeout(const Duration(seconds: 10)), 0);
+    },
+    skip: Platform.isWindows ? 'The fake browser is a shell script.' : false,
+  );
 
   test('gets a schema from a running server', () async {
     final remote = await MockServer.start(

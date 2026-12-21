@@ -17,36 +17,37 @@ class Refusal implements Exception {
 /// Pages on this computer may use the GraphQL address.
 const localOrigins = ['localhost', '127.0.0.1', '[::1]'];
 
-/// Whether [address] is this computer: a loopback address, also written as
-/// an IPv6 form of an IPv4 address, or one in [own].
-bool isThisComputer(
-  InternetAddress address, [
-  Set<String> own = const {},
-]) {
-  if (address.isLoopback || own.contains(address.address)) return true;
+/// Whether [address] is a loopback address, also written as an IPv6 form of
+/// an IPv4 address.
+bool isLoopback(InternetAddress address) {
+  if (address.isLoopback) return true;
   final raw = address.rawAddress;
-  final isMapped =
-      address.type == InternetAddressType.IPv6 &&
+  return address.type == InternetAddressType.IPv6 &&
       raw.take(10).every((byte) => byte == 0) &&
       raw[10] == 0xff &&
-      raw[11] == 0xff;
-  if (!isMapped) return false;
-  final ipv4 = raw.skip(12).join('.');
-  return raw[12] == 127 || own.contains(ipv4);
+      raw[11] == 0xff &&
+      raw[12] == 127;
 }
 
-/// Refuses unknown names. Without this, a website could point its own name
-/// at this computer and read the control page (DNS rebinding).
-void checkHost(HttpRequest request) {
-  final name = _hostOf(request)?.host ?? '';
-  if (name != 'localhost' && InternetAddress.tryParse(name) == null) {
-    final port = request.connectionInfo?.localPort ?? 4000;
-    throw Refusal(
-      403,
-      'Open the control page at http://127.0.0.1:$port/control/. It does '
-      'not open with a host name.',
-    );
+/// The host name of [request] in lower case: null without a `Host` header,
+/// and empty when it cannot be read.
+String? hostName(HttpRequest request) {
+  final host = request.headers.value('host');
+  if (host == null) return null;
+  return Uri.tryParse('http://$host')?.host.toLowerCase() ?? '';
+}
+
+/// Whether [name], a host name in lower case, always means this computer:
+/// for apps on it, in the Android emulator (10.0.2.2) and in Docker
+/// containers (host.docker.internal). A website cannot point these names at
+/// this computer, unlike its own names (DNS rebinding).
+bool isLocalName(String name) {
+  if (InternetAddress.tryParse(name) case final address?) {
+    return isLoopback(address) || name == '10.0.2.2';
   }
+  return name == 'localhost' ||
+      name.endsWith('.localhost') ||
+      name == 'host.docker.internal';
 }
 
 /// Refuses other websites.
@@ -87,9 +88,6 @@ bool allowsOrigin(Iterable<String> allowed, String origin) {
   }
   return false;
 }
-
-Uri? _hostOf(HttpRequest request) =>
-    Uri.tryParse('http://${request.headers.value('host') ?? ''}');
 
 /// Whether [origin] is this server.
 bool isOwn(String origin, HttpRequest request) {

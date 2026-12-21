@@ -353,6 +353,8 @@ class _Command {
     final isChosen = _option('settings') != null;
     _files = _stampAll([file.path]);
     _server = _withOptions(const MockServerSettings(), const [], (p) => p);
+    _isSearched = false;
+    _saved = null;
     var settings = const MockSettings();
     if (file.existsSync()) {
       try {
@@ -436,14 +438,12 @@ class _Command {
                   _server,
                   folder: File(_in(_defaultSettings)).absolute.parent.path,
                   saveSchema: _saveSchema,
+                  whyCannotSave: _whyCannotSave,
                   log: log,
                 )
           ..schemaProblem = problem;
     _describe(server);
     onStart?.call(server);
-    if (interactive && args.flag('open') && (_flag('OPEN') ?? true)) {
-      await _openBrowser(server.controlAddress);
-    }
 
     final done = Completer<void>();
     final timer = Timer.periodic(_interval, (_) => _reload(server));
@@ -456,6 +456,10 @@ class _Command {
           if (!done.isCompleted) done.complete();
         }),
     ];
+    // Not awaited: a browser that never answers must not stop the reloads.
+    if (interactive && args.flag('open') && (_flag('OPEN') ?? true)) {
+      unawaited(_openBrowser(server.controlAddress));
+    }
     unawaited(
       stop?.then((_) {
         if (!done.isCompleted) done.complete();
@@ -469,23 +473,57 @@ class _Command {
     await server.close();
   }
 
+  /// Why the control page cannot save a schema in this folder, or null when
+  /// it can: the server would not use the file.
+  String? _whyCannotSave() {
+    if (!_isSearched) {
+      final schema = [for (final path in _server.schema) File(path).absolute];
+      if (schema.isEmpty) {
+        return 'Fix ${_settingsFile.absolute.path} first. Then add the schema.';
+      }
+      final missing = schema.where((file) => !file.existsSync());
+      return missing.isEmpty
+          ? '${schema.map((file) => file.path).join(', ')} is the schema that '
+                '$_defaultSettings or build.yaml names. Fix the mistake shown '
+                'above, and the server uses it by itself.'
+          : 'The schema must be ${missing.map((file) => file.path).join(', ')}, '
+                'as $_defaultSettings or build.yaml says. Put the file there, '
+                'and the server uses it.';
+    }
+    for (final name in _schemaFiles) {
+      final file = File(_in(name)).absolute;
+      // The server uses a file that was just saved at the next reload.
+      if (file.existsSync() && file.path != _saved) {
+        return '${file.path} is the schema the server uses. Fix the mistake '
+            'shown above, and the server uses it by itself. To add another '
+            'schema instead, move that file away.';
+      }
+    }
+    return null;
+  }
+
+  /// The schema that the control page saved, until the next reload.
+  String? _saved;
+
   /// Saves a schema from the control page in this folder.
   String _saveSchema(String fileName, String text) {
-    if (!_isSearched) {
-      throw MockServerException(
-        'The schema must be ${_server.schema.join(', ')}, as '
-        '$_defaultSettings or build.yaml says. Put it there, and the server '
-        'uses it.',
-      );
+    if (_whyCannotSave() case final reason?) {
+      throw MockServerException(reason);
     }
     final file = File(_in(fileName)).absolute;
-    if (file.existsSync()) {
+    try {
+      // Never through a link, which can point out of the folder.
+      file.createSync(exclusive: true);
+    } on FileSystemException {
+      final type = FileSystemEntity.typeSync(file.path, followLinks: false);
+      if (type == FileSystemEntityType.notFound) rethrow;
       throw MockServerException(
         '${file.path} already exists, so it was not replaced. Fix that file, '
         'or move it away and add the schema again.',
       );
     }
     file.writeAsStringSync(text);
+    _saved = file.path;
     print('${_clock()}  Saved the schema from the control page: ${file.path}');
     return file.path;
   }
@@ -499,9 +537,9 @@ class _Command {
         ? ('rundll32', ['url.dll,FileProtocolHandler', url])
         : ('xdg-open', [url]);
     try {
-      final result = await Process.run(command, arguments);
+      final result = await Process.run(command, arguments, environment: env);
       if (result.exitCode == 0) return;
-    } on ProcessException {
+    } on Object {
       // Printed below.
     }
     print('Open $url in your browser.');
