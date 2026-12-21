@@ -111,6 +111,7 @@ void main() {
     final port = free.port;
     await free.close();
     final missing = '${folder.path}/no.yaml';
+    final noSchema = '${folder.path}/no.graphql';
     final cases = <(List<String>, Map<String, String>, String)>[
       (['--port', 'abc'], {}, '"port" must be a whole number'),
       ([], {'DARTPOLLO_MOCK_PORT': 'abc'}, '"port" must be a whole number'),
@@ -123,6 +124,8 @@ void main() {
       ([], {'DARTPOLLO_MOCK_ORIGINS': 'https://a.test/x'}, 'not an origin'),
       (['--settings', missing], {}, 'There is no settings file'),
       ([], {'DARTPOLLO_MOCK_SETTINGS': missing}, 'There is no settings file'),
+      ([noSchema], {}, 'Cannot read the schema'),
+      ([], {'DARTPOLLO_MOCK_SCHEMA': noSchema}, 'Cannot read the schema'),
     ];
     for (final interactive in [true, false]) {
       for (final (args, env, message) in cases) {
@@ -139,7 +142,7 @@ void main() {
             // The browser case must read the variable.
             if (!env.containsKey('DARTPOLLO_MOCK_OPEN')) '--no-open',
             ...args,
-            if (!interactive) good,
+            if (!interactive && !env.containsKey('DARTPOLLO_MOCK_SCHEMA')) good,
           ],
           environment: env,
           out: lines.add,
@@ -156,8 +159,25 @@ void main() {
         expect(started, isFalse, reason: what);
         expect(lines.join('\n'), isNot(contains('Control page')), reason: what);
         expect(lines.last, contains(message), reason: what);
+        // Nothing listens: a server started before the mistake would.
+        await (await ServerSocket.bind(
+          InternetAddress.loopbackIPv4,
+          port,
+        )).close();
       }
     }
+    // A port in the settings file that cannot work stops it too.
+    write('dartpollo_mock.yaml', 'server:\n  port: 70000\n');
+    lines.clear();
+    final code = await runCommand(
+      ['--no-open'],
+      environment: const {},
+      out: lines.add,
+      interactive: true,
+      folder: folder.path,
+    ).timeout(const Duration(seconds: 20));
+    expect(code, 1);
+    expect(lines.last, '"port" must be from 0 to 65535, not 70000.');
   });
 
   test('init writes settings that work', () async {
@@ -617,15 +637,30 @@ targets:
     skip: Platform.isWindows ? 'Links need extra rights on Windows.' : false,
   );
 
-  test('a folder named like a schema file is no place to save', () async {
-    Directory('${folder.path}/schema.graphql').createSync();
-    final (server, exit, stop) = await start(interactive: true);
-    final state = (await control(server, 'GET', 'state')).json;
-    expect(state['canSave'], isFalse);
-    expect(state['whyCannotSave'], contains('is not a schema file'));
-    stop.complete();
-    expect(await exit, 0);
-  });
+  for (final link in [false, true]) {
+    test(
+      'a ${link ? 'link to a folder' : 'folder'} named like a schema file is '
+      'no place to save',
+      () async {
+        final name = '${folder.path}/schema.graphql';
+        if (link) {
+          final target = Directory('${folder.path}/real')..createSync();
+          Link(name).createSync(target.path);
+        } else {
+          Directory(name).createSync();
+        }
+        final (server, exit, stop) = await start(interactive: true);
+        final state = (await control(server, 'GET', 'state')).json;
+        expect(state['canSave'], isFalse);
+        expect(state['whyCannotSave'], contains('is not a schema file'));
+        stop.complete();
+        expect(await exit, 0);
+      },
+      skip: link && Platform.isWindows
+          ? 'Links need extra rights on Windows.'
+          : false,
+    );
+  }
 
   test(
     'a browser that does not answer does not stop the server',

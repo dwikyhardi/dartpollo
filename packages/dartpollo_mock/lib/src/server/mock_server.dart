@@ -83,6 +83,9 @@ class MockServer {
     String Function(String fileName, String text)? saveSchema,
     String? Function()? whyCannotSave,
   ) async {
+    if (settings.port case final port? when port < 0 || port > 65535) {
+      throw MockServerException('"port" must be from 0 to 65535, not $port.');
+    }
     for (final name in settings.allowedHosts) {
       if (allowedHostProblem(name) case final problem?) {
         throw MockServerException(problem);

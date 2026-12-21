@@ -527,8 +527,9 @@ Only add names that this computer answers itself, such as names in `/etc/hosts`.
 
 Apps in Docker containers reach the server as `host.docker.internal`. Before you allow that name, make sure that this computer answers it itself:
 
-- On Windows, Docker Desktop writes it to the hosts file when the setting "Add \*.docker.internal to host file" is on, under General. It is on by default.
-- On macOS and Linux, nothing writes it. Add a line such as `127.0.0.1 host.docker.internal` to `/etc/hosts`.
+- The name must be in the hosts file: `C:\Windows\System32\drivers\etc\hosts` on Windows, `/etc/hosts` on macOS and Linux.
+- On Windows, Docker Desktop writes it there, with the computer's own address, when the setting "Add \*.docker.internal to host file" is on, under General. It is on by default.
+- On macOS, Docker Desktop does not write it. Add a line such as `127.0.0.1 host.docker.internal` to `/etc/hosts`, and do the same on Linux when the name is not there.
 
 Then start the server with `--allow-host host.docker.internal`. Without the hosts entry, the network's DNS answers the name, so a website could use it to reach GraphQL and the control page (DNS rebinding). Then only allow it on a network that you trust. The name also lets the containers use the control page, if Docker passes their connections on from `127.0.0.1`.
 
