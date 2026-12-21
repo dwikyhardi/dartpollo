@@ -141,6 +141,37 @@ bool hasValue(Object? obj) {
   return obj != null && obj.toString().isNotEmpty;
 }
 
+/// [text] as a Dart string literal.
+///
+/// Text from a schema or an operation can contain anything. It must not be able
+/// to end the literal and continue as code.
+String dartStringLiteral(String text) =>
+    "'${escapeBeyondQuotes(text).replaceAll("'", r"\'").replaceAll('\n', r'\n')}'";
+
+/// [text] with the escapes it needs inside a GraphQL string.
+///
+/// gql's `printNode` writes the value of a text node as it is, so a document
+/// that is sent must already hold these escapes.
+String graphqlStringContent(String text) => text.replaceAllMapped(
+  RegExp(r'["\\\x00-\x1f]'),
+  (match) => switch (match[0]!) {
+    '"' => r'\"',
+    r'\' => r'\\',
+    '\n' => r'\n',
+    '\r' => r'\r',
+    '\t' => r'\t',
+    final other =>
+      '\\u${other.codeUnitAt(0).toRadixString(16).padLeft(4, '0')}',
+  },
+);
+
+/// Escapes what `literalString` of `code_builder` leaves as it is. That function
+/// only handles quotes and line feeds.
+String escapeBeyondQuotes(String text) => text
+    .replaceAll(r'\', r'\\')
+    .replaceAll(r'$', r'\$')
+    .replaceAll('\r', r'\r');
+
 /// Proceeds deprecated annotation
 List<String> proceedDeprecated(
   List<DirectiveNode>? directives,
@@ -157,10 +188,10 @@ List<String> proceedDeprecated(
         ?.value;
 
     final reason = reasonValueNode is StringValueNode
-        ? reasonValueNode.value.replaceAll("'", "\\'").replaceAll(r'$', r'\$')
+        ? reasonValueNode.value
         : 'No longer supported';
 
-    annotations.add("Deprecated('$reason')");
+    annotations.add('Deprecated(${dartStringLiteral(reason)})');
   }
 
   return annotations;

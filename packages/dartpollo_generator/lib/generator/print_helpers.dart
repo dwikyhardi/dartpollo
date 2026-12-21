@@ -405,8 +405,10 @@ String _generateDefaultValueCode(DefaultValueNode defaultValue) {
 /// Converts a ValueNode into proper gql AST constructor code for defaults.
 String _valueNodeToAstCode(ValueNode value) {
   if (value is StringValueNode) {
-    final escaped = value.value.replaceAll("'", "\\'");
-    return "StringValueNode(value: '$escaped')";
+    // A block string would be printed with new indentation, which changes it.
+    return 'StringValueNode(value: '
+        '${dartStringLiteral(graphqlStringContent(value.value))}, '
+        'isBlock: false)';
   }
   if (value is IntValueNode) {
     return "IntValueNode(value: '${value.value}')";
@@ -509,7 +511,7 @@ void _writeOptimizedSelection(
 /// Converts a ValueNode to its string representation for code generation.
 String _valueNodeToString(ValueNode value) {
   if (value is StringValueNode) {
-    return "'${value.value}'";
+    return dartStringLiteral(graphqlStringContent(value.value));
   }
   if (value is IntValueNode) {
     return value.value;
@@ -540,6 +542,17 @@ String _valueNodeToString(ValueNode value) {
   return 'null'; // Fallback for unsupported types
 }
 
+/// Text nodes that gql prints as the same text, written as Dart by
+/// `gql_code_builder`, which uses `literalString`.
+class _EscapeStrings extends TransformingVisitor {
+  @override
+  StringValueNode visitStringValueNode(StringValueNode node) => StringValueNode(
+    value: escapeBeyondQuotes(graphqlStringContent(node.value)),
+    // A block string would be printed with new indentation, which changes it.
+    isBlock: false,
+  );
+}
+
 Spec generateQuerySpec(
   QueryDefinition definition, {
   bool optimizeDocumentNodes = false,
@@ -553,7 +566,9 @@ Spec generateQuerySpec(
         Code('final ${definition.documentName.constantCase} = '),
         optimizeDocumentNodes
             ? Code(_generateOptimizedDocumentNode(definition.document))
-            : dart.fromNode(definition.document).code,
+            : dart
+                  .fromNode(transform(definition.document, [_EscapeStrings()]))
+                  .code,
         const Code(';'),
       ]),
   );
