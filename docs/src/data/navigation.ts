@@ -37,7 +37,7 @@ export const navigation: NavigationGroup[] = [
       { href: '/transport-and-links/', label: 'Transport and links' },
       { href: '/caching/', label: 'Caching' },
       { href: '/mock-server/', label: 'Mock server' },
-      { href: '/mock-server-without-dart/', label: 'Mock server without Dart' },
+      { href: '/mock-server-without-dart/', label: 'Start without Dart' },
     ],
   },
   {

@@ -37,19 +37,23 @@ String? hostName(HttpRequest request) {
   return Uri.tryParse('http://$host')?.host.toLowerCase() ?? '';
 }
 
-/// Whether [name], a host name in lower case, always means this computer:
-/// for apps on it, in the Android emulator (10.0.2.2), in the Genymotion
-/// emulator (10.0.3.2) and in Docker containers (host.docker.internal). A
-/// website cannot point these names at this computer, unlike its own names
-/// (DNS rebinding).
-bool isLocalName(String name) {
+/// Whether [name], a host name in lower case, is `localhost`, a name under
+/// it, or a loopback address. Browsers and the operating system answer these
+/// names themselves, without asking the network, so a website cannot point
+/// them at another computer and back (DNS rebinding).
+bool isLoopbackName(String name) {
   if (InternetAddress.tryParse(name) case final address?) {
-    return isLoopback(address) || name == '10.0.2.2' || name == '10.0.3.2';
+    return isLoopback(address);
   }
-  return name == 'localhost' ||
-      name.endsWith('.localhost') ||
-      name == 'host.docker.internal';
+  return name == 'localhost' || name.endsWith('.localhost');
 }
+
+/// Whether [name], a host name in lower case, means this computer for apps:
+/// an [isLoopbackName], or the address of this computer in the Android
+/// emulator (10.0.2.2) and in the Genymotion emulator (10.0.3.2). An address
+/// cannot be pointed elsewhere, unlike a name.
+bool isLocalName(String name) =>
+    isLoopbackName(name) || name == '10.0.2.2' || name == '10.0.3.2';
 
 /// Whether [name], a host name in lower case, is one of [allowed]. An entry
 /// with a leading dot also allows every name under it.
@@ -92,10 +96,12 @@ bool allowsOrigin(Iterable<String> allowed, String origin) {
   if (uri == null || !uri.hasAuthority) return allowed.contains(origin);
   for (final entry in allowed) {
     final wanted = Uri.tryParse(entry.contains('://') ? entry : '//$entry');
+    // From the text: Uri drops a default port, such as 80 in "http://a:80".
+    final port = RegExp(r':(\d+)$').firstMatch(entry)?[1];
     if (wanted == null ||
         wanted.host.toLowerCase() != uri.host.toLowerCase() ||
         (wanted.hasScheme && wanted.scheme != uri.scheme) ||
-        (wanted.hasPort && wanted.port != uri.port)) {
+        (port != null && int.parse(port) != uri.port)) {
       continue;
     }
     return true;

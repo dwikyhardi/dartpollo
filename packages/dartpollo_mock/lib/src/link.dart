@@ -114,7 +114,7 @@ class MockLink extends Link {
 
   /// Whether [requests] show variables and error messages, which can repeat
   /// the values of variables.
-  final bool keepVariables;
+  bool keepVariables;
 
   /// How many [requests] are kept.
   final int keepRequests;

@@ -334,6 +334,8 @@ void main() {
         'localhost.evil.test',
         '0.0.0.0',
         '192.168.1.5',
+        // The network's DNS answers this name, so a website can point it here.
+        'host.docker.internal',
       ]) {
         final reply = await ask(
           server,
@@ -342,6 +344,32 @@ void main() {
         );
         expect(reply.status, 403, reason: name);
       }
+      final docker = {
+        'host': 'host.docker.internal:$port',
+        'origin': 'http://host.docker.internal:$port',
+      };
+      for (final (method, path, body) in [
+        ('GET', '/control/api/state', null),
+        ('POST', '/control/api/failures', {'error': 'Rebound'}),
+        ('POST', '/control/api/reset', {'what': 'data'}),
+      ]) {
+        final reply = await send(
+          server,
+          method,
+          path,
+          body: body,
+          headers: docker,
+        );
+        expect(reply.status, 403, reason: path);
+      }
+      expect(server.failures, isEmpty);
+      // Two Host headers: the server reads the last one, and checks that.
+      final socket = await Socket.connect(InternetAddress.loopbackIPv4, port);
+      socket.write(
+        'GET /graphql?query=$query HTTP/1.1\r\nHost: localhost:$port\r\n'
+        'Host: rebind.test:$port\r\nConnection: close\r\n\r\n',
+      );
+      expect(await utf8.decodeStream(socket), startsWith('HTTP/1.1 403'));
       final preflight = await send(
         server,
         'OPTIONS',
@@ -358,9 +386,9 @@ void main() {
         'localhost:$port',
         'app.localhost:$port',
         '[::1]:$port',
-        // The Android emulator and Docker containers.
+        // The Android and Genymotion emulators.
         '10.0.2.2:4000',
-        'host.docker.internal:$port',
+        '10.0.3.2:$port',
       ]) {
         final reply = await ask(
           server,
@@ -385,7 +413,11 @@ void main() {
     test('allowedHosts adds names of your own', () async {
       final server = await start(
         server: const MockServerSettings(
-          allowedHosts: ['Shop.test', '.dev.example.test'],
+          allowedHosts: [
+            'Shop.test',
+            '.dev.example.test',
+            'host.docker.internal',
+          ],
         ),
       );
       final port = server.port;
@@ -416,6 +448,12 @@ void main() {
       expect((await named('rebind.test')).status, 403);
       expect((await named('rebind.test', '/control/api/state')).status, 403);
       expect((await named('shop.test', '/control/api/state')).status, 200);
+      // Docker containers, when the user allows their name.
+      expect((await named('host.docker.internal')).status, 200);
+      expect(
+        (await named('host.docker.internal', '/control/api/state')).status,
+        200,
+      );
     });
 
     test('allowedHosts never allows every name', () async {
@@ -572,8 +610,11 @@ void main() {
         }, 'POST'),
         403,
       );
-      // The Android emulator reaches the computer at 10.0.2.2.
-      expect(await status({'host': '10.0.2.2:${server.port}'}), 200);
+      // The emulators need only GraphQL.
+      expect(await status({'host': '10.0.2.2:${server.port}'}), 403);
+      expect(await status({'host': '10.0.3.2:${server.port}'}), 403);
+      expect(await status({'host': 'app.localhost:${server.port}'}), 200);
+      expect(await status({'host': '[::1]:${server.port}'}), 200);
       final rebound = await control(
         server,
         'GET',
@@ -853,18 +894,32 @@ void main() {
         headers: {'origin': 'http://${phone.host}:8080'},
       );
       expect(page.status, 200);
-      final name = Platform.localHostname.toLowerCase().replaceFirst(
-        RegExp(r'\.local$'),
-        '',
-      );
-      for (final host in [name, '$name.local', 'localhost']) {
-        final reply = await ask(
-          server,
-          '{ __typename }',
-          headers: {'host': '$host:${server.port}'},
+      final name = Platform.localHostname.toLowerCase().split('.').first;
+      Future<int> named(String host, String path) async {
+        final request = await client.openUrl(
+          path == '/graphql' ? 'POST' : 'GET',
+          Uri.parse('http://127.0.0.1:${server.port}$path'),
         );
-        expect(reply.status, 200, reason: host);
+        request.headers.set('host', '$host:${server.port}');
+        if (path == '/graphql') {
+          request
+            ..headers.contentType = ContentType.json
+            ..write('{"query": "{ __typename }"}');
+        }
+        final response = await request.close();
+        await response.drain<void>();
+        return response.statusCode;
       }
+
+      for (final host in ['$name.local', 'localhost']) {
+        expect(await named(host, '/graphql'), 200, reason: host);
+      }
+      // The network's DNS answers the bare name, so a website can point it
+      // here. The control page also refuses the ".local" name.
+      expect(await named(name, '/graphql'), 403);
+      expect(await named(name, '/control/api/state'), 403);
+      expect(await named('$name.local', '/control/api/state'), 403);
+      expect(await named('localhost', '/control/api/state'), 200);
       final other = await ask(
         server,
         '{ __typename }',
@@ -905,6 +960,27 @@ void main() {
       );
     });
 
+    test('lan checks IPv6 network addresses before it takes a port', () async {
+      final global = [
+        for (final face in await NetworkInterface.list())
+          for (final address in face.addresses)
+            if (address.type == InternetAddressType.IPv6 &&
+                !address.isLinkLocal)
+              address,
+      ].firstOrNull;
+      if (global == null) {
+        markTestSkipped('This computer has no global IPv6 address.');
+        return;
+      }
+      // The ".local" name can resolve to this address.
+      final other = await ServerSocket.bind(global, 0);
+      addTearDown(other.close);
+      await expectLater(
+        listen(MockServerSettings(port: other.port, lan: true)),
+        throwsA(isA<MockServerException>()),
+      );
+    });
+
     test('knows loopback addresses and the names of this computer', () {
       for (final address in [
         '127.0.0.1',
@@ -922,9 +998,10 @@ void main() {
         '127.0.0.1',
         '::1',
         '10.0.2.2',
-        'host.docker.internal',
+        '10.0.3.2',
       ]) {
         expect(isLocalName(name), isTrue, reason: name);
+        expect(isLoopbackName(name), !name.startsWith('10.'), reason: name);
       }
       for (final name in [
         '',
@@ -933,9 +1010,20 @@ void main() {
         '0.0.0.0',
         '192.168.1.5',
         'docker.internal',
+        'host.docker.internal',
       ]) {
         expect(isLocalName(name), isFalse, reason: name);
       }
+      // A port in an origin entry allows only that port, also a default one.
+      expect(allowsOrigin(['http://shop.test:80'], 'http://shop.test'), isTrue);
+      expect(
+        allowsOrigin(['http://shop.test:80'], 'http://shop.test:8080'),
+        isFalse,
+      );
+      expect(allowsOrigin(['shop.test:443'], 'https://shop.test'), isTrue);
+      expect(allowsOrigin(['shop.test:443'], 'http://shop.test'), isFalse);
+      expect(allowsOrigin(['[::1]:5173'], 'http://[::1]:5173'), isTrue);
+      expect(allowsOrigin(['shop.test'], 'http://shop.test:8080'), isTrue);
     });
   });
 

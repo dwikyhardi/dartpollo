@@ -32,7 +32,7 @@ Without arguments, the command finds the schema in the current folder: `schema` 
 
 The command prints the address, which is `http://127.0.0.1:4000/graphql`, and opens the control page in the browser. It uses the next free port when 4000 is taken. It also lists what each mutation changes, and the mutations it did not understand. It reloads when the schema or the settings change.
 
-`--no-open` or `DARTPOLLO_MOCK_OPEN=false` keeps the browser closed. Scripts and CI never open it.
+`--no-open` or `DARTPOLLO_MOCK_OPEN=false` keeps the browser closed, unless `--open` is given. Scripts and CI never open it.
 
 Only your own computer can reach the server. `--lan` lets a phone on the same Wi-Fi reach it too, and prints the address to use on the phone. The control page always opens only on your computer.
 

@@ -1,8 +1,10 @@
 name: Publish dartpollo_mock
 
 # Tag-triggered, keyless (OIDC) publishing for the `dartpollo_mock` package.
-# The tag is created automatically by `auto-tag.yml` when the package
-# version changes (pub.dev tag-pattern: dartpollo_mock-v{{version}}).
+# `auto-tag.yml` pushes the tag when the package version changes (pub.dev
+# tag-pattern: dartpollo_mock-v{{version}}). The first version is published
+# by hand, and its tag dartpollo_mock-v0.1.0-alpha.1 is pushed by hand, so
+# this run fails at "already exists", which is harmless.
 on:
   push:
     tags:

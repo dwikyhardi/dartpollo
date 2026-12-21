@@ -175,6 +175,101 @@ types: {Query: {fields: {name: One}}}
     expect(await exit, 0);
   });
 
+  test('the command line comes before the environment and the file', () async {
+    write('schema.graphql', shopSchema);
+    final settings = write('dartpollo_mock.yaml', '''
+schema: schema.graphql
+server: {port: 0, lan: true, logVariables: true, allowedHosts: [shop.test]}
+''');
+    Future<MockServer> started(
+      List<String> args,
+      Map<String, String> env,
+      Completer<void> stop,
+    ) {
+      final server = Completer<MockServer>();
+      addTearDown(() {
+        if (!stop.isCompleted) stop.complete();
+      });
+      unawaited(
+        runCommand(
+          args,
+          environment: env,
+          out: lines.add,
+          stop: stop.future,
+          onStart: server.complete,
+          folder: folder.path,
+        ),
+      );
+      return server.future.timeout(const Duration(seconds: 20));
+    }
+
+    // The environment switches off what the file switches on.
+    var stop = Completer<void>();
+    var server = await started([], {'DARTPOLLO_MOCK_LAN': 'false'}, stop);
+    expect(server.settings.lan, isFalse);
+    stop.complete();
+    stop = Completer<void>();
+    server = await started(['--lan'], {'DARTPOLLO_MOCK_LAN': 'false'}, stop);
+    expect(server.settings.lan, isTrue);
+    stop.complete();
+
+    // A mistake in the file is found, also when --allow-host replaces it.
+    stop = Completer<void>();
+    server = await started(['--allow-host', 'other.test'], {}, stop);
+    expect(server.settings.allowedHosts, ['other.test']);
+    Future<Object?> variables() async {
+      final client = HttpClient();
+      final request = await client.postUrl(server.graphQLAddress);
+      request
+        ..headers.contentType = ContentType.json
+        ..write(
+          jsonEncode({
+            'query': r'query V($id: ID!) { user(id: $id) { id } }',
+            'variables': {'id': 'User-1'},
+          }),
+        );
+      await (await request.close()).drain<void>();
+      client.close();
+      return server.link!.requests.last.variables;
+    }
+
+    expect(await variables(), isNotNull);
+    lines.clear();
+    settings.writeAsStringSync(
+      settings.readAsStringSync().replaceAll('[shop.test]', '["*"]'),
+    );
+    await line('the last working version keeps running');
+    expect(lines.join('\n'), contains('"*" cannot be in "allowedHosts"'));
+    // A reload switches off the variables in the request list.
+    lines.clear();
+    settings.writeAsStringSync(
+      settings
+          .readAsStringSync()
+          .replaceAll('["*"]', '[shop.test]')
+          .replaceAll('logVariables: true', 'logVariables: false'),
+    );
+    await line('Reloaded');
+    expect(await variables(), isNull);
+    stop.complete();
+  });
+
+  test('init uses DARTPOLLO_MOCK_SETTINGS', () async {
+    final schema = write('schema.graphql', shopSchema).path;
+    final chosen = '${folder.path}/chosen.yaml';
+    // Without the fix, init writes into the current folder.
+    final stray = File('dartpollo_mock.yaml');
+    final wasThere = stray.existsSync();
+    addTearDown(() {
+      if (!wasThere && stray.existsSync()) stray.deleteSync();
+    });
+    expect(
+      await run(['init', schema], env: {'DARTPOLLO_MOCK_SETTINGS': chosen}),
+      0,
+    );
+    expect(File(chosen).existsSync(), isTrue);
+    expect(lines.last, contains('chosen.yaml'));
+  });
+
   test('environment variables and the startup report work', () async {
     final schema = write('schema.graphql', shopSchema);
     final stop = Completer<void>();
@@ -395,8 +490,15 @@ targets:
     final wanted = File('${folder.path}/github.schema.graphql').absolute.path;
     var state = (await control(server, 'GET', 'state')).json;
     expect(state['needsSchema'], isTrue);
+    expect(state['schema'], isEmpty);
     expect(state['canSave'], isFalse);
     expect(state['whyCannotSave'], contains(wanted));
+    // The terminal and GraphQL say the same, not "put schema.graphql in".
+    expect(lines.join('\n'), contains('Schema            The schema must be'));
+    expect(
+      ((await ask(server, '{ __typename }'))['errors']! as List).single,
+      {'message': contains(wanted)},
+    );
     // The download would send the key and then be thrown away.
     final fetched = await control(server, 'POST', 'schema/fetch', {
       'address': 'http://127.0.0.1:${remote.port}/graphql',
@@ -444,12 +546,15 @@ targets:
       // A link that points out of the folder, to a file that is not there.
       Link('${folder.path}/schema.graphql').createSync(target.path);
       final (server, exit, stop) = await start(interactive: true);
+      final state = (await control(server, 'GET', 'state')).json;
+      expect(state['canSave'], isFalse);
+      expect(state['whyCannotSave'], contains('is a link'));
       final saved = await control(server, 'POST', 'schema', {
         'fileName': 'mine.graphql',
         'text': shopSchema,
       });
       expect(saved.status, 409, reason: '${saved.json}');
-      expect(saved.message, contains('already exists'));
+      expect(saved.message, contains('is a link'));
       expect(target.existsSync(), isFalse);
       stop.complete();
       expect(await exit, 0);
@@ -475,9 +580,11 @@ targets:
       final stop = Completer<void>();
       final started = Completer<MockServer>();
       final exit = runCommand(
-        ['--port', '0'],
+        // --open comes before the environment.
+        ['--port', '0', '--open'],
         environment: {
           'PATH': '${bin.path}:${Platform.environment['PATH']}',
+          'DARTPOLLO_MOCK_OPEN': 'false',
         },
         out: lines.add,
         stop: stop.future,

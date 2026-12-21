@@ -34,8 +34,9 @@ Usage:
 <schema> is one or more SDL files, or one introspection JSON file. Without one,
 the server uses "schema" of $_defaultSettings, the schema of a dartpollo
 project in build.yaml, or schema.graphql, schema.graphqls, schema.json or
-introspection.json in this folder. Without any, it starts and the control page
-asks for a schema.
+introspection.json in this folder. Without any, it starts when it runs in a
+terminal, and the control page asks for a schema. A schema that is named here
+or in DARTPOLLO_MOCK_SCHEMA must work, also in a terminal.
 ''';
 
 final ArgParser _options = ArgParser()
@@ -176,7 +177,11 @@ void _writeStarter(
       'Which schema? Run "dartpollo_mock init schema.graphql".',
     );
   }
-  final file = File(args.option('settings') ?? _defaultSettings);
+  final chosen = env['DARTPOLLO_MOCK_SETTINGS']?.trim();
+  final file = File(
+    args.option('settings') ??
+        (chosen == null || chosen.isEmpty ? _defaultSettings : chosen),
+  );
   if (file.existsSync() && !args.flag('force')) {
     throw _Stop('${file.path} already exists. Replace it with --force.');
   }
@@ -353,7 +358,7 @@ class _Command {
     return server.copyWith(
       schema: schemas,
       port: _number('port'),
-      lan: args.flag('lan') || (_flag('LAN') ?? false) ? true : null,
+      lan: args.flag('lan') ? true : _flag('LAN'),
       origins: _list('ORIGINS'),
       allowedHosts: _allowedHosts,
       stateFile:
@@ -475,7 +480,10 @@ class _Command {
         }),
     ];
     // Not awaited: a browser that never answers must not stop the reloads.
-    if (interactive && args.flag('open') && (_flag('OPEN') ?? true)) {
+    final open = args.wasParsed('open')
+        ? args.flag('open')
+        : _flag('OPEN') ?? true;
+    if (interactive && open) {
       unawaited(_openBrowser(server.controlAddress));
     }
     unawaited(
@@ -502,8 +510,8 @@ class _Command {
       final missing = schema.where((file) => !file.existsSync());
       return missing.isEmpty
           ? '${schema.map((file) => file.path).join(', ')} is the schema that '
-                '$_defaultSettings or build.yaml names. Fix the mistake shown '
-                'above, and the server uses it by itself.'
+                '$_defaultSettings or build.yaml names. Fix the mistake, and '
+                'the server uses it by itself.'
           : 'The schema must be ${missing.map((file) => file.path).join(', ')}, '
                 'as $_defaultSettings or build.yaml says. Put the file there, '
                 'and the server uses it.';
@@ -511,10 +519,16 @@ class _Command {
     for (final name in _schemaFiles) {
       final file = File(_in(name)).absolute;
       // The server uses a file that was just saved at the next reload.
-      if (file.existsSync() && file.path != _saved) {
-        return '${file.path} is the schema the server uses. Fix the mistake '
-            'shown above, and the server uses it by itself. To add another '
-            'schema instead, move that file away.';
+      if (file.path == _saved) continue;
+      if (file.existsSync()) {
+        return '${file.path} is the schema the server uses. Fix the mistake, '
+            'and the server uses it by itself. To add another schema instead, '
+            'move that file away.';
+      }
+      if (FileSystemEntity.typeSync(file.path, followLinks: false) !=
+          FileSystemEntityType.notFound) {
+        return '${file.path} is a link to a file that is not there. Remove '
+            'it, and add the schema again.';
       }
     }
     return null;
@@ -638,8 +652,9 @@ dartpollo_mock $packageVersion
     }
     if (server.api == null) {
       print(
-        '  Schema            none yet. Open the control page to add one, or '
-        'put schema.graphql in ${server.folder}',
+        '  Schema            ${server.whyCannotSave ?? 'none yet. Open the '
+                'control page to add one, or put schema.graphql in '
+                '${server.folder}'}',
       );
     } else {
       print('  Schema            ${settings.schema.join(', ')}');

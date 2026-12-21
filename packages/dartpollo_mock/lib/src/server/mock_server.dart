@@ -91,7 +91,7 @@ class MockServer {
     final addresses = settings.lan
         ? await _readAddresses()
         : const <InternetAddress>[];
-    final servers = await _bind(settings, _forPhones(addresses));
+    final servers = await _bind(settings, _probed(addresses));
     return MockServer._(
       servers,
       settings,
@@ -127,15 +127,19 @@ class MockServer {
         address,
   ];
 
-  /// The names of this computer on the network: its host name, also with
-  /// ".local".
-  static Set<String> _hostNames() {
-    final host = Platform.localHostname.toLowerCase();
-    final base = host.endsWith('.local')
-        ? host.substring(0, host.length - '.local'.length)
-        : host;
-    return {base, '$base.local'};
-  }
+  /// The addresses where another program could take the requests of
+  /// phones: all but loopback and link-local ones.
+  static List<InternetAddress> _probed(List<InternetAddress> addresses) => [
+    for (final address in addresses)
+      if (!address.isLoopback && !address.isLinkLocal) address,
+  ];
+
+  /// The name of this computer on the network: the first part of its host
+  /// name with ".local", which the computer answers itself (Bonjour). The
+  /// host name alone is asked from the network, which a website can control.
+  static Set<String> _hostNames() => {
+    '${Platform.localHostname.toLowerCase().split('.').first}.local',
+  };
 
   /// The first ports that are tried when no port is chosen.
   static const _defaultPort = 4000;
@@ -143,14 +147,14 @@ class MockServer {
 
   static Future<List<HttpServer>> _bind(
     MockServerSettings settings,
-    List<InternetAddress> phones,
+    List<InternetAddress> probed,
   ) async {
     final chosen = settings.port;
     final ports = chosen != null
         ? [chosen]
         : [for (var i = 0; i < _portsToTry; i++) _defaultPort + i, 0];
     for (final port in ports) {
-      final servers = await _bindPort(port, lan: settings.lan, phones: phones);
+      final servers = await _bindPort(port, lan: settings.lan, probed: probed);
       if (servers != null) return servers;
     }
     throw MockServerException(
@@ -167,9 +171,9 @@ class MockServer {
   static Future<List<HttpServer>?> _bindPort(
     int port, {
     required bool lan,
-    List<InternetAddress> phones = const [],
+    List<InternetAddress> probed = const [],
   }) async {
-    if (port != 0 && await _isAnswering(port, phones)) return null;
+    if (port != 0 && await _isAnswering(port, probed)) return null;
     try {
       if (lan) {
         try {
@@ -201,18 +205,14 @@ class MockServer {
   }
 
   /// Whether a program already answers on [port] of this computer, or on
-  /// one of the addresses for [phones]. macOS lets a server listen on all
+  /// one of the [others] addresses. macOS lets a server listen on all
   /// addresses while another one listens on one of them, or the other way
   /// round, and then one of them takes the requests of the other.
   static Future<bool> _isAnswering(
     int port, [
-    List<InternetAddress> phones = const [],
+    List<InternetAddress> others = const [],
   ]) async {
-    for (final host in [
-      InternetAddress.loopbackIPv4,
-      InternetAddress.loopbackIPv6,
-      ...phones,
-    ]) {
+    Future<bool> answers(InternetAddress host) async {
       try {
         (await Socket.connect(
           host,
@@ -222,9 +222,16 @@ class MockServer {
         return true;
       } on SocketException {
         // Nobody answers there, or this computer has no IPv6.
+        return false;
       }
     }
-    return false;
+
+    final all = [
+      InternetAddress.loopbackIPv4,
+      InternetAddress.loopbackIPv6,
+      ...others,
+    ];
+    return (await Future.wait(all.map(answers))).contains(true);
   }
 
   /// Whether this computer can listen on IPv6 at all.
@@ -245,7 +252,7 @@ class MockServer {
   /// The network addresses of this computer, with [MockServerSettings.lan].
   List<InternetAddress> _addresses;
 
-  /// The host names of this computer, and when [_addresses] were read.
+  /// The ".local" name of this computer, and when [_addresses] were read.
   final Set<String> _names;
   DateTime _namesRead;
 
@@ -330,7 +337,9 @@ class MockServer {
     schemaProblem = null;
     final link = _link;
     if (link != null) {
-      link.useApi(api);
+      link
+        ..useApi(api)
+        ..keepVariables = _settings.logVariables;
       return;
     }
     _link = MockLink(
@@ -506,11 +515,18 @@ class MockServer {
         '$open The control page does not open with a network address.',
       );
     }
-    await _checkHost(
-      request,
-      (name) =>
-          '$open The control page does not open with the name "$name". $_allowHint',
-    );
+    // Its own check: the names of the emulators and of the network are not
+    // needed here, and the computer may ask the network for some of them.
+    final name = hostName(request);
+    if (name != null &&
+        !isLoopbackName(name) &&
+        !allowsHost(_settings.allowedHosts, name)) {
+      throw Refusal(
+        403,
+        '$open The control page does not open with the name '
+        '"${_refused(name)}". $_allowHint',
+      );
+    }
     checkOrigin(request);
   }
 
@@ -527,12 +543,17 @@ class MockServer {
       return;
     }
     if (_settings.lan && await _isNetworkName(name)) return;
+    throw Refusal(403, message(_refused(name)));
+  }
+
+  /// Logs a refused host name, and returns it as harmless text.
+  String _refused(String name) {
     final shown = _shown(name);
     _log(
       'Refused a request for the name "$shown". Use 127.0.0.1 or localhost, '
       'or --allow-host for a name of your own that points to this computer.',
     );
-    throw Refusal(403, message(shown));
+    return shown;
   }
 
   /// Whether [name] is this computer on the network. When it is not, the
@@ -613,7 +634,8 @@ class MockServer {
     if (api == null || link == null) {
       throw Refusal(
         503,
-        'There is no schema yet. Open $controlAddress to add one.',
+        'There is no schema yet. '
+        '${whyCannotSave ?? 'Open $controlAddress to add one.'}',
       );
     }
     final Map<String, Object?> body;

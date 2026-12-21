@@ -369,6 +369,14 @@ class _Reader {
             },
             const ['server'],
           );
+    // Checked here, so that a list of names on the command line, which
+    // replaces this one, does not hide a mistake in the file.
+    final hosts = all['allowedHosts'];
+    for (final node in hosts is YamlList ? hosts.nodes : [?hosts]) {
+      if (allowedHostProblem('${node.value ?? ''}') case final problem?) {
+        _add(node, problem);
+      }
+    }
     return MockServerSettings(
       schema: schema,
       port: _int(all['port']),

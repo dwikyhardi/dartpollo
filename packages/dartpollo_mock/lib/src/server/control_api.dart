@@ -88,7 +88,7 @@ class ControlApi {
       'address': '${server.graphQLAddress}',
       'networkAddresses': [for (final uri in server.networkAddresses) '$uri'],
       'lan': server.settings.lan,
-      'schema': server.settings.schema,
+      'schema': server.link == null ? const <String>[] : server.settings.schema,
       'needsSchema': server.link == null,
       'canSave': server.whyCannotSave == null,
       'whyCannotSave': server.whyCannotSave,
