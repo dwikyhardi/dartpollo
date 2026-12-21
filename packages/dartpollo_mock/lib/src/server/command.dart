@@ -473,8 +473,9 @@ class _Command {
   String _saveSchema(String fileName, String text) {
     if (!_isSearched) {
       throw MockServerException(
-        'The settings name the schema ${_server.schema.join(', ')}. Put the '
-        'schema there, and the server uses it.',
+        'The schema must be ${_server.schema.join(', ')}, as '
+        '$_defaultSettings or build.yaml says. Put it there, and the server '
+        'uses it.',
       );
     }
     final file = File(_in(fileName)).absolute;

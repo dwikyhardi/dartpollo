@@ -667,6 +667,13 @@ void main() {
           ),
         ),
       );
+      // Another program on all addresses keeps its requests.
+      final other = await ServerSocket.bind(InternetAddress.anyIPv4, 0);
+      addTearDown(other.close);
+      await expectLater(
+        listen(MockServerSettings(port: other.port)),
+        throwsA(isA<MockServerException>()),
+      );
     });
 
     test('lan lets pages on the network addresses in', () async {

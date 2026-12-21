@@ -510,8 +510,8 @@ function showProblem() {
   const text = !problem
     ? ''
     : state.needsSchema
-      ? `The schema file has a mistake: ${problem} Fix the file and save it, or add another schema below.`
-      : `The schema file has a mistake: ${problem} The last working schema keeps running. Fix the file and save it, and the mock server switches to it by itself.`;
+      ? `The schema or the settings file has a mistake: ${problem} Fix the file and save it, or add another schema below.`
+      : `The schema or the settings file has a mistake: ${problem} The last working schema keeps running. Fix the file and save it, and the mock server switches to it by itself.`;
   if ($('problem').textContent !== text) $('problem').textContent = text;
   $('problem').hidden = !text;
 }

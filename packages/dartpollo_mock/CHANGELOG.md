@@ -1,5 +1,7 @@
 ## 0.1.0-alpha.1
 
+The mock server is a tool for local development. Never expose it to the internet: it has no password, and anyone who can reach it can use it.
+
 - First version: a mock GraphQL server from a schema, with realistic and repeatable data, filters, paging and Relay connections
 - `MockApi` and `MockLink` answer operations in tests, without a server or network
 - `MockLink` reads the printed text of a document, like the HTTP server, so text values with escapes written by the generator are stored the same way

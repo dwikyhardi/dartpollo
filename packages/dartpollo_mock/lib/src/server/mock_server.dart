@@ -145,6 +145,7 @@ class MockServer {
     int port, {
     required bool lan,
   }) async {
+    if (port != 0 && await _isAnswering(port)) return null;
     try {
       if (lan) {
         try {
@@ -173,6 +174,28 @@ class MockServer {
     } on SocketException {
       return null;
     }
+  }
+
+  /// Whether a program already answers on [port] of this computer. macOS
+  /// lets a server listen on 127.0.0.1 while another one listens on all
+  /// addresses, and then takes the requests of the other one.
+  static Future<bool> _isAnswering(int port) async {
+    for (final host in [
+      InternetAddress.loopbackIPv4,
+      InternetAddress.loopbackIPv6,
+    ]) {
+      try {
+        (await Socket.connect(
+          host,
+          port,
+          timeout: const Duration(milliseconds: 500),
+        )).destroy();
+        return true;
+      } on SocketException {
+        // Nobody answers there, or this computer has no IPv6.
+      }
+    }
+    return false;
   }
 
   /// Whether this computer can listen on IPv6 at all.
