@@ -43,7 +43,8 @@ jobs:
             target: linux-arm64
     env:
       EXE: dartpollo_mock${{ startsWith(matrix.os, 'windows') && '.exe' || '' }}
-      ZIP: dartpollo_mock-${{ matrix.target }}.zip
+      # Not ZIP: the zip command reads that variable as its options.
+      ARCHIVE: dartpollo_mock-${{ matrix.target }}.zip
     steps:
       - uses: actions/checkout@v4
 
@@ -102,15 +103,15 @@ jobs:
           cd out
           # zip keeps the executable bit, so the file opens after unzipping.
           if [ "$RUNNER_OS" = Windows ]; then
-            7z a -tzip "../$ZIP" "$EXE"
+            7z a -tzip "../$ARCHIVE" "$EXE"
           else
-            zip "../$ZIP" "$EXE"
+            zip "../$ARCHIVE" "$EXE"
           fi
 
       - uses: actions/upload-artifact@v4
         with:
           name: dartpollo_mock-${{ matrix.target }}
-          path: ${{ env.ZIP }}
+          path: ${{ env.ARCHIVE }}
           if-no-files-found: error
 
   release:
