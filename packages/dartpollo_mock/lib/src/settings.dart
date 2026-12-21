@@ -319,7 +319,7 @@ class MockServerSettings {
 
   /// More host names the server answers to, such as a name in `/etc/hosts`
   /// or of a development server that passes requests on. Only add names that
-  /// point to this computer. A name with a leading dot, such as
+  /// this computer answers itself. A name with a leading dot, such as
   /// `.shop.test`, also allows every name under it. Names of this computer,
   /// such as `localhost`, are always allowed. `*` and empty names are
   /// refused.

@@ -28,6 +28,23 @@ String? allowedHostProblem(String name) {
       'under it. "*" and empty names are not allowed.';
 }
 
+/// Why [origin] cannot be in [MockServerSettings.origins], or null.
+String? originProblem(String origin) {
+  if (origin == '*' || origin == 'null') return null;
+  final uri = Uri.tryParse(origin.contains('://') ? origin : '//$origin');
+  final isOrigin =
+      uri != null &&
+      uri.host.isNotEmpty &&
+      uri.path.isEmpty &&
+      !uri.hasQuery &&
+      !uri.hasFragment &&
+      uri.userInfo.isEmpty;
+  if (isOrigin) return null;
+  return '"$origin" is not an origin. Write "*", an address without a path, '
+      'such as "https://app.example.com", or a host name, such as '
+      '"localhost".';
+}
+
 /// Everything in [settings] that does not fit [schema].
 List<String> checkSettings(MockSettings settings, Schema schema) {
   final check = _Check(settings, schema)..run();
@@ -171,21 +188,8 @@ class _Check {
       );
     }
     for (final origin in server.origins) {
-      final uri = Uri.tryParse(origin.contains('://') ? origin : '//$origin');
-      final isOrigin =
-          uri != null &&
-          uri.host.isNotEmpty &&
-          uri.path.isEmpty &&
-          !uri.hasQuery &&
-          !uri.hasFragment &&
-          uri.userInfo.isEmpty;
-      if (origin != '*' && origin != 'null' && !isOrigin) {
-        _add(
-          ['server', 'origins'],
-          '"$origin" is not an origin. Write "*", an address without a path, '
-          'such as "https://app.example.com", or a host name, such as '
-          '"localhost".',
-        );
+      if (originProblem(origin) case final problem?) {
+        _add(['server', 'origins'], problem);
       }
     }
     for (final name in server.allowedHosts) {

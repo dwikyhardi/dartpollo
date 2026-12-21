@@ -105,6 +105,61 @@ void main() {
     expect(lines.last, startsWith('Which schema?'));
   });
 
+  test('a wrong option stops the command before anything starts', () async {
+    final good = write('b.graphql', shopSchema).path;
+    final free = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    final port = free.port;
+    await free.close();
+    final missing = '${folder.path}/no.yaml';
+    final cases = <(List<String>, Map<String, String>, String)>[
+      (['--port', 'abc'], {}, '"port" must be a whole number'),
+      ([], {'DARTPOLLO_MOCK_PORT': 'abc'}, '"port" must be a whole number'),
+      (['--port', '70000'], {}, '"port" must be from 0 to 65535'),
+      (['--seed', 'abc'], {}, '"seed" must be a whole number'),
+      ([], {'DARTPOLLO_MOCK_SEED': 'abc'}, '"seed" must be a whole number'),
+      ([], {'DARTPOLLO_MOCK_LAN': 'maybe'}, 'DARTPOLLO_MOCK_LAN must be'),
+      ([], {'DARTPOLLO_MOCK_OPEN': 'off'}, 'DARTPOLLO_MOCK_OPEN must be'),
+      (['--allow-host', ''], {}, '"" cannot be in "allowedHosts"'),
+      ([], {'DARTPOLLO_MOCK_ORIGINS': 'https://a.test/x'}, 'not an origin'),
+      (['--settings', missing], {}, 'There is no settings file'),
+      ([], {'DARTPOLLO_MOCK_SETTINGS': missing}, 'There is no settings file'),
+    ];
+    for (final interactive in [true, false]) {
+      for (final (args, env, message) in cases) {
+        lines.clear();
+        var started = false;
+        final stop = Completer<void>();
+        final code = await runCommand(
+          [
+            if (!args.contains('--port') &&
+                !env.containsKey('DARTPOLLO_MOCK_PORT')) ...[
+              '--port',
+              '$port',
+            ],
+            // The browser case must read the variable.
+            if (!env.containsKey('DARTPOLLO_MOCK_OPEN')) '--no-open',
+            ...args,
+            if (!interactive) good,
+          ],
+          environment: env,
+          out: lines.add,
+          stop: stop.future,
+          onStart: (_) {
+            started = true;
+            stop.complete();
+          },
+          interactive: interactive,
+          folder: folder.path,
+        ).timeout(const Duration(seconds: 20));
+        final what = '$args $env, interactive: $interactive';
+        expect(code, 1, reason: what);
+        expect(started, isFalse, reason: what);
+        expect(lines.join('\n'), isNot(contains('Control page')), reason: what);
+        expect(lines.last, contains(message), reason: what);
+      }
+    }
+  });
+
   test('init writes settings that work', () async {
     final schema = write('schema.graphql', shopSchema).path;
     final settings = '${folder.path}/dartpollo_mock.yaml';
@@ -561,6 +616,16 @@ targets:
     },
     skip: Platform.isWindows ? 'Links need extra rights on Windows.' : false,
   );
+
+  test('a folder named like a schema file is no place to save', () async {
+    Directory('${folder.path}/schema.graphql').createSync();
+    final (server, exit, stop) = await start(interactive: true);
+    final state = (await control(server, 'GET', 'state')).json;
+    expect(state['canSave'], isFalse);
+    expect(state['whyCannotSave'], contains('is not a schema file'));
+    stop.complete();
+    expect(await exit, 0);
+  });
 
   test(
     'a browser that does not answer does not stop the server',

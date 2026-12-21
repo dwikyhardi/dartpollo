@@ -8,6 +8,7 @@ import '../api.dart';
 import '../data/mutations.dart';
 import '../engine/schema.dart';
 import '../settings.dart';
+import '../settings_check.dart' show allowedHostProblem, originProblem;
 import '../version.dart';
 import 'mock_server.dart';
 import 'starter.dart';
@@ -63,7 +64,7 @@ final ArgParser _options = ArgParser()
     'allow-host',
     help:
         'Also answers to this host name, such as a name in /etc/hosts. Only '
-        'for names that point to this computer. ".shop.test" also allows '
+        'for names that this computer answers itself. ".shop.test" also allows '
         'every name under it. Repeat it for more names.',
     valueHelp: 'name',
     splitCommas: false,
@@ -436,6 +437,28 @@ class _Command {
     }
   }
 
+  /// Checks the command options and environment variables before anything
+  /// starts. Their mistakes stop the command in every mode: only the
+  /// settings file and the schema may make the server wait.
+  void _checkOptions() {
+    if (_number('port') case final port? when port < 0 || port > 65535) {
+      throw const _Stop('"port" must be from 0 to 65535.');
+    }
+    _number('seed');
+    _flag('LAN');
+    _flag('OPEN');
+    final problems = [
+      for (final name in _allowedHosts ?? const <String>[])
+        ?allowedHostProblem(name),
+      for (final origin in _list('ORIGINS') ?? const <String>[])
+        ?originProblem(origin),
+    ];
+    if (problems.isNotEmpty) throw _Stop(problems.join('\n'));
+    if (_option('settings') != null && !_settingsFile.existsSync()) {
+      throw _Stop('There is no settings file ${_settingsFile.path}.');
+    }
+  }
+
   /// Whether to wait for a schema instead of stopping: a person started the
   /// server without naming one.
   bool get _mayWait => interactive && _given == null;
@@ -444,6 +467,7 @@ class _Command {
     Future<void>? stop,
     void Function(MockServer server)? onStart,
   ) async {
+    _checkOptions();
     MockApi? api;
     String? problem;
     try {
@@ -527,8 +551,12 @@ class _Command {
       }
       if (FileSystemEntity.typeSync(file.path, followLinks: false) !=
           FileSystemEntityType.notFound) {
-        return '${file.path} is a link to a file that is not there. Remove '
-            'it, and add the schema again.';
+        return FileSystemEntity.typeSync(file.path) ==
+                FileSystemEntityType.notFound
+            ? '${file.path} is a link to a file that is not there. Remove '
+                  'it, and add the schema again.'
+            : '${file.path} is not a schema file. Remove it, and add the '
+                  'schema again.';
       }
     }
     return null;
@@ -569,7 +597,14 @@ class _Command {
         ? ('rundll32', ['url.dll,FileProtocolHandler', url])
         : ('xdg-open', [url]);
     try {
-      final result = await Process.run(command, arguments, environment: env);
+      // Since Dart 3.14, Process.run finds a command in the PATH of this
+      // process, not of [env]. The shell uses the PATH of [env].
+      final result = await Process.run(
+        command,
+        arguments,
+        environment: env,
+        runInShell: !Platform.isWindows,
+      );
       if (result.exitCode == 0) return;
     } on Object {
       // Printed below.
