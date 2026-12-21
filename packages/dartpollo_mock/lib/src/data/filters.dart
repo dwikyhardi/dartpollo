@@ -199,17 +199,12 @@ class Filter {
   final Objects objects;
   final SchemaType element;
 
-  Object? _read(MockObject item, FieldDef field) {
-    objects.spend();
-    return objects.read(item, field);
-  }
+  Object? _read(MockObject item, FieldDef field) => objects.read(item, field);
 
   /// Whether [item] fits all [args] that say something about its fields.
   /// Arguments that are not understood do not remove anything.
   bool matches(MockObject item, Map<String, Object?> args) {
     for (final MapEntry(key: name, :value) in args.entries) {
-      // A filter is compared with every item, so a large one costs much.
-      objects.spend(value is List ? 1 + value.length : 1);
       if (value == null) continue;
       final plain = _plain(name);
       switch (value) {

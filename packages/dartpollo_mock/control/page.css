@@ -22,7 +22,7 @@ body {
 }
 [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-main:focus { outline: none; }
+main:focus, #title:focus { outline: none; }
 .skip {
   position: absolute;
   left: 1rem;
@@ -52,8 +52,22 @@ header {
 }
 header p { margin: 0; }
 .name { font-weight: 600; }
-.name span, .address span { color: var(--secondary); font-weight: 400; }
-.address { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.name span, .addresses span { color: var(--secondary); font-weight: 400; }
+/* One row per address: what it is for, the address, its copy button. */
+.addresses {
+  display: grid;
+  grid-template-columns: max-content minmax(0, max-content) max-content;
+  align-items: center;
+  gap: .25rem .75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.addresses li { display: contents; }
+.addresses span { text-align: right; }
+.connect .hint { margin: .25rem 0 0; }
+.connect .hint:empty { margin: 0; }
+.warning { margin-top: .25rem; color: var(--red); }
 nav {
   position: sticky;
   top: 0;
@@ -86,7 +100,24 @@ section > p { max-width: 70ch; color: var(--secondary); margin: .5rem 0 1rem; }
 .hint { color: var(--secondary); font-size: .9rem; margin: .5rem 0; }
 #status { min-height: 1.5rem; margin: 0 0 .5rem; color: var(--green); }
 #status.bad, #editor-error { color: var(--red); }
-#notice { padding: .75rem 1rem; border: 1px solid var(--line-strong); border-radius: 5px; }
+.notice { max-width: 70ch; padding: .75rem 1rem; border: 1px solid var(--red); border-radius: 5px; }
+.lead { max-width: 70ch; }
+.drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .5rem;
+  max-width: 46rem;
+  margin: 1rem 0 2rem;
+  padding: 2rem 1rem;
+  text-align: center;
+  border: 2px dashed var(--line-strong);
+  border-radius: 7px;
+}
+.drop p { margin: 0; }
+.drop.over { border-color: var(--blue); background: var(--header); }
+#fetch-form { max-width: 46rem; }
+#fetch-address { width: 24rem; }
 label { display: inline-flex; flex-direction: column; gap: .25rem; font-size: .9rem; color: var(--secondary); }
 label.check { flex-direction: row; align-items: center; min-height: 44px; gap: .6rem; color: var(--text); font-size: 1rem; }
 input, select, textarea, button { font: inherit; color: var(--text); border-radius: 5px; }
@@ -154,5 +185,7 @@ dd { margin: 0; }
 @media (max-width: 40rem) {
   main { padding: .75rem 1rem 3rem; }
   .row label { flex: 1 1 100%; }
-  #chance { width: 100%; }
+  #chance, #fetch-address { width: 100%; }
+  .addresses { grid-template-columns: minmax(0, 1fr) max-content; }
+  .addresses span { grid-column: 1 / -1; text-align: left; }
 }

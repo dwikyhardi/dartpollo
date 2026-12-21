@@ -8,7 +8,6 @@ import 'data/mutations.dart';
 import 'data/samples.dart';
 import 'engine/document.dart';
 import 'engine/schema.dart';
-import 'engine/source.dart';
 import 'link.dart';
 import 'settings.dart';
 import 'settings_check.dart';
@@ -87,11 +86,6 @@ class MockApi {
   CheckedDocument read(String text) {
     final known = _byText.remove(text);
     if (known != null) return _byText[text] = known;
-    if (nestingOf(text) > maxNesting) {
-      return CheckedDocument.refused(
-        'This operation is nested more than $maxNesting levels deep.',
-      );
-    }
     final checked = checkSource(schema, text);
     if (text.length > _maxCachedLength) return checked;
     _byText[text] = checked;

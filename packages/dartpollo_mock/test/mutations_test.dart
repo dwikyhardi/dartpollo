@@ -243,25 +243,4 @@ void main() {
     expect(await copy.ask(query), await mock.ask(query));
     expect(copy.create('Post'), mock.create('Post'));
   });
-
-  test('the store refuses more than its limit', () async {
-    final small = MockApi(
-      shopSchema,
-      settings: const MockSettings(
-        limits: MockLimits(storedObjects: 2, storedBytes: 600),
-      ),
-    ).link();
-    const create =
-        r'mutation ($t: String!) { createPost(input: {title: $t, authorId: '
-        '"User-1"}) { success } }';
-    await small.ask(create, {'t': 'a'});
-    expect(await small.errors(create, {'t': 'a' * 600}), [
-      contains('remembers at most 600 bytes'),
-    ]);
-    await small.ask(create, {'t': 'b'});
-    expect(await small.errors(create, {'t': 'c'}), [
-      contains('already remembers 2 changed objects'),
-    ]);
-    expect(small.store.changed, hasLength(2));
-  });
 }

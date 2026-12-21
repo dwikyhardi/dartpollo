@@ -4,9 +4,12 @@ library;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:dartpollo_mock/server.dart';
+import 'package:dartpollo_mock/src/server/guard.dart';
+import 'package:gql/ast.dart';
+import 'package:gql/language.dart';
+import 'package:gql_exec/gql_exec.dart';
 import 'package:test/test.dart';
 
 import 'ask.dart';
@@ -42,7 +45,6 @@ void main() {
     MockServerSettings server = const MockServerSettings(),
     MockLimits limits = const MockLimits(),
     List<MockFailure> failures = const [],
-    String? token,
   }) async {
     final result = await MockServer.start(
       MockApi(
@@ -53,7 +55,6 @@ void main() {
           failures: failures,
         ),
       ),
-      token: token,
       log: lines.add,
     );
     running.add(result);
@@ -137,7 +138,6 @@ void main() {
       await refuses('[]', 400, 'one operation at a time');
       await refuses('{}', 400, 'There is no "query"');
       await refuses({'query': '{a}', 'variables': 1}, 400, '"variables"');
-      await refuses('${'[' * 300}${']' * 300}', 400, 'nested too deeply');
       final type = await send(
         server,
         'POST',
@@ -223,7 +223,7 @@ void main() {
         headers: {'origin': 'https://other.example.com'},
       );
       expect((other.status, allowed(other)), (403, null));
-      final none = await start(server: const MockServerSettings(origins: []));
+      final none = await start();
       expect(
         (await ask(none, '{ viewer { id } }', headers: origin)).status,
         403,
@@ -319,11 +319,12 @@ void main() {
 
   group('limits', () {
     test('refuse large bodies, also without a length', () async {
-      final server = await start(limits: const MockLimits(bodyBytes: 200));
+      final server = await start(limits: const MockLimits(requestBytes: 200));
       expect((await ask(server, '{ viewer { id } }')).status, 200);
       final large = await ask(server, '{ viewer { id } } #${'x' * 300}');
       expect(large.status, 413);
       expect(large.error, contains('200 bytes'));
+      expect(large.error, contains('requestBytes'));
 
       final request = await client.postUrl(
         Uri.parse('http://127.0.0.1:${server.port}/graphql'),
@@ -332,232 +333,14 @@ void main() {
         ..headers.set('content-type', 'application/json')
         ..headers.chunkedTransferEncoding = true
         ..write('{"query": "${'x' * 300}"}');
-      expect((await request.close()).statusCode, 413);
-    });
-
-    /// Sends [head], then [more] every [every] until the server closes the
-    /// connection. Returns the answer and how long it took.
-    Future<(String, Duration)> sendOn(
-      MockServer server,
-      String head,
-      List<int> Function() more,
-      Duration every, [
-      Future<void> Function()? meanwhile,
-    ]) async {
-      final socket = await Socket.connect('127.0.0.1', server.port);
-      unawaited(socket.done.catchError((Object _) {}));
-      socket.write(head);
-      final feed = Timer.periodic(every, (_) {
-        try {
-          socket.add(more());
-        } on Object {
-          // The server closed the connection.
-        }
-      });
-      final watch = Stopwatch()..start();
-      final received = BytesBuilder();
-      final closed = Completer<void>();
-      void end([Object? _]) {
-        if (!closed.isCompleted) closed.complete();
-      }
-
-      // Keeps what arrived: writing on after the server closed the
-      // connection can end the stream with an error.
-      socket.listen(received.add, onError: end, onDone: end);
-      await meanwhile?.call();
-      await closed.future.timeout(
-        const Duration(seconds: 30),
-        onTimeout: () {},
-      );
-      final time = watch.elapsed;
-      feed.cancel();
-      socket.destroy();
-      return (latin1.decode(received.takeBytes()), time);
-    }
-
-    test(
-      'a slow client loses its place after 15 seconds',
-      () async {
-        final server = await start(limits: const MockLimits(openRequests: 1));
-        // One byte now and then, so that waiting between bytes never ends it.
-        final (answer, time) = await sendOn(
-          server,
-          'POST /graphql HTTP/1.1\r\nHost: 127.0.0.1\r\n'
-          'Content-Type: application/json\r\nContent-Length: 1000\r\n\r\n',
-          () => [0x20],
-          const Duration(seconds: 1),
-          () async {
-            await Future<void>.delayed(const Duration(milliseconds: 300));
-            expect((await ask(server, '{ viewer { id } }')).status, 503);
-          },
-        );
-        // The connection closes after the answer, though the client sends on.
-        expect(answer, startsWith('HTTP/1.1 408'));
-        expect(time, lessThan(const Duration(seconds: 20)));
-        expect((await ask(server, '{ viewer { id } }')).status, 200);
-      },
-      timeout: const Timeout(Duration(seconds: 60)),
-    );
-
-    test(
-      'a client that sends on after a refusal loses the connection',
-      () async {
-        final server = await start(
-          limits: const MockLimits(bodyBytes: 1000, uploadBytes: 20000),
-        );
-        // A body without a length that never ends.
-        List<int> chunk() => ascii.encode('400\r\n${'x' * 1024}\r\n');
-        const head =
-            'POST /graphql HTTP/1.1\r\nHost: 127.0.0.1\r\n'
-            'Transfer-Encoding: chunked\r\n';
-        final (json, jsonTime) = await sendOn(
-          server,
-          '${head}Content-Type: application/json\r\n\r\n',
-          chunk,
-          const Duration(milliseconds: 2),
-        );
-        expect(json, startsWith('HTTP/1.1 413'));
-        expect(jsonTime, lessThan(const Duration(seconds: 5)));
-
-        // The operation of a form is too large. The rest is read up to four
-        // times the upload limit, so that the client sees the answer.
-        final part = ascii.encode(
-          '400\r\n${'--b\r\nContent-Disposition: form-data; name="operations"'
-              '\r\n\r\n'.padRight(1024, 'x')}\r\n',
-        );
-        var first = true;
-        final (form, formTime) = await sendOn(
-          server,
-          '${head}Content-Type: multipart/form-data; boundary=b\r\n\r\n',
-          () {
-            if (!first) return chunk();
-            first = false;
-            return part;
-          },
-          const Duration(milliseconds: 2),
-        );
-        expect(form, startsWith('HTTP/1.1 413'));
-        expect(formTime, lessThan(const Duration(seconds: 5)));
-        expect((await ask(server, '{ viewer { id } }')).status, 200);
-      },
-    );
-
-    test('a refusal before the body is read does not wait for it', () async {
-      final server = await start();
-      List<int> chunk() => ascii.encode('400\r\n${'x' * 1024}\r\n');
-      for (final (head, status) in [
-        // Refused for its type, before the body is read.
-        ('POST /graphql HTTP/1.1\r\nContent-Type: text/plain\r\n', 415),
-        ('POST /healthz HTTP/1.1\r\n', 200),
-        ('OPTIONS /graphql HTTP/1.1\r\n', 204),
-        ('POST /nothing HTTP/1.1\r\n', 404),
-      ]) {
-        final (answer, time) = await sendOn(
-          server,
-          '${head}Host: 127.0.0.1\r\nTransfer-Encoding: chunked\r\n\r\n',
-          chunk,
-          const Duration(milliseconds: 2),
-        );
-        expect(answer, startsWith('HTTP/1.1 $status'), reason: head);
-        expect(time, lessThan(const Duration(seconds: 5)), reason: head);
-      }
-      // Requests without a body still keep their connection.
-      final ports = <int?>{};
-      for (var i = 0; i < 3; i++) {
-        final request = await client.getUrl(
-          Uri.parse('http://127.0.0.1:${server.port}/healthz'),
-        );
-        final response = await request.close();
-        await response.drain<void>();
-        ports.add(response.connectionInfo?.localPort);
-      }
-      expect(ports, hasLength(1));
-    });
-
-    /// Makes the viewer's name 100 KB long, and returns an operation with
-    /// an answer of about 9 MB, more than the network buffers hold.
-    Future<String> largeAnswer(MockServer server) async {
-      await ask(
-        server,
-        r'mutation($n: String!) { updateViewer(name: $n) { id } }',
-        variables: {'n': 'x' * 100000},
-      );
-      return '{ ${[for (var i = 0; i < 90; i++) 'v$i: viewer { name }'].join(' ')} }';
-    }
-
-    /// Sends [query] on a connection that never reads the answer.
-    Future<Socket> sendUnread(MockServer server, String query) async {
-      final body = utf8.encode(jsonEncode({'query': query}));
-      final socket = await Socket.connect('127.0.0.1', server.port);
-      unawaited(socket.done.catchError((Object _) {}));
-      socket
-        ..write(
-          'POST /graphql HTTP/1.1\r\nHost: 127.0.0.1\r\n'
-          'Content-Type: application/json\r\n'
-          'Content-Length: ${body.length}\r\n\r\n',
-        )
-        ..add(body)
-        ..listen(null).pause();
-      return socket;
-    }
-
-    test(
-      'an answer that nobody reads loses its place',
-      () async {
-        final server = await start(limits: const MockLimits(openRequests: 1));
-        final socket = await sendUnread(server, await largeAnswer(server));
-        await Future<void>.delayed(const Duration(seconds: 1));
-        expect((await ask(server, '{ viewer { id } }')).status, 503);
-        final watch = Stopwatch()..start();
-        while ((await ask(server, '{ viewer { id } }')).status == 503) {
-          expect(watch.elapsed, lessThan(const Duration(seconds: 40)));
-          await Future<void>.delayed(const Duration(seconds: 1));
-        }
-        socket.destroy();
-      },
-      timeout: const Timeout(Duration(seconds: 60)),
-    );
-
-    test('answers that wait for their clients have a budget', () async {
-      final server = await start();
-      final query = await largeAnswer(server);
-      final sockets = [
-        for (var i = 0; i < 5; i++) await sendUnread(server, query),
-      ];
-      await Future<void>.delayed(const Duration(seconds: 1));
-      final busy = await ask(server, query);
-      expect(busy.status, 503);
-      expect(busy.error, contains('busy'));
-      expect((await ask(server, '{ viewer { id } }')).status, 200);
-      for (final socket in sockets) {
-        socket.destroy();
-      }
-      final watch = Stopwatch()..start();
-      while ((await ask(server, query)).status == 503) {
-        expect(watch.elapsed, lessThan(const Duration(seconds: 10)));
-        await Future<void>.delayed(const Duration(milliseconds: 200));
-      }
-    });
-
-    test('an answer is never larger than responseBytes', () async {
-      final server = await start(
-        limits: const MockLimits(responseBytes: 2500),
-      );
-      // The executor counts characters, but each of these is 3 bytes in
-      // UTF-8. The request escapes them, because the client sends Latin-1.
-      final reply = await ask(
-        server,
-        'mutation { updateViewer(name: "${r'\u6f22' * 1000}") { name } }',
-      );
-      expect(reply.error, contains('larger than 2500 bytes'));
+      final response = await request.close();
+      expect(response.statusCode, 413);
+      expect(await utf8.decodeStream(response), contains('requestBytes'));
       expect((await ask(server, '{ viewer { id } }')).status, 200);
     });
 
-    test('refuse addresses that are too long or not UTF-8', () async {
-      final server = await start(limits: const MockLimits(bodyBytes: 2000));
-      final long = await send(server, 'GET', '/graphql?query=${'x' * 3000}');
-      expect(long.status, 414);
-      expect(long.error, contains('POST'));
+    test('refuse addresses that are not UTF-8', () async {
+      final server = await start();
       for (final path in [
         '/graphql?query=%FF%FE',
         '/control/api/requests?after=%FF',
@@ -567,36 +350,6 @@ void main() {
         expect(reply.error, contains('UTF-8'));
       }
       expect(lines.where((l) => l.contains('Unexpected')), isEmpty);
-    });
-
-    test('refuse too many requests of one address', () async {
-      final server = await start(
-        limits: const MockLimits(requestsPerMinute: 3),
-      );
-      final replies = [
-        for (var i = 0; i < 7; i++)
-          (await ask(server, '{ viewer { id } }')).status,
-      ];
-      // A new minute can start in between, which allows 3 more.
-      expect(replies.take(3), [200, 200, 200]);
-      expect(replies.last, 429);
-      expect((await send(server, 'GET', '/healthz')).status, 200);
-    });
-
-    test('refuse too many open requests', () async {
-      final server = await start(
-        limits: const MockLimits(openRequests: 2),
-        failures: const [
-          MockFailure(operation: 'Slow', delay: Duration(milliseconds: 400)),
-        ],
-      );
-      const slow = 'query Slow { viewer { id } }';
-      final replies = await Future.wait([
-        for (var i = 0; i < 5; i++) ask(server, slow),
-      ]);
-      expect(replies.where((r) => r.status == 200), hasLength(2));
-      expect(replies.where((r) => r.status == 503), hasLength(3));
-      expect((await ask(server, '{ viewer { id } }')).status, 200);
     });
   });
 
@@ -665,7 +418,6 @@ void main() {
         }, 'POST'),
         403,
       );
-      expect(await status({'x-forwarded-for': '203.0.113.9'}), 403);
       // The GraphQL address has no such check: an Android emulator sends this.
       final emulator = await ask(
         server,
@@ -833,150 +585,6 @@ void main() {
         contains('{"id":"7"}'),
       );
     });
-
-    test('needs a password when others can reach it', () async {
-      for (final settings in const [
-        MockServerSettings(host: '0.0.0.0'),
-        MockServerSettings(hosts: ['mock.example.com']),
-        MockServerSettings(trustProxy: true),
-        MockServerSettings(host: '0.0.0.0', demo: true),
-      ]) {
-        await expectLater(
-          start(server: settings),
-          throwsA(
-            isA<MockServerException>().having(
-              (e) => '$e',
-              'message',
-              contains('DARTPOLLO_MOCK_TOKEN'),
-            ),
-          ),
-        );
-      }
-      await expectLater(
-        start(token: 'short'),
-        throwsA(isA<MockServerException>()),
-      );
-
-      final server = await start(
-        server: const MockServerSettings(
-          host: '0.0.0.0',
-          hosts: ['mock.example.com'],
-        ),
-        token: 'long-password',
-      );
-      Future<Reply> state(Map<String, String> headers) =>
-          control(server, 'GET', 'state', headers: headers);
-      expect((await state({})).status, 401);
-      expect(
-        (await state({'authorization': 'Bearer wrong-password'})).status,
-        401,
-      );
-      const right = {'authorization': 'Bearer long-password'};
-      expect((await state(right)).status, 200);
-      expect((await state({...right, 'host': 'mock.example.com'})).status, 200);
-      expect(
-        (await state({...right, 'host': 'other.example.com'})).status,
-        403,
-      );
-      expect((await ask(server, '{ viewer { id } }')).status, 200);
-      // Behind a proxy with HTTPS the scheme of the origin differs.
-      final proxied = await control(
-        server,
-        'POST',
-        'reset',
-        body: {'what': 'data'},
-        headers: {
-          ...right,
-          'host': 'mock.example.com',
-          'origin': 'https://mock.example.com',
-          'x-forwarded-for': '203.0.113.9',
-        },
-      );
-      expect(proxied.status, 200);
-      for (var i = 0; i < 12; i++) {
-        await state({'authorization': 'Bearer wrong-password'});
-      }
-      expect(
-        (await state({'authorization': 'Bearer wrong-password'})).status,
-        429,
-      );
-    });
-
-    test('a demo separates visitors and protects the settings', () async {
-      final server = await start(
-        server: const MockServerSettings(demo: true, trustProxy: true),
-        token: 'long-password',
-      );
-      Map<String, String> from(String address) => {
-        'x-forwarded-for': '1.1.1.1, $address',
-      };
-      const rename = 'mutation { updateViewer(name: "Mine") { name } }';
-      await ask(server, rename, headers: from('203.0.113.1'));
-      Future<Object?> name(String address) async =>
-          ((await ask(
-                server,
-                '{ viewer { name } }',
-                headers: from(address),
-              )).data['viewer']!
-              as Json)['name'];
-      expect(await name('203.0.113.1'), 'Mine');
-      expect(await name('203.0.113.2'), isNot('Mine'));
-      final requests = await control(
-        server,
-        'GET',
-        'requests',
-        headers: from('203.0.113.3'),
-      );
-      expect(requests.json['requests'], isEmpty);
-
-      const failure = {'error': 'x'};
-      final visitor = await control(
-        server,
-        'POST',
-        'failures',
-        body: failure,
-        headers: from('203.0.113.1'),
-      );
-      expect(visitor.status, 403);
-      final owner = await control(
-        server,
-        'POST',
-        'failures',
-        body: failure,
-        headers: {
-          ...from('203.0.113.9'),
-          'authorization': 'Bearer long-password',
-        },
-      );
-      expect(owner.status, 200);
-      expect(
-        (await ask(
-          server,
-          '{ viewer { name } }',
-          headers: from('203.0.113.2'),
-        )).error,
-        'x',
-      );
-
-      final local = await start(
-        server: const MockServerSettings(demo: true, visitorChanges: false),
-      );
-      expect(
-        (await control(local, 'POST', 'failures', body: failure)).status,
-        403,
-      );
-      expect(
-        (await control(local, 'POST', 'reset', body: {'what': 'data'})).status,
-        403,
-      );
-      await ask(local, rename);
-      expect(
-        (await ask(local, '{ viewer { name } }')).data,
-        isNot({
-          'viewer': {'name': 'Mine'},
-        }),
-      );
-    });
   });
 
   group('data file', () {
@@ -1006,5 +614,181 @@ void main() {
       expect(File('${file.path}.broken').readAsStringSync(), '{"a":');
       expect((await ask(server, '{ viewer { id } }')).status, 200);
     });
+  });
+
+  group('only this computer', () {
+    Future<MockServer> listen(MockServerSettings settings) async {
+      final server = await MockServer.start(
+        MockApi(shopSchema, settings: MockSettings(server: settings)),
+      );
+      running.add(server);
+      return server;
+    }
+
+    Future<int> status(String host, int port) async {
+      final request = await client.postUrl(
+        Uri.parse('http://$host:$port/graphql'),
+      );
+      request
+        ..headers.contentType = ContentType.json
+        ..write('{"query": "{ __typename }"}');
+      final response = await request.close();
+      await response.drain<void>();
+      return response.statusCode;
+    }
+
+    test('listens on 127.0.0.1 and ::1 with the same port', () async {
+      final server = await listen(const MockServerSettings(port: 0));
+      expect(await status('127.0.0.1', server.port), 200);
+      try {
+        await (await ServerSocket.bind(
+          InternetAddress.loopbackIPv6,
+          0,
+        )).close();
+      } on SocketException {
+        markTestSkipped('This computer has no IPv6.');
+        return;
+      }
+      expect(await status('[::1]', server.port), 200);
+    });
+
+    test('takes the next port when none is chosen', () async {
+      final first = await listen(const MockServerSettings());
+      final second = await listen(const MockServerSettings());
+      expect(second.port, isNot(first.port));
+      expect(await status('127.0.0.1', second.port), 200);
+      await expectLater(
+        listen(MockServerSettings(port: first.port)),
+        throwsA(
+          isA<MockServerException>().having(
+            (e) => e.message,
+            'message',
+            contains('--port ${first.port + 1}'),
+          ),
+        ),
+      );
+    });
+
+    test('lan lets pages on the network addresses in', () async {
+      final server = await listen(const MockServerSettings(port: 0, lan: true));
+      expect(await status('127.0.0.1', server.port), 200);
+      final state = await send(server, 'GET', '/control/api/state');
+      expect(state.json['lan'], isTrue);
+      final phone = server.networkAddresses.firstOrNull;
+      if (phone == null) {
+        markTestSkipped('This computer has no network address.');
+        return;
+      }
+      expect(await status(phone.host, server.port), 200);
+      final page = await ask(
+        server,
+        '{ viewer { id } }',
+        headers: {'origin': 'http://${phone.host}:8080'},
+      );
+      expect(page.status, 200);
+      // The computer itself may open the control page with its address.
+      final control = await client.getUrl(
+        phone.replace(path: '/control/api/state'),
+      );
+      expect((await control.close()).statusCode, 200);
+    });
+
+    test('knows the addresses of this computer', () {
+      for (final address in ['127.0.0.1', '::1', '::ffff:127.0.0.1']) {
+        expect(isThisComputer(InternetAddress(address)), isTrue);
+      }
+      final phone = InternetAddress('192.168.1.5');
+      expect(isThisComputer(phone), isFalse);
+      expect(isThisComputer(InternetAddress('::ffff:192.168.1.5')), isFalse);
+      expect(isThisComputer(phone, {'192.168.1.5'}), isTrue);
+      expect(
+        isThisComputer(InternetAddress('::ffff:192.168.1.5'), {'192.168.1.5'}),
+        isTrue,
+      );
+    });
+  });
+
+  test('MockLink reads text values like the HTTP server', () async {
+    // Generated code keeps GraphQL escapes in the value, so printing the
+    // document gives the text a real link sends.
+    const escaped = r'O\"Brien \\ x\ty';
+    const text = 'O"Brien \\ x\ty';
+    NameNode name(String value) => NameNode(value: value);
+    final viewerName = SelectionSetNode(
+      selections: [FieldNode(name: name('name'))],
+    );
+    final inline = DocumentNode(
+      definitions: [
+        OperationDefinitionNode(
+          type: OperationType.mutation,
+          name: name('Inline'),
+          selectionSet: SelectionSetNode(
+            selections: [
+              FieldNode(
+                name: name('updateViewer'),
+                arguments: [
+                  ArgumentNode(
+                    name: name('name'),
+                    value: const StringValueNode(
+                      value: escaped,
+                      isBlock: false,
+                    ),
+                  ),
+                ],
+                selectionSet: viewerName,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    final byDefault = DocumentNode(
+      definitions: [
+        OperationDefinitionNode(
+          type: OperationType.mutation,
+          name: name('ByDefault'),
+          variableDefinitions: [
+            VariableDefinitionNode(
+              variable: VariableNode(name: name('name')),
+              type: NamedTypeNode(name: name('String'), isNonNull: true),
+              defaultValue: const DefaultValueNode(
+                value: StringValueNode(value: escaped, isBlock: false),
+              ),
+            ),
+          ],
+          selectionSet: SelectionSetNode(
+            selections: [
+              FieldNode(
+                name: name('updateViewer'),
+                arguments: [
+                  ArgumentNode(
+                    name: name('name'),
+                    value: VariableNode(name: name('name')),
+                  ),
+                ],
+                selectionSet: viewerName,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    final server = await start();
+    for (final document in [inline, byDefault]) {
+      final link = MockApi(shopSchema).link();
+      final response = await link
+          .request(Request(operation: Operation(document: document)))
+          .first;
+      expect(response.errors, isNull);
+      expect(response.data, {
+        'updateViewer': {'name': text},
+      });
+      final reply = await ask(server, printNode(document));
+      expect(reply.data, response.data);
+      expect(
+        link.store.valuesOf('User', 'User-1'),
+        server.link!.store.valuesOf('User', 'User-1'),
+      );
+    }
   });
 }

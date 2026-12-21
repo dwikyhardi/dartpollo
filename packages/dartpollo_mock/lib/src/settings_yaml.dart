@@ -341,23 +341,14 @@ class _Reader {
     final all = _section(
       node,
       const {
-        'bodyBytes', 'uploadBytes', 'depth', 'fields', 'responseBytes', //
+        'requestBytes',
         'listLength',
-        'storedObjects', 'storedBytes', 'requestsPerMinute', 'openRequests',
       },
       const ['limits'],
     );
     return MockLimits(
-      bodyBytes: _int(all['bodyBytes']) ?? base.bodyBytes,
-      uploadBytes: _int(all['uploadBytes']) ?? base.uploadBytes,
-      depth: _int(all['depth']) ?? base.depth,
-      fields: _int(all['fields']) ?? base.fields,
-      responseBytes: _int(all['responseBytes']) ?? base.responseBytes,
+      requestBytes: _int(all['requestBytes']) ?? base.requestBytes,
       listLength: _int(all['listLength']) ?? base.listLength,
-      storedObjects: _int(all['storedObjects']) ?? base.storedObjects,
-      storedBytes: _int(all['storedBytes']) ?? base.storedBytes,
-      requestsPerMinute: _int(all['requestsPerMinute']),
-      openRequests: _int(all['openRequests']) ?? base.openRequests,
     );
   }
 
@@ -368,28 +359,23 @@ class _Reader {
         : _section(
             node,
             const {
-              'host', 'port', 'path', 'origins', 'hosts', 'tokenFile', //
+              'port',
+              'path',
+              'origins',
+              'lan',
               'stateFile',
               'logVariables',
-              'demo',
-              'visitorChanges',
-              'trustProxy',
             },
             const ['server'],
           );
     return MockServerSettings(
       schema: schema,
-      host: _text(all['host']) ?? base.host,
-      port: _int(all['port']) ?? base.port,
+      port: _int(all['port']),
       path: _text(all['path']) ?? base.path,
       origins: _texts(all['origins']) ?? base.origins,
-      hosts: _texts(all['hosts']) ?? base.hosts,
-      tokenFile: _text(all['tokenFile']),
+      lan: _bool(all['lan']) ?? base.lan,
       stateFile: _text(all['stateFile']),
       logVariables: _bool(all['logVariables']) ?? base.logVariables,
-      demo: _bool(all['demo']) ?? base.demo,
-      visitorChanges: _bool(all['visitorChanges']) ?? base.visitorChanges,
-      trustProxy: _bool(all['trustProxy']) ?? base.trustProxy,
     );
   }
 }

@@ -95,9 +95,10 @@ scalars:
   out.write('''
 
 # Web apps on other addresses that may use the server. Pages on this computer
-# are allowed without this, but not once a list is given.
+# are always allowed.
 # server:
-#   origins: [localhost, 127.0.0.1, "[::1]", https://app.example.com]
+#   origins: [https://app.example.com]
+#   lan: true  # Lets a phone on the same Wi-Fi reach the server.
 
 # Slow, wrong or empty answers. The control page can switch them too.
 # failures:

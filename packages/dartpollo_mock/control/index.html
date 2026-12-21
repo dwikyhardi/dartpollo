@@ -13,38 +13,59 @@
 <a class="skip" href="#main">Skip to content</a>
 <header>
   <p class="name">Dartpollo <span>mock server</span></p>
-  <p class="address"><span id="address-label">GraphQL address</span> <code id="address" aria-labelledby="address-label"></code> <button type="button" id="copy">Copy</button></p>
+  <div class="connect">
+    <ul class="addresses" id="addresses" aria-label="GraphQL addresses">
+      <li><span id="address-label">GraphQL address</span> <code id="address" aria-labelledby="address-label"></code> <button type="button" id="copy">Copy address</button></li>
+    </ul>
+    <p id="lan-warning" class="warning" hidden>Anyone on this network can reach it. Never put it on the internet.</p>
+    <p id="copy-status" class="hint" role="status"></p>
+  </div>
 </header>
-<nav aria-label="Sections">
+<nav id="sections" aria-label="Sections" hidden>
   <a href="#failures">Failures</a>
   <a href="#data">Data</a>
   <a href="#requests">Requests</a>
   <a href="#mutations">Mutations</a>
 </nav>
 <main id="main" tabindex="-1">
-  <h1>Mock server control</h1>
+  <h1 id="title" tabindex="-1">Mock server control</h1>
   <p id="status" role="status"></p>
   <noscript><p>This page needs JavaScript.</p></noscript>
+  <p id="problem" class="notice" role="alert" hidden></p>
 
-  <form id="login" hidden>
-    <p>This server can be reached by others, so its control page has a password. It is kept until you close this tab.</p>
-    <div class="row">
-      <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
-      <button type="submit" class="primary">Open</button>
+  <div id="setup" hidden>
+    <p class="lead">The mock server needs a schema: the file that describes your API, with its types and fields. It makes up answers from it.</p>
+    <div id="drop" class="drop">
+      <p><strong>Drop the schema file here</strong></p>
+      <input type="file" id="file" accept=".graphql,.graphqls,.gql,.json" hidden>
+      <button type="button" id="choose" class="primary">Choose a file</button>
+      <p class="hint">A .graphql, .graphqls, .gql or .json file. It is saved in <code id="folder"></code>.</p>
     </div>
-  </form>
+    <form id="fetch-form">
+      <h2>Or get it from a running server</h2>
+      <p class="hint">The mock server asks that server for its schema and saves it.</p>
+      <div class="row">
+        <label>Address of its GraphQL API
+          <input id="fetch-address" inputmode="url" placeholder="https://api.example.com/graphql" autocomplete="off" spellcheck="false" required>
+        </label>
+        <label>Authorization header (optional)
+          <input id="fetch-authorization" placeholder="Bearer ..." autocomplete="off" spellcheck="false" aria-describedby="authorization-hint">
+        </label>
+        <button type="submit" class="primary" id="fetch">Get schema</button>
+      </div>
+      <p id="authorization-hint" class="hint">Only for servers that need a key.</p>
+    </form>
+  </div>
 
   <div id="content" hidden>
-    <p id="notice" hidden></p>
-
     <section id="failures" aria-labelledby="failures-title">
       <div class="title">
         <h2 id="failures-title">Failures</h2>
-        <button type="button" id="reset-failures" data-owner>Back to the settings file</button>
+        <button type="button" id="reset-failures">Back to the settings file</button>
       </div>
       <p>Make answers slow, wrong or empty. A change works for the next request.</p>
       <ul id="failure-list" class="plain"></ul>
-      <form id="failure-form" data-owner>
+      <form id="failure-form">
         <h3>Add a failure</h3>
         <div class="row">
           <label>What happens
@@ -75,13 +96,13 @@
     <section id="data" aria-labelledby="data-title">
       <div class="title">
         <h2 id="data-title">Data</h2>
-        <button type="button" id="reset-data" data-data>Reset all data</button>
+        <button type="button" id="reset-data">Reset all data</button>
       </div>
       <p id="changes"></p>
       <div class="row">
         <label>Type <select id="type"></select></label>
         <label>Search <input id="search" type="search" autocomplete="off"></label>
-        <button type="button" id="create" data-data>New object</button>
+        <button type="button" id="create">New object</button>
       </div>
       <div class="scroll" tabindex="0" role="region" aria-label="Objects">
         <table>
@@ -103,7 +124,7 @@
     <section id="requests" aria-labelledby="requests-title">
       <div class="title">
         <h2 id="requests-title">Recent requests</h2>
-        <button type="button" id="clear-requests" data-data>Clear</button>
+        <button type="button" id="clear-requests">Clear</button>
       </div>
       <label class="check"><input type="checkbox" id="live" checked> Update every 2 seconds</label>
       <p class="hint" id="variables-hint">Header values and variables are not kept, because they can hold real tokens.</p>
@@ -141,9 +162,9 @@
       <dl id="field-types"></dl>
     </details>
     <div class="row">
-      <button type="submit" class="primary" data-data>Save</button>
-      <button type="button" id="restore" data-data>Undo all changes</button>
-      <button type="button" id="delete" data-data>Delete</button>
+      <button type="submit" class="primary">Save</button>
+      <button type="button" id="restore">Undo all changes</button>
+      <button type="button" id="delete">Delete</button>
       <button type="button" id="close">Close</button>
     </div>
   </form>

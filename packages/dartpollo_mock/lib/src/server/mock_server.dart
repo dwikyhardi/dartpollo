@@ -1,15 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' hide BytesBuilder;
-import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:gql_exec/gql_exec.dart' show GraphQLError;
 
 import '../api.dart';
-import '../data/store.dart';
-import '../engine/execute.dart' show ExecutionResult, TooExpensive;
-import '../engine/source.dart';
+import '../engine/execute.dart' show ExecutionResult;
 import '../file.dart';
 import '../link.dart';
 import '../settings.dart';
@@ -29,163 +26,274 @@ class MockServerException implements Exception {
 }
 
 /// Serves a [MockApi] over HTTP, with a control page.
+///
+/// It is a tool for development on this computer. By default only this
+/// computer can reach it, and with [MockServerSettings.lan] also devices on
+/// the same network. Never put it on the internet.
 class MockServer {
-  MockServer._(this._server, this._api, this._guard, this._log, this._state)
-    : failures = [..._api.settings.failures] {
-    _shared = _newLink(demo: false);
-    _server.listen(
-      (request) => unawaited(_handle(request)),
-      onError: (Object e) => _log('Connection error: $e'),
-    );
+  MockServer._(
+    this._servers,
+    this._settings,
+    this._log,
+    this._own,
+    this.networkAddresses,
+    this.folder,
+    this.saveSchema,
+  ) : failures = [] {
+    for (final server in _servers) {
+      server
+        ..idleTimeout = const Duration(seconds: 60)
+        ..defaultResponseHeaders.clear()
+        ..listen(
+          (request) => unawaited(_handle(request)),
+          onError: (Object e) => _log('Connection error: $e'),
+        );
+    }
   }
 
-  /// Starts the server. [token] is the password of the control page, which is
-  /// required as soon as others can reach the server.
+  /// Starts the server.
   static Future<MockServer> start(
     MockApi api, {
-    String? token,
     void Function(String line)? log,
   }) async {
-    final settings = api.settings.server;
-    final guard = Guard(settings, token);
-    if (guard.problem case final problem?) throw MockServerException(problem);
-    final HttpServer server;
-    try {
-      server = await HttpServer.bind(settings.host, settings.port);
-    } on SocketException catch (e) {
-      throw MockServerException(
-        'Cannot listen on ${settings.host}:${settings.port}: '
-        '${e.osError?.message ?? e.message}. Choose another port with --port.',
-      );
-    }
-    server
-      ..idleTimeout = const Duration(seconds: 60)
-      ..defaultResponseHeaders.clear();
-    final stateFile = settings.demo ? null : settings.stateFile;
-    final result = MockServer._(
-      server,
-      api,
-      guard,
-      log ?? (_) {},
-      stateFile == null ? null : File(stateFile),
-    );
-    await result._loadState();
-    return result;
+    final server = await _start(api.settings.server, log, null, null);
+    await server._use(api);
+    return server;
   }
 
-  /// How long a client may take to send the whole body, so that slow clients
-  /// cannot hold every place of [MockLimits.openRequests].
-  static const _bodyTimeout = Duration(seconds: 15);
-  static const _uploadTimeout = Duration(minutes: 2);
+  /// Starts without a schema, for the command. GraphQL answers 503 and the
+  /// control page asks for a schema, which [saveSchema] writes to a file in
+  /// [folder]. Call [useApi] once the schema is read.
+  static Future<MockServer> startWithoutSchema(
+    MockServerSettings settings, {
+    required String folder,
+    required String Function(String fileName, String text) saveSchema,
+    void Function(String line)? log,
+  }) => _start(settings, log, folder, saveSchema);
 
-  /// How long a client may take to read an answer, so that answers that
-  /// nobody reads do not stay in memory.
-  static const _answerTimeout = Duration(seconds: 30);
+  static Future<MockServer> _start(
+    MockServerSettings settings,
+    void Function(String line)? log,
+    String? folder,
+    String Function(String fileName, String text)? saveSchema,
+  ) async {
+    final servers = await _bind(settings);
+    final own = <String>{};
+    final network = <Uri>[];
+    if (settings.lan) {
+      try {
+        for (final face in await NetworkInterface.list()) {
+          for (final address in face.addresses) {
+            own.add(address.address);
+            // shortcut: phones get IPv4 addresses only, which every Wi-Fi
+            // has. Add IPv6 ones when someone needs them.
+            if (address.type == InternetAddressType.IPv4 &&
+                !address.isLoopback &&
+                !address.isLinkLocal) {
+              network.add(
+                Uri(
+                  scheme: 'http',
+                  host: address.address,
+                  port: servers.first.port,
+                  path: settings.path,
+                ),
+              );
+            }
+          }
+        }
+      } on SocketException {
+        // Without the list, phones still work with the address the computer
+        // shows in its network settings.
+      }
+    }
+    return MockServer._(
+      servers,
+      settings,
+      log ?? (_) {},
+      own,
+      network,
+      folder,
+      saveSchema,
+    );
+  }
 
-  /// How many bytes of answers may wait for their clients at the same time.
-  static const _unsentBudget = 50000000;
-  static const _smallAnswer = 10000;
-  static const _maxVisitors = 200;
-  static const _visitorBytes = 100000;
+  /// The first ports that are tried when no port is chosen.
+  static const _defaultPort = 4000;
+  static const _portsToTry = 20;
+
+  static Future<List<HttpServer>> _bind(MockServerSettings settings) async {
+    final chosen = settings.port;
+    final ports = chosen != null
+        ? [chosen]
+        : [for (var i = 0; i < _portsToTry; i++) _defaultPort + i, 0];
+    for (final port in ports) {
+      final servers = await _bindPort(port, lan: settings.lan);
+      if (servers != null) return servers;
+    }
+    throw MockServerException(
+      chosen == null
+          ? 'Cannot find a free port. Choose one with --port, such as '
+                '--port 8040.'
+          : 'Port $chosen is in use by another program. Stop that program, '
+                'or choose another port with --port, such as '
+                '--port ${chosen + 1}.',
+    );
+  }
+
+  /// Listens on [port], or returns null when it is taken.
+  static Future<List<HttpServer>?> _bindPort(
+    int port, {
+    required bool lan,
+  }) async {
+    try {
+      if (lan) {
+        try {
+          // One socket for IPv6 and IPv4.
+          return [await HttpServer.bind(InternetAddress.anyIPv6, port)];
+        } on SocketException {
+          if (!await _hasIPv6()) {
+            return [await HttpServer.bind(InternetAddress.anyIPv4, port)];
+          }
+          rethrow;
+        }
+      }
+      final ipv4 = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
+      try {
+        // "localhost" can mean ::1, so the server must have that port too.
+        return [
+          ipv4,
+          await HttpServer.bind(InternetAddress.loopbackIPv6, ipv4.port),
+        ];
+      } on SocketException {
+        if (!await _hasIPv6()) return [ipv4];
+        await ipv4.close(force: true);
+        // Port 0 gave a port that is taken on ::1. Another try gives another.
+        return port == 0 ? await _bindPort(0, lan: false) : null;
+      }
+    } on SocketException {
+      return null;
+    }
+  }
+
+  /// Whether this computer can listen on IPv6 at all.
+  static Future<bool> _hasIPv6() async {
+    try {
+      await (await ServerSocket.bind(InternetAddress.loopbackIPv6, 0)).close();
+      return true;
+    } on SocketException {
+      return false;
+    }
+  }
+
   static const _keptRequests = 200;
 
-  /// Requests whose body is read or was read.
-  final Expando<bool> _isRead = Expando();
-
-  /// Bytes of answers that are not sent yet.
-  int _unsent = 0;
-
-  final HttpServer _server;
-  final Guard _guard;
+  final List<HttpServer> _servers;
   final void Function(String line) _log;
-  final File? _state;
-  MockApi _api;
-  int _open = 0;
+
+  /// The network addresses of this computer, with [MockServerSettings.lan].
+  final Set<String> _own;
+
+  /// The GraphQL address for phones on the same network. Empty without
+  /// [MockServerSettings.lan].
+  final List<Uri> networkAddresses;
+
+  /// Where the control page saves a schema, when the server has none.
+  final String? folder;
+
+  /// Writes a schema from the control page to a file and returns its path.
+  /// Throws a [MockServerException] when it cannot.
+  final String Function(String fileName, String text)? saveSchema;
+
+  /// Why the schema cannot be used, shown on the control page while the
+  /// server has none.
+  String? schemaProblem;
+
+  MockServerSettings _settings;
+  MockApi? _api;
+  MockLink? _link;
+  late final File _state;
   bool _isClosed = false;
 
-  /// The failures that are used now, for all visitors.
+  /// The failures that are used now.
   final List<MockFailure> failures;
 
-  /// The data when all clients share it.
-  late final MockLink _shared;
+  /// The API, or null while the server waits for a schema.
+  MockApi? get api => _api;
 
-  /// The data of each visitor of a demo, the latest one last.
-  final Map<String, MockLink> _visitors = {};
+  /// The data and the request list, or null while the server waits for a
+  /// schema.
+  MockLink? get link => _link;
 
-  MockApi get api => _api;
-  int get port => _server.port;
+  MockServerSettings get settings => _settings;
 
-  /// The address without a path.
-  Uri get address {
-    final host = _server.address.address;
-    final isAny = host == '0.0.0.0' || host == '::';
-    return Uri(scheme: 'http', host: isAny ? '127.0.0.1' : host, port: port);
-  }
+  int get port => _servers.first.port;
 
-  Uri get graphQLAddress => address.replace(path: _api.settings.server.path);
+  /// The address on this computer, without a path.
+  Uri get address => Uri(scheme: 'http', host: '127.0.0.1', port: port);
+
+  Uri get graphQLAddress => address.replace(path: _settings.path);
+
+  Uri get controlAddress => address.replace(path: '/control/');
 
   /// Continues with another schema or other settings. Data that was changed
-  /// stays. The address needs a restart to change.
-  void useApi(MockApi api) {
-    if (!identical(api.settings, _api.settings)) {
+  /// stays. The port, [MockServerSettings.lan] and the data file need a
+  /// restart to change.
+  Future<void> useApi(MockApi api) => _use(api);
+
+  Future<void> _use(MockApi api) async {
+    if (!identical(api.settings, _api?.settings)) {
       failures
         ..clear()
         ..addAll(api.settings.failures);
     }
     _api = api;
-    for (final link in [_shared, ..._visitors.values]) {
+    _settings = api.settings.server.copyWith(
+      port: _settings.port,
+      lan: _settings.lan,
+      stateFile: _settings.stateFile,
+    );
+    schemaProblem = null;
+    final link = _link;
+    if (link != null) {
       link.useApi(api);
+      return;
+    }
+    _link = MockLink(
+      api,
+      keepVariables: _settings.logVariables,
+      keepRequests: _keptRequests,
+      failures: failures,
+    );
+    // The data file is read once the schema is known, so that the types in it
+    // are not dropped as unknown.
+    if (_settings.stateFile case final path?) {
+      _state = File(path);
+      await _loadState();
     }
   }
 
   Future<void> close() async {
     _isClosed = true;
-    await _server.close(force: true);
+    for (final server in _servers) {
+      await server.close(force: true);
+    }
     await _saving;
     if (_isDirty) await _save();
   }
 
   // --- Data ------------------------------------------------------------------
 
-  MockLink _newLink({required bool demo}) {
-    final limits = _api.settings.limits;
-    return MockLink(
-      _api,
-      keepVariables: _api.settings.server.logVariables,
-      keepRequests: _keptRequests,
-      failures: failures,
-      store: MockStore(
-        demo && limits.storedBytes > _visitorBytes
-            ? MockLimits(
-                storedObjects: limits.storedObjects,
-                storedBytes: _visitorBytes,
-              )
-            : limits,
-      ),
-    );
-  }
-
-  /// The data that [address] sees.
-  MockLink linkFor(String address) {
-    if (!_api.settings.server.demo) return _shared;
-    final link = _visitors.remove(address) ?? _newLink(demo: true);
-    _visitors[address] = link;
-    if (_visitors.length > _maxVisitors) _visitors.remove(_visitors.keys.first);
-    return link;
-  }
-
   bool _isDirty = false;
   Future<void>? _saving;
 
   Future<void> _loadState() async {
     final file = _state;
-    if (file == null) return;
-    final store = _shared.store;
+    final store = _link!.store;
     if (file.existsSync()) {
       try {
         store.load(
           jsonDecode(await file.readAsString()),
-          _api.schema.types.keys.toSet(),
+          _api!.schema.types.keys.toSet(),
         );
         _log('Loaded ${store.changed.length} changed objects: ${file.path}');
       } on Object catch (e) {
@@ -209,11 +317,11 @@ class MockServer {
   }
 
   Future<void> _save() async {
-    final file = _state!;
+    final file = _state;
     _isDirty = false;
     try {
       final next = File('${file.path}.new');
-      await next.writeAsString(jsonEncode(_shared.store.toJson()), flush: true);
+      await next.writeAsString(jsonEncode(_link!.store.toJson()), flush: true);
       await next.rename(file.path);
     } on FileSystemException catch (e) {
       _log('Cannot save the data: ${e.message} ${e.path ?? ''}');
@@ -240,7 +348,11 @@ class MockServer {
       try {
         await _send(request, 500, {
           'errors': [
-            {'message': 'Unexpected error in the mock server. See its output.'},
+            {
+              'message':
+                  'Unexpected error in the mock server. Its window shows '
+                  'what happened. Restart it if it keeps happening.',
+            },
           ],
         });
       } on Object {
@@ -252,36 +364,33 @@ class MockServer {
   Future<void> _route(HttpRequest request) async {
     final path = request.uri.path;
     if (path == '/healthz') {
-      _answering(request);
+      await request.drain<void>();
       request.response.headers.contentType = ContentType.text;
       request.response.write('ok');
       await request.response.close();
       return;
     }
-    final address = _guard.addressOf(request);
-    _guard.checkRate(address, _api.settings.limits.requestsPerMinute);
-    if (path == _api.settings.server.path) {
-      await _graphQL(request, address);
+    if (path == _settings.path) {
+      await _graphQL(request);
       return;
     }
+    if (path == '/' || path == '/control' || path.startsWith('/control/')) {
+      _checkControl(request);
+    }
     if (path == '/' || path == '/control') {
-      _guard.checkHost(request);
-      _answering(request);
+      await request.drain<void>();
       await request.response.redirect(Uri(path: '/control/'));
       return;
     }
     if (!path.startsWith('/control/')) {
       throw Refusal(
         404,
-        'Nothing is here. GraphQL is at ${_api.settings.server.path} and the '
-        'control page at /control/.',
+        'Nothing is here. GraphQL is at ${_settings.path} and the control '
+        'page at /control/.',
       );
     }
-    _guard
-      ..checkHost(request)
-      ..checkOrigin(request);
     if (path.startsWith('/control/api/')) {
-      await _control(request, address);
+      await _control(request);
       return;
     }
     final file = controlPage[path.substring('/control/'.length)];
@@ -289,9 +398,9 @@ class MockServer {
     if (request.method != 'GET' && request.method != 'HEAD') {
       throw const Refusal(405, 'Use GET.', {'allow': 'GET, HEAD'});
     }
+    await request.drain<void>();
     final (type, text) = file;
     final bytes = utf8.encode(text);
-    _answering(request);
     request.response.headers
       ..set('content-type', type)
       ..set('cache-control', 'no-store')
@@ -309,12 +418,26 @@ class MockServer {
     await request.response.close();
   }
 
-  Future<void> _control(HttpRequest request, String address) async {
-    final access = _guard.access(request, address);
+  /// The control page can change files, so only this computer may use it.
+  void _checkControl(HttpRequest request) {
+    final peer = request.connectionInfo?.remoteAddress;
+    if (peer == null || !isThisComputer(peer, _own)) {
+      throw Refusal(
+        403,
+        'The control page only opens on the computer that runs the mock '
+        'server. Open http://127.0.0.1:$port/control/ there.',
+      );
+    }
+    checkHost(request);
+    checkOrigin(request);
+  }
+
+  Future<void> _control(HttpRequest request) async {
     final body = request.method == 'GET'
         ? const <String, Object?>{}
         : await _json(request);
-    final result = ControlApi(this, linkFor(address), access).run(
+    if (request.method == 'GET') await request.drain<void>();
+    final result = await ControlApi(this).run(
       request.method,
       request.uri.path.substring('/control/api/'.length),
       _query(request),
@@ -323,38 +446,36 @@ class MockServer {
     await _send(request, 200, result);
   }
 
-  Future<void> _graphQL(HttpRequest request, String address) async {
+  Future<void> _graphQL(HttpRequest request) async {
     _checkWebsite(request);
     final headers = _corsHeaders(request);
-    if (request.method == 'OPTIONS') {
-      _answering(request);
-      headers.forEach(request.response.headers.set);
-      request.response.statusCode = 204;
-      await request.response.close();
-      return;
-    }
-    if (_open >= _api.settings.limits.openRequests) {
-      throw Refusal(503, 'The mock server is busy. Try again in a moment.', {
-        ...headers,
-        'retry-after': '1',
-      });
-    }
-    _open++;
     try {
-      await _answer(request, address, headers);
+      await _answer(request, headers);
     } on Refusal catch (e) {
       // Websites can only read the reason with these headers.
       throw Refusal(e.status, e.message, {...headers, ...e.headers});
-    } finally {
-      _open--;
     }
   }
 
   Future<void> _answer(
     HttpRequest request,
-    String address,
     Map<String, String> headers,
   ) async {
+    if (request.method == 'OPTIONS') {
+      await request.drain<void>();
+      headers.forEach(request.response.headers.set);
+      request.response.statusCode = 204;
+      await request.response.close();
+      return;
+    }
+    final api = _api;
+    final link = _link;
+    if (api == null || link == null) {
+      throw Refusal(
+        503,
+        'There is no schema yet. Open $controlAddress to add one.',
+      );
+    }
     final Map<String, Object?> body;
     switch (request.method) {
       case 'POST' when _isForm(request):
@@ -362,14 +483,7 @@ class MockServer {
       case 'POST':
         body = await _json(request);
       case 'GET':
-        final limit = _api.settings.limits.bodyBytes;
-        if (request.uri.query.length > limit) {
-          throw Refusal(
-            414,
-            'The address is longer than $limit characters, the limit of this '
-            'server. Send the operation with POST.',
-          );
-        }
+        await request.drain<void>();
         final query = _query(request);
         final variables = query['variables'];
         body = {
@@ -397,9 +511,8 @@ class MockServer {
     if (variables is! Map<String, Object?>) {
       throw const Refusal(400, '"variables" must be an object.');
     }
-    final link = linkFor(address);
     final reply = await link.answer(
-      _api.read(query),
+      api.read(query),
       operationName: name == '' ? null : name,
       variables: variables,
       onlyQueries: request.method == 'GET',
@@ -432,8 +545,9 @@ class MockServer {
   /// The result as JSON. A custom function can return values JSON has no form
   /// for, which is reported like an error of the operation.
   Object _encodable(ExecutionResult result) {
+    final json = result.toJson();
     try {
-      return _encode(result.toJson());
+      return utf8.encode(jsonEncode(json));
       // ignore: avoid_catching_errors, it is how jsonEncode reports bad input
     } on JsonUnsupportedObjectError catch (e) {
       return ExecutionResult.failed([
@@ -463,17 +577,27 @@ class MockServer {
     ].where((part) => part.isNotEmpty).join('  ');
   }
 
+  /// The websites that may use the GraphQL address.
+  List<String> get _origins => [
+    ...localOrigins,
+    ..._settings.origins,
+    ...{
+      for (final address in _own)
+        address.contains(':') ? '[$address]' : address,
+    },
+  ];
+
   /// Refuses websites that are not in "origins". Refusing to share the answer
   /// is not enough: a browser sends forms and plain text to any website
   /// without asking it first, and the server would still do the work.
   void _checkWebsite(HttpRequest request) {
-    final allowed = _api.settings.server.origins;
+    final allowed = _origins;
     final origin = request.headers.value('origin');
     final isRefused = origin == null
         // Requests for images and scripts have no Origin.
         ? request.headers.value('sec-fetch-site') == 'cross-site' &&
               !allowed.contains('*')
-        : !Guard.allowsOrigin(allowed, origin) && !Guard.isOwn(origin, request);
+        : !allowsOrigin(allowed, origin) && !isOwn(origin, request);
     if (!isRefused) return;
     final shown = (origin ?? 'a website').replaceAll(RegExp(r'[^!-~]'), '?');
     _log(
@@ -482,8 +606,8 @@ class MockServer {
     );
     throw const Refusal(
       403,
-      'This website may not use the mock server. Add it to "origins" under '
-      '"server" in the settings.',
+      'This website may not use the mock server. Add its address to "origins" '
+      'under "server" in the settings.',
       {'vary': 'Origin'},
     );
   }
@@ -501,8 +625,8 @@ class MockServer {
   Map<String, String> _corsHeaders(HttpRequest request) {
     final origin = request.headers.value('origin');
     // Pages of the server itself need nothing, and others were checked.
-    if (origin == null || Guard.isOwn(origin, request)) return const {};
-    final isOpen = _api.settings.server.origins.contains('*');
+    if (origin == null || isOwn(origin, request)) return const {};
+    final isOpen = _settings.origins.contains('*');
     final asked = request.headers.value('access-control-request-headers');
     return {
       'access-control-allow-origin': isOpen ? '*' : origin,
@@ -526,49 +650,26 @@ class MockServer {
       );
     }
     final bytes = BytesBuilder(copy: false);
-    await _read(
-      request,
-      _api.settings.limits.bodyBytes,
-      _bodyTimeout,
-    ).forEach(bytes.add);
+    await _read(request).forEach(bytes.add);
     return _operation(bytes.takeBytes());
   }
 
-  /// The body, up to [limit] bytes. A body that is a little larger is read to
-  /// the end, because a client that is still sending does not see the answer.
-  Stream<List<int>> _read(
-    HttpRequest request,
-    int limit,
-    Duration time,
-  ) async* {
+  /// The body, up to [MockLimits.requestBytes]. A larger body is still read
+  /// to its end, because a client that is still sending does not see the
+  /// answer.
+  Stream<List<int>> _read(HttpRequest request) async* {
+    final limit = (_api?.settings.limits ?? const MockLimits()).requestBytes;
     final tooLarge = Refusal(
       413,
-      'The request is larger than $limit bytes, the limit of this server.',
-      const {'connection': 'close'},
+      'The request is larger than $limit bytes. If it must be this large, '
+      'raise "requestBytes" under "limits" in the settings.',
     );
-    final end = limit * 4;
-    if (request.contentLength > end) throw tooLarge;
+    if (request.contentLength > limit) throw tooLarge;
     var length = 0;
-    _isRead[request] = true;
-    final chunks = StreamIterator(request);
-    // One deadline for the whole body. A client that sends a byte now and
-    // then must not keep its place.
-    final watch = Stopwatch()..start();
-    try {
-      while (await chunks.moveNext().timeout(time - watch.elapsed)) {
-        final chunk = chunks.current;
-        length += chunk.length;
-        if (length > end) throw tooLarge;
-        if (length <= limit) yield chunk;
-      }
-    } on TimeoutException {
-      throw const Refusal(408, 'The request took too long to arrive.', {
-        'connection': 'close',
-      });
+    await for (final chunk in request) {
+      length += chunk.length;
+      if (length <= limit) yield chunk;
     }
-    // The body is not cancelled when it is refused: that would close the
-    // connection before the answer is sent. The server closes it after the
-    // answer, because the body was not read to the end.
     if (length > limit) throw tooLarge;
   }
 
@@ -585,30 +686,14 @@ class MockServer {
         'The header "Content-Type: multipart/form-data" needs a "boundary".',
       );
     }
-    final limits = _api.settings.limits;
-    final reader = MultipartReader(
-      _read(request, limits.uploadBytes, _uploadTimeout),
-      boundary,
-    );
+    final reader = MultipartReader(_read(request), boundary);
     Map<String, Object?>? operation;
     Map<String, List<String>>? places;
     final files = <String, MockFile>{};
-    var textBytes = 0;
 
     Future<Uint8List> text() async {
       final bytes = BytesBuilder();
-      await reader.read((piece) {
-        textBytes += piece.length;
-        if (textBytes > limits.bodyBytes) {
-          throw Refusal(
-            413,
-            'The operation is larger than ${limits.bodyBytes} bytes, the '
-            'limit of this server.',
-            const {'connection': 'close'},
-          );
-        }
-        bytes.add(piece);
-      });
+      await reader.read(bytes.add);
       return bytes.takeBytes();
     }
 
@@ -734,10 +819,7 @@ class MockServer {
     return json;
   }
 
-  Object? _decode(String text, String what) {
-    if (nestingOf(text) > maxNesting) {
-      throw Refusal(400, 'The $what is nested too deeply.');
-    }
+  static Object? _decode(String text, String what) {
     try {
       return jsonDecode(text);
     } on FormatException {
@@ -753,96 +835,15 @@ class MockServer {
     String type = 'application/json; charset=utf-8',
   }) async {
     if (_isClosed) return;
-    var bytes = body is List<int> ? body : _encode(body);
-    var answer = (status, headers, type);
-    // An answer stays in memory until the client has read it, so large ones
-    // wait in a budget for the whole server. Small answers always go out.
-    final budget = max(_unsentBudget, _api.settings.limits.responseBytes);
-    if (bytes.length > _smallAnswer && _unsent + bytes.length > budget) {
-      answer = (
-        503,
-        {...headers, 'retry-after': '1'},
-        'application/json; charset=utf-8',
-      );
-      bytes = utf8.encode(
-        jsonEncode({
-          'errors': [
-            {'message': 'The mock server is busy. Try again in a moment.'},
-          ],
-        }),
-      );
-    }
-    _answering(request);
-    final response = request.response..statusCode = answer.$1;
-    answer.$2.forEach(response.headers.set);
+    final bytes = body is List<int> ? body : utf8.encode(jsonEncode(body));
+    final response = request.response..statusCode = status;
+    headers.forEach(response.headers.set);
     response.headers
-      ..set('content-type', answer.$3)
+      ..set('content-type', type)
       ..set('cache-control', 'no-store')
       ..set('x-content-type-options', 'nosniff')
       ..contentLength = bytes.length;
-    final size = bytes.length;
-    _unsent += size;
-    try {
-      response.add(bytes);
-      await response.close();
-    } finally {
-      _unsent -= size;
-    }
+    response.add(bytes);
+    await response.close();
   }
-
-  /// Call before answering. dart:io would otherwise read the rest of the body
-  /// first, for as long as the client sends it. A body that was not read is
-  /// left unread, and dart:io closes the connection after the answer.
-  void _answering(HttpRequest request) {
-    request.response.deadline = _answerTimeout;
-    if (_isRead[request] == null) request.listen(null).pause();
-  }
-
-  /// [body] as JSON, or an error when it is larger than the size limit. The
-  /// executor counts the size too, but this counts every byte that is written,
-  /// and stops as soon as the limit is passed.
-  Uint8List _encode(Object body) {
-    final limit = _api.settings.limits.responseBytes;
-    final bytes = BytesBuilder();
-    final json = JsonUtf8Encoder(
-      null,
-      null,
-      1 << 16,
-    ).startChunkedConversion(_LimitedSink(bytes, limit));
-    try {
-      json
-        ..add(body)
-        ..close();
-    } on _TooLarge {
-      return utf8.encode(
-        jsonEncode({
-          'errors': [
-            {'message': TooExpensive.bytes(limit).message},
-          ],
-        }),
-      );
-    }
-    return bytes.takeBytes();
-  }
-}
-
-class _TooLarge implements Exception {
-  const _TooLarge();
-}
-
-/// Collects bytes up to [limit], then throws [_TooLarge].
-class _LimitedSink implements Sink<List<int>> {
-  _LimitedSink(this.bytes, this.limit);
-
-  final BytesBuilder bytes;
-  final int limit;
-
-  @override
-  void add(List<int> chunk) {
-    if (bytes.length + chunk.length > limit) throw const _TooLarge();
-    bytes.add(chunk);
-  }
-
-  @override
-  void close() {}
 }

@@ -67,7 +67,7 @@ Object? resolveIntrospection(
     (final InputDef i, 'description') => i.description,
     (final InputDef i, 'type') => _type(schema, i.type),
     (final InputDef i, 'defaultValue') => switch (i.defaultValue) {
-      final node? => printLiteral(node, whole: true),
+      final node? => printLiteral(node),
       null => null,
     },
     (final InputDef i, 'isDeprecated') => i.deprecationReason != null,

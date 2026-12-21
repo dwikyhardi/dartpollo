@@ -9,9 +9,12 @@ A GraphQL mock server for Dart and Flutter. Give it a schema and get a working f
 - **Failure controls** make answers slow, wrong, empty or partial.
 - **Mutations are remembered**, so a new review shows up in the next query.
 - **File uploads** work like in a real API. Files are measured, not kept.
-- **A control page** switches failures, edits data and shows recent requests.
+- **A control page** switches failures, edits data and shows recent requests. Without a schema, it asks for one or reads it from a GraphQL server.
+- **Executables** for macOS, Windows and Linux run without Dart.
 
 It is written in Dart and does not need Node. Subscriptions are not supported and return an error that says so.
+
+It is a tool for your own computer while you develop. Never put it on the internet: it has no password.
 
 ## Quick start
 
@@ -22,10 +25,16 @@ dev_dependencies:
 
 ```bash
 dart pub get
-dart run dartpollo_mock schema.graphql
+dart run dartpollo_mock
 ```
 
-The command prints the address, which is `http://127.0.0.1:4000/graphql`, and the address of the control page. It also lists what each mutation changes, and the mutations it did not understand. It reloads when the schema or the settings change.
+Without arguments, the command finds the schema in the current folder: `schema` in `dartpollo_mock.yaml`, the first schema in the `build.yaml` of a Dartpollo project, or a file named `schema.graphql`, `schema.graphqls`, `schema.json` or `introspection.json`. Without one, it starts anyway when you run it in a terminal, and the control page asks for it.
+
+The command prints the address, which is `http://127.0.0.1:4000/graphql`, and opens the control page in the browser. It uses the next free port when 4000 is taken. It also lists what each mutation changes, and the mutations it did not understand. It reloads when the schema or the settings change.
+
+`--no-open` or `DARTPOLLO_MOCK_OPEN=false` keeps the browser closed. Scripts and CI never open it.
+
+Only your own computer can reach the server. `--lan` lets a phone on the same Wi-Fi reach it too, and prints the address to use on the phone. The control page always opens only on your computer.
 
 In a browser, only pages on your own computer may use the server, such as `http://localhost:3000`. Other web apps must be listed under `origins`, as the [documentation](https://dwikyhardi.github.io/dartpollo/mock-server/#web-apps) shows.
 
@@ -34,6 +43,10 @@ Write a settings file with comments for your schema:
 ```bash
 dart run dartpollo_mock init schema.graphql
 ```
+
+## Without Dart
+
+Download the zip for your computer from the [releases](https://github.com/dwikyhardi/dartpollo/releases), such as `dartpollo_mock-macos-arm64.zip`. Unzip it, put `dartpollo_mock` in the folder with your schema, and open it. [Start without Dart](https://dwikyhardi.github.io/dartpollo/mock-server-without-dart/) shows what to do when macOS or Windows warns you about the file.
 
 ## In tests
 
@@ -68,7 +81,7 @@ void main() {
 
 `MockLink` is a `gql_link` link, so it works with every client that takes one. `package:dartpollo_mock/dartpollo_mock.dart` does not import `dart:io`, so it also works in Flutter and web tests.
 
-The [example](example/) has generated types, an app and tests. The [documentation](https://dwikyhardi.github.io/dartpollo/mock-server/) has all settings, phones and emulators, and self-hosting with or without Docker.
+The [example](example/) has generated types, an app and tests. The [documentation](https://dwikyhardi.github.io/dartpollo/mock-server/) has all settings, the control API, and phones and emulators.
 
 ## Limits of this version
 
@@ -76,7 +89,6 @@ The [example](example/) has generated types, an app and tests. The [documentatio
 - The content of uploaded files is dropped, so image addresses stay made up.
 - Arguments that sort a list, and range arguments such as `minPrice`, have no effect.
 - A mutation that changes several objects at once is listed as not recognised.
-- Visitors of a demo are told apart by address, so people behind one network share their changes.
 
 ## Differences from graphql-js
 

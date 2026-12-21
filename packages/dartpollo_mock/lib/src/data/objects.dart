@@ -82,19 +82,8 @@ class Objects {
   static final _query = RegExp(r'^(?:[^%]|%[0-9A-Fa-f]{2})*$');
 
   /// How many steps one field of the limit pays for.
-  static const _stepsPerField = 10;
-
   final Model model;
   final MockStore store;
-  int _steps = 0;
-
-  /// Counts work that does not show in the response, such as comparing objects
-  /// with a filter. It counts against the limit of fields.
-  void spend([int steps = 1]) {
-    _steps += steps;
-    final limit = settings.limits.fields;
-    if (_steps > limit * _stepsPerField) throw TooExpensive.fields(limit);
-  }
 
   Schema get schema => model.schema;
   MockSettings get settings => model.settings;
@@ -598,7 +587,6 @@ class Objects {
     }
     if (wanted.isEmpty) return (false, null);
     for (final candidate in all(type)) {
-      spend(wanted.length);
       final matches = wanted.entries.every(
         (e) =>
             '${_objectField(candidate, type.fields[e.key]!, const {}, null)}' ==
@@ -667,7 +655,6 @@ class Objects {
     final isPaged =
         shape.kind != ListKind.plain || field.args.keys.any(isPagingName);
     final candidates = _candidates(parent, field, element, args, isPaged);
-    spend(candidates.length ~/ 4);
     final filter = Filter(this, element);
     return _page(parent, field, shape, args, [
       for (final item in candidates)
@@ -748,7 +735,6 @@ class Objects {
     if (known != null) return known[parent.id] ?? const [];
     final byParent = <String, List<MockObject>>{};
     for (final child in all(element)) {
-      spend();
       final back = _objectField(child, inverse, const {}, null);
       if (back is MockObject) {
         byParent.putIfAbsent(back.id, () => []).add(child);

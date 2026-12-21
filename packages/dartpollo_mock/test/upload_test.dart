@@ -432,20 +432,20 @@ void main() {
       expect(text, contains('a.txt'));
     });
 
-    test('limits the size of files and of the operation', () async {
+    test('limits the size of the whole request', () async {
       final server = await start(
-        limits: const MockLimits(uploadBytes: 100000, bodyBytes: 1000),
+        limits: const MockLimits(requestBytes: 100000),
       );
-      String body(String content, [String more = '']) =>
+      String body(String content) =>
           '${field('operations', operations)}'
-          '${field('map', '$places$more')}${file('0', content)}--x--';
+          '${field('map', places)}${file('0', content)}--x--';
       expect((await send(server, body('y' * 90000))).$1, 200);
       final (status, text) = await send(server, body('y' * 110000));
       expect(status, 413);
       expect(text, contains('100000 bytes'));
-      final (long, reason) = await send(server, body('y', ' ' * 2000));
-      expect(long, 413);
-      expect(reason, contains('1000 bytes'));
+      expect(text, contains('requestBytes'));
+      // The server keeps working after it.
+      expect((await send(server, body('y'))).$1, 200);
     });
 
     test('goes on when a client leaves in the middle of a file', () async {

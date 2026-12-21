@@ -1,29 +1,3 @@
-/// How deep untrusted operations and JSON may nest. Parsers and the checks
-/// that follow fragments are recursive, so this keeps their stack small.
-const maxNesting = 200;
-
-/// The deepest `{`, `[` and `(` nesting in GraphQL or JSON [source].
-///
-/// Parsers are recursive, so this is checked before parsing untrusted input.
-int nestingOf(String source) {
-  var depth = 0;
-  var deepest = 0;
-  var i = 0;
-  while (i < source.length) {
-    switch (source.codeUnitAt(i)) {
-      case 0x7b || 0x5b || 0x28: // { [ (
-        if (++depth > deepest) deepest = depth;
-      case 0x7d || 0x5d || 0x29: // } ] )
-        depth--;
-      case 0x22 || 0x23: // " #
-        i = _skip(source, i);
-        continue;
-    }
-    i++;
-  }
-  return deepest;
-}
-
 /// The position after the string or comment that starts at [start].
 int _skip(String source, int start) {
   if (source.codeUnitAt(start) == 0x23) {

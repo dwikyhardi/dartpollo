@@ -2,28 +2,40 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:args/args.dart';
+import 'package:yaml/yaml.dart';
 
 import '../api.dart';
 import '../data/mutations.dart';
 import '../engine/schema.dart';
 import '../settings.dart';
 import '../version.dart';
-import 'guard.dart';
 import 'mock_server.dart';
 import 'starter.dart';
 
 const _defaultSettings = 'dartpollo_mock.yaml';
 
+/// Schema files that are found without being named, in this order.
+const _schemaFiles = [
+  'schema.graphql',
+  'schema.graphqls',
+  'schema.json',
+  'introspection.json',
+];
+
 const _usage =
     '''
-A fake GraphQL API with realistic data, made from your schema.
+A fake GraphQL API with realistic data, made from your schema. It is a tool
+for this computer: never put it on the internet.
 
 Usage:
-  dartpollo_mock [options] <schema>...   start the server
-  dartpollo_mock init <schema>...        write a starter $_defaultSettings
+  dartpollo_mock [options] [<schema>...]   start the server
+  dartpollo_mock init <schema>...          write a starter $_defaultSettings
 
-<schema> is one or more SDL files, or one introspection JSON file. It can also
-be set in the settings file.
+<schema> is one or more SDL files, or one introspection JSON file. Without one,
+the server uses "schema" of $_defaultSettings, the schema of a dartpollo
+project in build.yaml, or schema.graphql, schema.graphqls, schema.json or
+introspection.json in this folder. Without any, it starts and the control page
+asks for a schema.
 ''';
 
 final ArgParser _options = ArgParser()
@@ -36,20 +48,24 @@ final ArgParser _options = ArgParser()
   ..addOption(
     'port',
     abbr: 'p',
-    help: 'Defaults to 4000. 0 picks a free one.',
+    help: 'Defaults to 4000, or the next free one. 0 picks any free one.',
     valueHelp: 'number',
   )
-  ..addOption(
-    'host',
-    help: 'The address to listen on. Defaults to 127.0.0.1.',
-    valueHelp: 'address',
-  )
-  ..addOption('seed', help: 'Gives other data.', valueHelp: 'number')
   ..addFlag(
-    'demo',
-    help: 'Visitors cannot change settings and have separate data.',
+    'lan',
+    help:
+        'Lets phones on the same Wi-Fi reach the server. Anyone on this '
+        'network can, so never use it on a public network.',
     negatable: false,
   )
+  ..addFlag(
+    'open',
+    help:
+        'Opens the control page in the browser. Never happens in CI or when '
+        'the output is not a terminal.',
+    defaultsTo: true,
+  )
+  ..addOption('seed', help: 'Gives other data.', valueHelp: 'number')
   ..addFlag('force', help: 'With init: replace the file.', negatable: false)
   ..addFlag('version', negatable: false)
   ..addFlag('help', abbr: 'h', negatable: false);
@@ -62,12 +78,22 @@ class _Stop implements Exception {
 }
 
 /// Runs the command line. Returns the exit code, after the server stopped.
+///
+/// [interactive] is whether a person watches the output. Then the browser
+/// opens, and the server waits for a schema when it has none instead of
+/// stopping. It defaults to true when the output is a terminal and `CI` is
+/// not set, and to false when [out] is given.
+///
+/// [folder] is where the settings and the schema are looked for, and where
+/// the control page saves a schema. It defaults to the current folder.
 Future<int> runCommand(
   List<String> arguments, {
   Map<String, String>? environment,
   void Function(String line)? out,
   Future<void>? stop,
   void Function(MockServer server)? onStart,
+  bool? interactive,
+  String? folder,
 }) async {
   // ignore: omit_local_variable_types, it would be a plain Function
   final void Function(String line) print = out ?? stdout.writeln;
@@ -83,12 +109,21 @@ Future<int> runCommand(
     }
     final env = environment ?? Platform.environment;
     final rest = args.rest;
-    if (rest.firstOrNull == 'health') return await _health(args, env);
     if (rest.firstOrNull == 'init') {
       _writeStarter(args, env, rest.sublist(1), print);
       return 0;
     }
-    final command = _Command(args, env, print);
+    final command = _Command(
+      args,
+      env,
+      print,
+      folder: folder ?? (out == null ? _workFolder(env) : '.'),
+      interactive:
+          interactive ??
+          (out == null &&
+              stdioType(stdout) == StdioType.terminal &&
+              env['CI'] == null),
+    );
     await command.run(stop, onStart);
     return 0;
   } on FormatException catch (e) {
@@ -103,20 +138,22 @@ Future<int> runCommand(
   }
 }
 
-/// Used by the health check of the container image.
-Future<int> _health(ArgResults args, Map<String, String> env) async {
-  final port = args.option('port') ?? env['DARTPOLLO_MOCK_PORT'] ?? '4000';
-  final client = HttpClient()..connectionTimeout = const Duration(seconds: 3);
+/// The current folder. A double-click on macOS starts the downloaded
+/// executable in the home folder, and then the folder of the executable is
+/// meant, where the schema is.
+String _workFolder(Map<String, String> env) {
+  final executable = File(Platform.resolvedExecutable);
+  final home = env['HOME'] ?? env['USERPROFILE'];
   try {
-    final request = await client.getUrl(
-      Uri.parse('http://127.0.0.1:$port/healthz'),
-    );
-    return (await request.close()).statusCode == 200 ? 0 : 1;
-  } on Exception {
-    return 1;
-  } finally {
-    client.close(force: true);
+    if (home != null &&
+        executable.uri.pathSegments.last.startsWith('dartpollo_mock') &&
+        FileSystemEntity.identicalSync(home, Directory.current.path)) {
+      return executable.parent.path;
+    }
+  } on FileSystemException {
+    // The current folder then.
   }
+  return '.';
 }
 
 void _writeStarter(
@@ -173,9 +210,48 @@ Schema _readSchema(List<String> paths) {
   return Schema.parseAll(sources);
 }
 
+/// Finds the schema of a dartpollo project: the first `schema` under
+/// `schema_mapping` of the dartpollo builder in [file].
+String? _schemaInBuildYaml(File file) {
+  if (!file.existsSync()) return null;
+  try {
+    final yaml = loadYaml(file.readAsStringSync());
+    final targets = yaml is Map ? yaml['targets'] : null;
+    if (targets is! Map) return null;
+    for (final target in targets.values) {
+      final builders = target is Map ? target['builders'] : null;
+      final builder = builders is Map
+          ? builders['dartpollo_generator|dartpollo']
+          : null;
+      final options = builder is Map ? builder['options'] : null;
+      final mapping = options is Map ? options['schema_mapping'] : null;
+      for (final entry in mapping is List ? mapping : const []) {
+        final schema = entry is Map ? entry['schema'] : null;
+        if (schema is String && schema.trim().isNotEmpty) return schema.trim();
+      }
+    }
+  } on YamlException {
+    // Not a dartpollo project then.
+  } on FileSystemException {
+    // The same.
+  }
+  return null;
+}
+
+/// No schema was named or found.
+class _NoSchema extends _Stop {
+  const _NoSchema(super.message);
+}
+
 /// The running server, with everything that depends on files.
 class _Command {
-  _Command(this.args, this.env, this.print);
+  _Command(
+    this.args,
+    this.env,
+    this.print, {
+    required this.folder,
+    required this.interactive,
+  });
 
   static const _interval = Duration(milliseconds: 500);
 
@@ -183,8 +259,26 @@ class _Command {
   final Map<String, String> env;
   final void Function(String line) print;
 
+  /// Where the settings and the schema are looked for.
+  final String folder;
+
+  /// Whether a person watches the output.
+  final bool interactive;
+
+  /// [name] in [folder].
+  String _in(String name) => folder == '.' || File(name).isAbsolute
+      ? name
+      : '$folder${Platform.pathSeparator}$name';
+
   /// The files that were read last, with their time and size.
   Map<String, String> _files = {};
+
+  /// The server settings of the last try, also when the schema failed.
+  MockServerSettings _server = const MockServerSettings();
+
+  /// Whether the schema is found by its file name, so that the control page
+  /// may add one.
+  bool _isSearched = false;
 
   String? _option(String name) =>
       args.option(name) ?? _env(name.toUpperCase().replaceAll('-', '_'));
@@ -194,8 +288,9 @@ class _Command {
     return value == null || value.isEmpty ? null : value;
   }
 
-  bool _flag(String name) => switch (_env(name)?.toLowerCase()) {
-    null || '0' || 'false' || 'no' => false,
+  bool? _flag(String name) => switch (_env(name)?.toLowerCase()) {
+    null => null,
+    '0' || 'false' || 'no' => false,
     '1' || 'true' || 'yes' => true,
     final other => throw _Stop(
       'DARTPOLLO_MOCK_$name must be true or false, not "$other".',
@@ -215,7 +310,11 @@ class _Command {
         (throw _Stop('"$name" must be a whole number, not "$text".'));
   }
 
-  File get _settingsFile => File(_option('settings') ?? _defaultSettings);
+  /// Schema files given on the command line or in the environment.
+  List<String>? get _given =>
+      args.rest.isNotEmpty ? args.rest : _list('SCHEMA');
+
+  File get _settingsFile => File(_option('settings') ?? _in(_defaultSettings));
 
   static String _stamp(String path) {
     final stat = FileStat.statSync(path);
@@ -228,6 +327,23 @@ class _Command {
     for (final path in paths) path: _stamp(path),
   };
 
+  MockServerSettings _withOptions(
+    MockServerSettings server,
+    List<String> schemas,
+    String Function(String path) fromSettings,
+  ) {
+    final stateFile = server.stateFile;
+    return server.copyWith(
+      schema: schemas,
+      port: _number('port'),
+      lan: args.flag('lan') || (_flag('LAN') ?? false) ? true : null,
+      origins: _list('ORIGINS'),
+      stateFile:
+          _env('STATE_FILE') ??
+          (stateFile == null ? null : fromSettings(stateFile)),
+    );
+  }
+
   /// Reads the settings and the schema again.
   ///
   /// Throws a [_Stop] with every problem, after remembering which files to
@@ -236,6 +352,7 @@ class _Command {
     final file = _settingsFile;
     final isChosen = _option('settings') != null;
     _files = _stampAll([file.path]);
+    _server = _withOptions(const MockServerSettings(), const [], (p) => p);
     var settings = const MockSettings();
     if (file.existsSync()) {
       try {
@@ -252,40 +369,39 @@ class _Command {
       throw _Stop('There is no settings file ${file.path}.');
     }
 
-    final folder = file.parent.path;
-    String fromSettings(String path) => folder == '.' || File(path).isAbsolute
+    final settingsFolder = file.parent.path;
+    String fromSettings(String path) =>
+        settingsFolder == '.' || File(path).isAbsolute
         ? path
-        : '$folder${Platform.pathSeparator}$path';
-    final given = args.rest.isNotEmpty ? args.rest : _list('SCHEMA');
+        : '$settingsFolder${Platform.pathSeparator}$path';
     final server = settings.server;
-    final schemas = given ?? [...server.schema.map(fromSettings)];
+    _server = _withOptions(server, const [], fromSettings);
+    final given = _given;
+    final buildYaml = _in('build.yaml');
+    final fromBuild = _schemaInBuildYaml(File(buildYaml));
+    final searched = _schemaFiles.map(_in);
+    final schemas =
+        given ??
+        (server.schema.isNotEmpty
+            ? [...server.schema.map(fromSettings)]
+            : fromBuild != null
+            ? [_in(fromBuild)]
+            : searched.where((p) => File(p).existsSync()).take(1).toList());
+    _isSearched = given == null && server.schema.isEmpty && fromBuild == null;
+    _files = _stampAll([
+      file.path,
+      buildYaml,
+      if (_isSearched) ...searched else ...schemas,
+    ]);
     if (schemas.isEmpty) {
-      throw const _Stop(
-        'Which schema? Run "dartpollo_mock schema.graphql", or set "schema" in '
+      throw const _NoSchema(
+        'Which schema? Put schema.graphql in this folder, run '
+        '"dartpollo_mock schema.graphql", or set "schema" in '
         '$_defaultSettings. "dartpollo_mock --help" shows more.',
       );
     }
-    _files = _stampAll([file.path, ...schemas]);
-    final tokenFile = server.tokenFile;
-    final stateFile = server.stateFile;
-    settings = settings.copyWith(
-      seed: _number('seed'),
-      server: server.copyWith(
-        schema: schemas,
-        host: _option('host'),
-        port: _number('port'),
-        origins: _list('ORIGINS'),
-        hosts: _list('HOSTS'),
-        tokenFile:
-            _env('TOKEN_FILE') ??
-            (tokenFile == null ? null : fromSettings(tokenFile)),
-        stateFile:
-            _env('STATE_FILE') ??
-            (stateFile == null ? null : fromSettings(stateFile)),
-        demo: args.flag('demo') || _flag('DEMO') ? true : null,
-        trustProxy: _flag('TRUST_PROXY') ? true : null,
-      ),
-    );
+    _server = _withOptions(server, schemas, fromSettings);
+    settings = settings.copyWith(seed: _number('seed'), server: _server);
     try {
       return MockApi.fromSchema(_readSchema(schemas), settings: settings);
     } on SchemaException catch (e) {
@@ -295,33 +411,39 @@ class _Command {
     }
   }
 
-  String? _token(MockServerSettings settings) {
-    final token = _env('TOKEN');
-    if (token != null) return token;
-    final path = settings.tokenFile;
-    if (path == null) return null;
-    try {
-      final text = File(path).readAsStringSync().trim();
-      if (text.isEmpty) throw _Stop('The password file $path is empty.');
-      return text;
-    } on FileSystemException catch (e) {
-      throw _Stop('Cannot read the password file $path: ${e.message}.');
-    }
-  }
+  /// Whether to wait for a schema instead of stopping: a person started the
+  /// server without naming one.
+  bool get _mayWait => interactive && _given == null;
 
   Future<void> run(
     Future<void>? stop,
     void Function(MockServer server)? onStart,
   ) async {
-    final api = _read();
-    final token = _token(api.settings.server);
-    final server = await MockServer.start(
-      api,
-      token: token,
-      log: (line) => print('${_clock()}  $line'),
-    );
-    _describe(server, hasToken: token != null);
+    MockApi? api;
+    String? problem;
+    try {
+      api = _read();
+    } on _Stop catch (e) {
+      if (!_mayWait) rethrow;
+      problem = e is _NoSchema ? null : e.message;
+      _lastProblem = e.message;
+    }
+    void log(String line) => print('${_clock()}  $line');
+    final server =
+        api != null
+              ? await MockServer.start(api, log: log)
+              : await MockServer.startWithoutSchema(
+                  _server,
+                  folder: File(_in(_defaultSettings)).absolute.parent.path,
+                  saveSchema: _saveSchema,
+                  log: log,
+                )
+          ..schemaProblem = problem;
+    _describe(server);
     onStart?.call(server);
+    if (interactive && args.flag('open') && (_flag('OPEN') ?? true)) {
+      await _openBrowser(server.controlAddress);
+    }
 
     final done = Completer<void>();
     final timer = Timer.periodic(_interval, (_) => _reload(server));
@@ -347,9 +469,47 @@ class _Command {
     await server.close();
   }
 
-  Map<String, String>? _changing;
+  /// Saves a schema from the control page in this folder.
+  String _saveSchema(String fileName, String text) {
+    if (!_isSearched) {
+      throw MockServerException(
+        'The settings name the schema ${_server.schema.join(', ')}. Put the '
+        'schema there, and the server uses it.',
+      );
+    }
+    final file = File(_in(fileName)).absolute;
+    if (file.existsSync()) {
+      throw MockServerException(
+        '${file.path} already exists, so it was not replaced. Fix that file, '
+        'or move it away and add the schema again.',
+      );
+    }
+    file.writeAsStringSync(text);
+    print('${_clock()}  Saved the schema from the control page: ${file.path}');
+    return file.path;
+  }
 
-  void _reload(MockServer server) {
+  /// Opens [address] in the browser. A failure only prints the address.
+  Future<void> _openBrowser(Uri address) async {
+    final url = '$address';
+    final (command, arguments) = Platform.isMacOS
+        ? ('open', [url])
+        : Platform.isWindows
+        ? ('rundll32', ['url.dll,FileProtocolHandler', url])
+        : ('xdg-open', [url]);
+    try {
+      final result = await Process.run(command, arguments);
+      if (result.exitCode == 0) return;
+    } on ProcessException {
+      // Printed below.
+    }
+    print('Open $url in your browser.');
+  }
+
+  Map<String, String>? _changing;
+  String? _lastProblem;
+
+  Future<void> _reload(MockServer server) async {
     final now = _stampAll(_files.keys);
     if (_same(now, _files)) return;
     // Wait until a file that is being written stays the same.
@@ -358,23 +518,39 @@ class _Command {
       return;
     }
     _changing = null;
+    final hadSchema = server.api != null;
     try {
       final api = _read();
-      final before = server.api.settings.server;
-      server.useApi(api);
+      final before = server.settings;
+      await server.useApi(api);
       final after = api.settings.server;
+      _lastProblem = null;
+      if (!hadSchema) {
+        print(
+          '${_clock()}  Now using the schema ${after.schema.join(', ')}. '
+          'GraphQL is at ${server.graphQLAddress}',
+        );
+        _warnings(api);
+        return;
+      }
       print('${_clock()}  Reloaded the schema and settings.');
-      if (after.host != before.host ||
-          after.port != before.port ||
-          after.demo != before.demo ||
+      if ((after.port != null && after.port != server.port) ||
+          after.lan != before.lan ||
           after.stateFile != before.stateFile) {
         print(
-          'Restart the server to use the new "host", "port", "demo" or '
-          '"stateFile".',
+          'Restart the server to use the new "port", "lan" or "stateFile".',
         );
       }
       _warnings(api);
     } on _Stop catch (e) {
+      if (!hadSchema) {
+        server.schemaProblem = e is _NoSchema ? null : e.message;
+        if (e.message != _lastProblem && e is! _NoSchema) {
+          print('${_clock()}  The schema cannot be used yet:\n${e.message}');
+        }
+        _lastProblem = e.message;
+        return;
+      }
       print(
         '${_clock()}  Not reloaded, the last working version keeps running:\n'
         '${e.message}',
@@ -389,30 +565,46 @@ class _Command {
 
   static String _clock() => DateTime.now().toIso8601String().substring(11, 19);
 
-  void _describe(MockServer server, {required bool hasToken}) {
-    final settings = server.api.settings.server;
+  void _describe(MockServer server) {
+    final settings = server.settings;
     final file = _settingsFile;
-    final isLocal = Guard.isLocal(settings.host);
     print(
       '''
 dartpollo_mock $packageVersion
 
   GraphQL           ${server.graphQLAddress}
-  Control page      ${server.address.replace(path: '/control/')}${hasToken ? '  (needs the password)' : ''}
-  Android emulator  http://10.0.2.2:${server.port}${settings.path}
-  Schema            ${settings.schema.join(', ')}
-  Settings          ${file.existsSync() ? file.path : 'none, "dartpollo_mock init ${settings.schema.first}" writes a file'}''',
+  Control page      ${server.controlAddress}
+  Android emulator  http://10.0.2.2:${server.port}${settings.path}''',
     );
-    if (settings.stateFile case final path? when !settings.demo) {
+    for (final address in server.networkAddresses) {
+      print('  Phone on Wi-Fi    $address');
+    }
+    if (server.api == null) {
+      print(
+        '  Schema            none yet. Open the control page to add one, or '
+        'put schema.graphql in ${server.folder}',
+      );
+    } else {
+      print('  Schema            ${settings.schema.join(', ')}');
+      print(
+        '  Settings          ${file.existsSync() ? file.path : 'none, "dartpollo_mock init ${settings.schema.first}" writes a file'}',
+      );
+    }
+    if (settings.stateFile case final path?) {
       print('  Data file         $path');
     }
-    if (settings.demo) {
-      print('  Demo              visitors cannot change the settings');
+    if (settings.port == null && server.port != 4000) {
+      print('\nPort 4000 is in use, so the server uses ${server.port}.');
     }
-    if (!isLocal) {
-      print('  Reachable from other computers on port ${server.port}');
+    if (settings.lan) {
+      print(
+        '\nAnyone on this network can reach it. Never put it on the internet.',
+      );
     }
-    _warnings(server.api);
+    if (server.schemaProblem case final problem?) {
+      print('\nThe schema cannot be used yet:\n$problem');
+    }
+    if (server.api case final api?) _warnings(api);
     print('\nPress Ctrl+C to stop.\n');
   }
 

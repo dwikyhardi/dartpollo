@@ -75,9 +75,6 @@ class MockSettings {
 
   DateTime get today => now?.toUtc() ?? DateTime.utc(2026);
 
-  /// Whether mutations are kept, also looking at the settings of a demo.
-  bool get keepsChanges => remember && (!server.demo || server.visitorChanges);
-
   MockSettings copyWith({
     int? seed,
     List<MockFailure>? failures,
@@ -275,94 +272,54 @@ class MockFailure {
   }
 }
 
-/// Protects a shared server. The defaults fit normal apps.
+/// Guards against honest mistakes, such as a huge file sent by accident.
 class MockLimits {
-  const MockLimits({
-    this.bodyBytes = 256000,
-    this.uploadBytes = 10000000,
-    this.depth = 20,
-    this.fields = 50000,
-    this.responseBytes = 10000000,
-    this.listLength = 1000,
-    this.storedObjects = 5000,
-    this.storedBytes = 5000000,
-    this.requestsPerMinute,
-    this.openRequests = 200,
-  });
+  const MockLimits({this.requestBytes = 100000000, this.listLength = 1000});
 
-  /// The largest request in bytes, without files.
-  final int bodyBytes;
-
-  /// The largest request with files in bytes.
-  final int uploadBytes;
-
-  /// How many levels of fields an operation may have.
-  final int depth;
-
-  /// How many fields one response may have. This is the cost of an operation.
-  final int fields;
-
-  /// The largest answer in bytes. A large value that comes back many times,
-  /// such as a variable in every field, makes an answer large.
-  final int responseBytes;
+  /// The largest request in bytes, files included.
+  final int requestBytes;
 
   /// The most items one list returns.
   final int listLength;
-
-  /// How many created, changed and deleted objects are remembered.
-  final int storedObjects;
-
-  /// The size of all remembered changes in bytes.
-  final int storedBytes;
-
-  /// Requests per minute for one address. Off on 127.0.0.1 and 600 elsewhere
-  /// if unset. 0 switches it off.
-  final int? requestsPerMinute;
-
-  /// How many requests are answered at the same time.
-  final int openRequests;
 }
 
-/// Settings that only matter for the command and for self-hosting.
+/// Settings that only matter for the command and the HTTP server.
+///
+/// The server is a tool for development on this computer. Never put it on the
+/// internet.
 class MockServerSettings {
   const MockServerSettings({
     this.schema = const [],
-    this.host = '127.0.0.1',
-    this.port = 4000,
+    this.port,
     this.path = '/graphql',
-    this.origins = const ['localhost', '127.0.0.1', '[::1]'],
-    this.hosts = const [],
-    this.tokenFile,
+    this.origins = const [],
+    this.lan = false,
     this.stateFile,
     this.logVariables = false,
-    this.demo = false,
-    this.visitorChanges = true,
-    this.trustProxy = false,
   });
 
   /// One or more SDL files, or one introspection JSON file.
   final List<String> schema;
 
-  final String host;
-  final int port;
+  /// The port to listen on. Unset is 4000, or the next free port when 4000 is
+  /// taken. 0 is any free port.
+  final int? port;
 
   /// The path of the GraphQL address.
   final String path;
 
-  /// Websites that may call the GraphQL address from a browser, such as
-  /// `https://app.example.com` or `localhost`. An entry without a scheme
-  /// allows `http` and `https`, and one without a port allows every port. `*`
-  /// is all, an empty list is none. The default allows pages on this
-  /// computer. The control page never allows other websites.
+  /// More websites that may call the GraphQL address from a browser, such as
+  /// `https://app.example.com`. Pages on `localhost`, `127.0.0.1` and `[::1]`
+  /// always may, and with [lan] pages on the network addresses of this
+  /// computer too. An entry without a scheme allows `http` and `https`, and
+  /// one without a port allows every port. `*` allows all. The control page
+  /// never allows other websites.
   final List<String> origins;
 
-  /// Domain names the control page is opened with, next to `localhost` and
-  /// plain IP addresses.
-  final List<String> hosts;
-
-  /// A file with the password for the control page. The environment variable
-  /// `DARTPOLLO_MOCK_TOKEN` works too.
-  final String? tokenFile;
+  /// Whether phones and other computers on the same network can reach the
+  /// GraphQL address. Off by default, so only this computer can. The control
+  /// page always works only on this computer.
+  final bool lan;
 
   /// Keeps remembered changes over restarts.
   final String? stateFile;
@@ -370,40 +327,20 @@ class MockServerSettings {
   /// Whether the request list shows variables. They can hold real tokens.
   final bool logVariables;
 
-  /// Read-only demo: visitors cannot change the control settings, and each
-  /// visitor has separate data.
-  final bool demo;
-
-  /// Whether visitors of a demo can change their own copy of the data.
-  final bool visitorChanges;
-
-  /// Whether to read the visitor address from `X-Forwarded-For`. Only switch
-  /// this on behind your own proxy.
-  final bool trustProxy;
-
   MockServerSettings copyWith({
     List<String>? schema,
-    String? host,
     int? port,
     List<String>? origins,
-    List<String>? hosts,
-    String? tokenFile,
+    bool? lan,
     String? stateFile,
-    bool? demo,
-    bool? trustProxy,
   }) => MockServerSettings(
     schema: schema ?? this.schema,
-    host: host ?? this.host,
     port: port ?? this.port,
     path: path,
     origins: origins ?? this.origins,
-    hosts: hosts ?? this.hosts,
-    tokenFile: tokenFile ?? this.tokenFile,
+    lan: lan ?? this.lan,
     stateFile: stateFile ?? this.stateFile,
     logVariables: logVariables,
-    demo: demo ?? this.demo,
-    visitorChanges: visitorChanges,
-    trustProxy: trustProxy ?? this.trustProxy,
   );
 }
 

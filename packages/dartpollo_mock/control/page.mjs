@@ -2,12 +2,13 @@
 // All values from the server are added as text, never as HTML.
 
 const $ = (id) => document.getElementById(id);
-const tokenKey = 'dartpollo-mock-token';
 const pageSize = 25;
 
 let state = null;
 let offset = 0;
 let open = null;
+let down = false;
+let busy = false;
 
 function el(tag, options = {}, ...children) {
   const node = document.createElement(tag);
@@ -27,23 +28,26 @@ class Failed extends Error {
 }
 
 async function call(method, path, body) {
-  const headers = {};
-  const token = sessionStorage.getItem(tokenKey);
-  if (token) headers.authorization = `Bearer ${token}`;
-  if (body) headers['content-type'] = 'application/json';
+  const headers = body ? { 'content-type': 'application/json' } : {};
   let response;
   try {
     response = await fetch(`api/${path}`, { method, headers, body: body && JSON.stringify(body) });
   } catch {
-    throw new Failed(0, 'The server does not answer. Is it still running?');
+    throw new Failed(0, 'The mock server is not running. Start it again, then reload this page.');
   }
   const json = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Failed(response.status, json.errors?.[0]?.message ?? `HTTP ${response.status}`);
+  if (!response.ok) {
+    throw new Failed(
+      response.status,
+      json.errors?.[0]?.message ?? `The mock server answered with error ${response.status}. Reload this page and try again.`,
+    );
+  }
   return json;
 }
 
+// Writes only changes, so that screen readers do not hear the same text on every poll.
 function say(text, isBad = false) {
-  $('status').textContent = text;
+  if ($('status').textContent !== text) $('status').textContent = text;
   $('status').classList.toggle('bad', isBad);
 }
 
@@ -54,37 +58,163 @@ async function act(work, done) {
     if (done) say(done);
     return true;
   } catch (error) {
-    if (error.status === 401) askPassword(error.message);
-    else say(error.message, true);
+    say(error.message, true);
     return false;
   }
-}
-
-function askPassword(message) {
-  const hadToken = sessionStorage.getItem(tokenKey) !== null;
-  sessionStorage.removeItem(tokenKey);
-  $('content').hidden = true;
-  $('login').hidden = false;
-  say(hadToken ? message : '', hadToken);
-  $('password').focus();
 }
 
 // --- State ------------------------------------------------------------------
 
 async function loadState() {
   state = await call('GET', 'state');
-  $('login').hidden = true;
-  $('content').hidden = false;
-  $('address').textContent = new URL(state.path, location.href).href;
-  for (const node of document.querySelectorAll('[data-owner]')) node.hidden = !state.canChange;
-  for (const node of document.querySelectorAll('[data-data]')) node.hidden = !state.canChangeData;
-  $('notice').hidden = !state.demo;
-  $('notice').textContent = state.canChangeData
-    ? 'This is a demo. Your changes to the data are only visible to you.'
-    : 'This is a demo. The data and settings cannot be changed.';
+  await show();
+}
+
+// Shows the whole page for the current state: the schema screen while there
+// is no schema, else the sections.
+async function show() {
+  showAddresses();
+  showProblem();
+  const setup = state.needsSchema;
+  $('setup').hidden = !setup;
+  $('content').hidden = setup;
+  $('sections').hidden = setup;
+  $('title').textContent = setup ? 'Add your schema' : 'Mock server control';
+  $('folder').textContent = state.folder;
+  if (setup) return;
   showFailures(state.failures);
   showTypes();
   showMutations();
+  await loadObjects();
+}
+
+// What decides the sections: a new schema needs them shown again.
+const schemaOf = (state) => (state.needsSchema
+  ? ''
+  : JSON.stringify([state.schema, state.types.map((type) => type.name), state.mutations.map((mutation) => mutation.name)]));
+
+// Reads the state every second while there is no schema, else every 2 seconds.
+// It only updates the addresses and the schema problem, so that keyboard focus
+// stays where it is, unless the schema changed.
+async function watch() {
+  if (!document.hidden) {
+    try {
+      const was = state;
+      const next = await call('GET', 'state');
+      if (down) say('');
+      down = false;
+      state = next;
+      const changed = !was || schemaOf(was) !== schemaOf(next);
+      if (changed) {
+        await show();
+        if (was?.needsSchema && !next.needsSchema) {
+          say('The schema is ready. Your app can use the address at the top.');
+          $('title').focus();
+        }
+      } else {
+        showAddresses();
+        showProblem();
+      }
+      if (!next.needsSchema && (changed || $('live').checked)) await loadRequests();
+    } catch (error) {
+      down = error.status === 0;
+      say(error.message, true);
+    }
+  }
+  setTimeout(watch, state?.needsSchema ? 1000 : 2000);
+}
+
+function showProblem() {
+  const problem = state.schemaProblem;
+  const text = !problem
+    ? ''
+    : state.needsSchema
+      ? `The schema file has a mistake: ${problem} Fix the file and save it, or add another schema below.`
+      : `The schema file has a mistake: ${problem} The last working schema keeps running. Fix the file and save it, and the mock server switches to it by itself.`;
+  if ($('problem').textContent !== text) $('problem').textContent = text;
+  $('problem').hidden = !text;
+}
+
+// --- Addresses --------------------------------------------------------------
+
+function showAddresses() {
+  if ($('address').textContent !== state.address) $('address').textContent = state.address;
+  $('copy').setAttribute('aria-label', `Copy address ${state.address}`);
+  const emulator = new URL(state.address);
+  emulator.hostname = '10.0.2.2';
+  const rows = [
+    ['Android emulator', emulator.href],
+    ...state.networkAddresses.map((address) => ['On a phone on the same Wi-Fi', address]),
+  ];
+  const list = $('addresses');
+  const shown = [...list.children].slice(1).map((row) => row.querySelector('code').textContent);
+  if (JSON.stringify(shown) !== JSON.stringify(rows.map(([, address]) => address))) {
+    list.replaceChildren(
+      list.firstElementChild,
+      ...rows.map(([label, address]) => {
+        const code = el('code', { textContent: address });
+        return el('li', {},
+          el('span', { textContent: label }), ' ', code, ' ',
+          el('button', {
+            type: 'button',
+            textContent: 'Copy address',
+            aria: { label: `Copy address ${address}` },
+            on: { click: (event) => copy(code, event.currentTarget) },
+          }),
+        );
+      }),
+    );
+  }
+  $('lan-warning').hidden = !state.lan;
+}
+
+async function copy(code, button) {
+  try {
+    if (!navigator.clipboard) throw new Error('No clipboard');
+    await navigator.clipboard.writeText(code.textContent);
+    button.textContent = 'Copied';
+    $('copy-status').textContent = `Copied ${code.textContent}`;
+    setTimeout(() => {
+      button.textContent = 'Copy address';
+      if ($('copy-status').textContent === `Copied ${code.textContent}`) $('copy-status').textContent = '';
+    }, 2000);
+  } catch {
+    getSelection().selectAllChildren(code);
+    $('copy-status').textContent = 'The address is selected. Press Ctrl+C (⌘C on a Mac) to copy it.';
+  }
+}
+
+// --- Schema -----------------------------------------------------------------
+
+// Sends a schema to the server. The poll in watch() shows the page once the
+// server uses it.
+async function addSchema(path, body, working) {
+  if (busy) return;
+  busy = true;
+  $('choose').disabled = true;
+  $('fetch').disabled = true;
+  say(working);
+  try {
+    const { saved } = await call('POST', path, body);
+    say(`Saved as ${saved}. Starting with it…`);
+  } catch (error) {
+    // The server's messages say what to do next. On 409 a schema is in use
+    // already, and the poll shows the page.
+    say(error.message, true);
+  } finally {
+    busy = false;
+    $('choose').disabled = false;
+    $('fetch').disabled = false;
+  }
+}
+
+async function addFile(file) {
+  if (!file) return;
+  if (!/\.(graphqls?|gql|json)$/i.test(file.name)) {
+    say(`${file.name} is not a schema file. Choose a .graphql, .graphqls, .gql or .json file.`, true);
+    return;
+  }
+  await addSchema('schema', { fileName: file.name, text: await file.text() }, `Checking and saving ${file.name}…`);
 }
 
 function showFailures(failures) {
@@ -97,7 +227,6 @@ function showFailures(failures) {
       const box = el('input', {
         type: 'checkbox',
         checked: failure.enabled,
-        disabled: !state.canChange,
         on: {
           change: () => act(async () => {
             const { failures } = await call('PUT', 'failure', { index: failure.index, enabled: box.checked });
@@ -105,20 +234,18 @@ function showFailures(failures) {
           }, `${label}: ${box.checked ? 'on' : 'off'}.`).then((ok) => { if (!ok) box.checked = !box.checked; }),
         },
       });
-      const remove = state.canChange
-        ? el('button', {
-            type: 'button',
-            textContent: 'Remove',
-            aria: { label: `Remove ${label}` },
-            on: {
-              click: () => act(async () => {
-                showFailures((await call('DELETE', 'failure', { index: failure.index })).failures);
-                $('failures-title').tabIndex = -1;
-                $('failures-title').focus();
-              }, 'Failure removed.'),
-            },
-          })
-        : null;
+      const remove = el('button', {
+        type: 'button',
+        textContent: 'Remove',
+        aria: { label: `Remove ${label}` },
+        on: {
+          click: () => act(async () => {
+            showFailures((await call('DELETE', 'failure', { index: failure.index })).failures);
+            $('failures-title').tabIndex = -1;
+            $('failures-title').focus();
+          }, 'Failure removed.'),
+        },
+      });
       return el('li', {}, el('label', { className: 'check' }, box, label), remove);
     }),
   );
@@ -191,8 +318,8 @@ async function loadObjects() {
       el('td', { className: 'whole', textContent: object.isNew ? 'New' : object.isChanged ? 'Changed' : 'Generated' }),
       el('td', {}, el('button', {
         type: 'button',
-        textContent: state.canChangeData ? 'Edit' : 'View',
-        aria: { label: `${state.canChangeData ? 'Edit' : 'View'} ${object.id}` },
+        textContent: 'Edit',
+        aria: { label: `Edit ${object.id}` },
         on: { click: () => act(async () => edit(await call('GET', `object?${new URLSearchParams({ type, id: object.id })}`))) },
       })),
     )),
@@ -205,14 +332,12 @@ async function loadObjects() {
   $('deleted-list').replaceChildren(
     ...deleted.map((id) => el('li', {},
       el('code', { textContent: id }),
-      state.canChangeData
-        ? el('button', {
-            type: 'button',
-            textContent: 'Bring back',
-            aria: { label: `Bring back ${id}` },
-            on: { click: () => change('POST', 'object/restore', { type, id }, `${id} is back.`) },
-          })
-        : null,
+      el('button', {
+        type: 'button',
+        textContent: 'Bring back',
+        aria: { label: `Bring back ${id}` },
+        on: { click: () => change('POST', 'object/restore', { type, id }, `${id} is back.`) },
+      }),
     )),
   );
 }
@@ -221,23 +346,17 @@ async function loadObjects() {
 function change(method, path, body, done) {
   return act(async () => {
     await call(method, path, body);
-    await refresh();
+    await loadState();
   }, done);
-}
-
-async function refresh() {
-  await loadState();
-  await loadObjects();
 }
 
 function edit(object) {
   open = object;
   $('editor-title').textContent = object.id ? `${object.type} ${object.id}` : `New ${object.type}`;
   $('values').value = JSON.stringify(object.values, null, 2);
-  $('values').readOnly = !state.canChangeData;
   $('editor-error').textContent = '';
-  $('delete').hidden = !object.id || !state.canChangeData;
-  $('restore').hidden = !object.changed?.length || !state.canChangeData;
+  $('delete').hidden = !object.id;
+  $('restore').hidden = !object.changed?.length;
   $('field-types').replaceChildren(
     ...Object.entries(object.fields ?? {}).flatMap(([name, type]) => [
       el('dt', { textContent: name }),
@@ -253,14 +372,14 @@ async function save() {
   try {
     values = JSON.parse($('values').value);
   } catch (error) {
-    $('editor-error').textContent = `This is not valid JSON: ${error.message}`;
+    $('editor-error').textContent = `This is not valid JSON: ${error.message}. Fix it, then save again.`;
     return;
   }
   const { type, id } = open;
   try {
     const saved = id ? await call('PUT', 'object', { type, id, values }) : await call('POST', 'objects', { type, values });
     $('editor').close();
-    await refresh();
+    await loadState();
     say(`${saved.type} ${saved.id} was saved.`);
   } catch (error) {
     $('editor-error').textContent = error.message;
@@ -319,21 +438,31 @@ function showMutations() {
 
 // --- Events -----------------------------------------------------------------
 
-async function start() {
-  await act(async () => {
-    await loadState();
-    await Promise.all([loadObjects(), loadRequests()]);
-  });
-}
-
-$('login').addEventListener('submit', (event) => {
-  event.preventDefault();
-  sessionStorage.setItem(tokenKey, $('password').value);
-  $('password').value = '';
-  say('');
-  start();
+$('copy').addEventListener('click', () => copy($('address'), $('copy')));
+$('choose').addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', () => {
+  addFile($('file').files[0]);
+  $('file').value = '';
 });
-$('copy').addEventListener('click', () => act(() => navigator.clipboard.writeText($('address').textContent), 'Address copied.'));
+// A file dropped next to the drop zone would leave this page.
+addEventListener('dragover', (event) => event.preventDefault());
+addEventListener('drop', (event) => event.preventDefault());
+$('drop').addEventListener('dragover', () => $('drop').classList.add('over'));
+$('drop').addEventListener('dragleave', () => $('drop').classList.remove('over'));
+$('drop').addEventListener('drop', (event) => {
+  $('drop').classList.remove('over');
+  addFile(event.dataTransfer.files[0]);
+});
+$('fetch-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const address = $('fetch-address').value.trim();
+  const authorization = $('fetch-authorization').value.trim();
+  addSchema(
+    'schema/fetch',
+    authorization ? { address, authorization } : { address },
+    `Asking ${address} for its schema…`,
+  );
+});
 $('effect').addEventListener('change', showEffect);
 $('failure-form').addEventListener('submit', (event) => {
   event.preventDefault();
@@ -368,8 +497,5 @@ $('restore').addEventListener('click', async () => {
   $('editor').close();
   await change('POST', 'object/restore', { type, id }, `${id} is as generated again.`);
 });
-setInterval(() => {
-  if ($('live').checked && !document.hidden && !$('content').hidden) loadRequests().catch(() => {});
-}, 2000);
 
-start();
+watch();

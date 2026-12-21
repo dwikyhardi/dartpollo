@@ -583,8 +583,7 @@ class Mutations {
       final given = plan.id == null ? null : _at(args, plan.id!);
       final id = '${given ?? freeId(store, type)}';
       if (remember) {
-        // Many aliases of one mutation can store the same large value.
-        objects.spend(store.put(type.name, id, values, create: true) ~/ 100);
+        store.put(type.name, id, values, create: true);
         changed = objects.object(type, id);
       } else {
         changed = objects.object(type, id, fixed: values);
@@ -602,7 +601,7 @@ class Mutations {
       } else {
         final values = _values(objects, plan, args, isNew: false);
         if (remember) {
-          objects.spend(store.put(type.name, found.id, values) ~/ 100);
+          store.put(type.name, found.id, values);
           changed = found;
         } else {
           changed = objects.object(type, found.id, fixed: values);

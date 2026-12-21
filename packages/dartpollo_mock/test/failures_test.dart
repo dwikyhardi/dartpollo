@@ -171,42 +171,10 @@ void main() {
     );
   });
 
-  test('subscriptions, depth and size are refused with a reason', () async {
+  test('subscriptions are refused with a reason', () async {
     expect(await mock.errors('subscription { postAdded { id } }'), [
       startsWith('Subscriptions are not supported by this mock server.'),
     ]);
-    final small = MockApi(
-      shopSchema,
-      settings: const MockSettings(limits: MockLimits(depth: 3, fields: 30)),
-    ).link();
-    expect(
-      await small.errors('{ users { friends { friends { id } } } }'),
-      ['This operation is 4 levels deep. The limit of this server is 3.'],
-    );
-    expect(await small.errors('{ users { id name role email } }'), [
-      contains('more than 30 fields'),
-    ]);
-    final deep = '{ a ' * 300;
-    expect(await small.errors(deep), [contains('nested more than 200 levels')]);
-    expect(
-      await small.errors('{ __schema { types { name fields { name } } } }'),
-      isEmpty,
-    );
-  });
-
-  test('work that is not in the response counts too', () async {
-    final many = [
-      for (var i = 0; i < 400; i++)
-        'a$i: posts(first: 0, filter: {likes: {gt: $i}}) { totalCount }',
-    ].join(' ');
-    final small = MockApi(
-      shopSchema,
-      settings: const MockSettings(limits: MockLimits(fields: 1000)),
-    ).link();
-    expect(await small.errors('{ $many }'), [
-      contains('more than 1000 fields'),
-    ]);
-    expect(await mock.errors('{ $many }'), isEmpty);
   });
 
   test('requests can be checked, and links do not share anything', () async {

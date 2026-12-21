@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:gql/ast.dart';
+import 'package:gql/language.dart' show printNode;
 import 'package:gql_exec/gql_exec.dart';
 import 'package:gql_link/gql_link.dart';
 
@@ -97,12 +98,10 @@ class MockLink extends Link {
     MockStore? store,
     List<MockFailure>? failures,
   }) : _api = api,
-       store = store ?? MockStore(api.settings.limits),
+       store = store ?? MockStore(),
        failures = failures ?? [...api.settings.failures];
 
   static const _maxKeptVariables = 100000;
-  static const _keptErrors = 20;
-  static const _keptFields = 20;
 
   /// Marks the place of a file while the variables are JSON.
   static const _fileKey = '\u0000file';
@@ -289,7 +288,9 @@ class MockLink extends Link {
     }
     final started = Stopwatch()..start();
     final reply = await answer(
-      _api.check(request.operation.document),
+      // A real link sends the printed text, so read that. Generated code can
+      // hold escapes in a StringValueNode that only printing turns into text.
+      _api.read(printNode(request.operation.document)),
       operationName: request.operation.operationName,
       variables: variables,
     );
@@ -335,20 +336,17 @@ class MockLink extends Link {
         time: DateTime.now(),
         operationName: operation?.name?.value ?? operationName,
         type: operation?.type.name,
-        // An operation can have thousands of fields, and 200 requests are
-        // kept.
-        fields: {
+        fields: [
           for (final node
               in operation?.selectionSet.selections ?? const <SelectionNode>[])
             if (node is FieldNode) node.name.value,
-        }.take(_keptFields).toList(),
+        ],
         variables: keepVariables ? _kept(variables) : null,
         status: reply.status,
         errorCount: reply.result.errors.length,
         errors: [
           if (keepVariables)
-            for (final error in reply.result.errors.take(_keptErrors))
-              error.message,
+            for (final error in reply.result.errors) error.message,
         ],
         failures: call.applied.toList(),
         duration: watch.elapsed,
@@ -424,15 +422,6 @@ class _Answer {
     if (onlyQueries && operation.type != OperationType.query) {
       return _refuse('Send mutations with POST.', status: 405);
     }
-    final limits = api.settings.limits;
-    final depth = document.depthOf(operation.selectionSet);
-    if (depth > limits.depth) {
-      return _refuse(
-        'This operation is $depth levels deep. The limit of this server is '
-        '${limits.depth}.',
-      );
-    }
-
     final extra = <GraphQLError>[];
     MockReply? instead;
     for (final failure in link.failures) {
@@ -489,8 +478,6 @@ class _Answer {
       ),
       resolve: (call) => _resolve(call, objects),
       resolveType: (_, value) => objects.typeOf(value),
-      maxFields: limits.fields,
-      maxBytes: limits.responseBytes,
     );
     return MockReply(
       200,
@@ -529,7 +516,7 @@ class _Answer {
         call.source! as MockObject,
         call.field,
         call.args,
-        remember: api.settings.keepsChanges,
+        remember: api.settings.remember,
         responseKey: call.responseKey,
       );
     }

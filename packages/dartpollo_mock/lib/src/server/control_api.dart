@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
+import '../api.dart';
 import '../data/mutations.dart';
 import '../data/objects.dart';
 import '../engine/execute.dart' show FieldFailure;
@@ -13,32 +16,38 @@ typedef ControlJson = Map<String, Object?>;
 
 /// Answers the control page.
 class ControlApi {
-  ControlApi(this.server, this.link, this.access);
+  ControlApi(this.server);
 
   static const _pageSize = 25;
-  static const _maxFailures = 100;
 
   final MockServer server;
-  final MockLink link;
-  final Access access;
+
+  /// The data, or a refusal while there is no schema.
+  MockLink get link =>
+      server.link ??
+      (throw const Refusal(
+        409,
+        'There is no schema yet. Add one on the first screen of the control '
+        'page.',
+      ));
 
   Schema get schema => link.api.schema;
   MockSettings get settings => link.api.settings;
 
-  /// In a demo, visitors may change their own copy of the data.
-  bool get canChangeData =>
-      access.canChange ||
-      settings.server.demo && settings.server.visitorChanges;
-
-  Object run(
+  Future<Object> run(
     String method,
     String path,
     Map<String, String> query,
     ControlJson body,
-  ) {
+  ) async {
     try {
       return switch ('$method $path') {
         'GET state' => _state(),
+        'POST schema' => _saveSchema(
+          _need(body, 'fileName'),
+          _need(body, 'text'),
+        ),
+        'POST schema/fetch' => await _fetchSchema(body),
         'GET requests' => _requests(),
         'GET objects' => _objects(query),
         'GET object' => _object(_need(query, 'type'), _need(query, 'id')),
@@ -71,33 +80,29 @@ class ControlApi {
     throw Refusal(400, '"$name" is missing.');
   }
 
-  void _needChange() {
-    if (!access.canChange) {
-      throw const Refusal(403, 'Only the owner of this server can do that.');
-    }
-  }
-
-  void _needData() {
-    if (!canChangeData) {
-      throw const Refusal(403, 'The data of this server cannot be changed.');
-    }
-  }
-
   // --- Reading ---------------------------------------------------------------
 
   ControlJson _state() {
+    final where = {
+      'path': server.settings.path,
+      'address': '${server.graphQLAddress}',
+      'networkAddresses': [for (final uri in server.networkAddresses) '$uri'],
+      'lan': server.settings.lan,
+      'schema': server.settings.schema,
+      'needsSchema': server.link == null,
+      'schemaProblem': server.schemaProblem,
+      'folder': server.folder ?? Directory.current.path,
+    };
+    if (server.link == null) return where;
     final objects = Objects(link.api.model, link.store);
     final types = [
       for (final type in schema.types.values)
         if (link.api.model.isEntity(type)) type,
     ];
     return {
-      'path': settings.server.path,
+      ...where,
       'seed': settings.seed,
-      'demo': settings.server.demo,
-      'canChange': access.canChange,
-      'canChangeData': canChangeData,
-      'remembers': settings.keepsChanges,
+      'remembers': settings.remember,
       'changes': link.store.changed.length,
       'failures': _failures(),
       'types': [
@@ -239,7 +244,6 @@ class ControlApi {
 
   /// Only the values that differ are stored, so the rest stays generated.
   ControlJson _update(ControlJson body) {
-    _needData();
     final type = _need(body, 'type');
     final id = _need(body, 'id');
     _type(type);
@@ -256,14 +260,12 @@ class ControlApi {
   }
 
   ControlJson _create(ControlJson body) {
-    _needData();
     final type = _need(body, 'type');
     _type(type);
     return _object(type, link.create(type, _values(body)));
   }
 
   ControlJson _delete(ControlJson body) {
-    _needData();
     final type = _need(body, 'type');
     _type(type);
     link.delete(type, _need(body, 'id'));
@@ -271,16 +273,11 @@ class ControlApi {
   }
 
   ControlJson _restore(ControlJson body) {
-    _needData();
     link.store.forget(_need(body, 'type'), _need(body, 'id'));
     return const {'ok': true};
   }
 
   ControlJson _addFailure(ControlJson body) {
-    _needChange();
-    if (server.failures.length >= _maxFailures) {
-      throw const Refusal(400, 'There are already $_maxFailures failures.');
-    }
     // JSON is also YAML, so both accept and refuse the same.
     final failure = MockSettings.fromYaml(
       jsonEncode({
@@ -293,7 +290,6 @@ class ControlApi {
   }
 
   int _index(ControlJson body) {
-    _needChange();
     final index = body['index'];
     if (index is int && index >= 0 && index < server.failures.length) {
       return index;
@@ -317,13 +313,10 @@ class ControlApi {
   ControlJson _reset(ControlJson body) {
     switch (body['what']) {
       case 'data':
-        _needData();
         link.resetData();
       case 'requests':
-        _needData();
         link.requests.clear();
       case 'failures':
-        _needChange();
         link.useFailures(settings.failures);
       default:
         throw const Refusal(
@@ -333,4 +326,219 @@ class ControlApi {
     }
     return const {'ok': true};
   }
+
+  // --- Schema ----------------------------------------------------------------
+
+  void _needNoSchema() {
+    if (server.link != null) {
+      throw Refusal(
+        409,
+        'The server already uses a schema: '
+        '${server.settings.schema.join(', ')}. To use another one, replace '
+        'that file, or change "schema" in the settings. The server reloads by '
+        'itself.',
+      );
+    }
+  }
+
+  /// Checks a schema and saves it, so that the server can start with it.
+  ControlJson _saveSchema(String fileName, String text) {
+    _needNoSchema();
+    final isJson = text.trimLeft().startsWith('{');
+    try {
+      MockApi.fromSchema(Schema.parse(text, name: fileName));
+    } on SchemaException catch (e) {
+      throw Refusal(
+        400,
+        '${e.message}\nFix the file and add it again, or pick another one.',
+      );
+    }
+    final save = server.saveSchema;
+    if (save == null) {
+      throw const Refusal(
+        409,
+        'This server cannot save a schema. Start it with one.',
+      );
+    }
+    try {
+      return {'saved': save(isJson ? 'schema.json' : 'schema.graphql', text)};
+    } on MockServerException catch (e) {
+      throw Refusal(409, e.message);
+    } on FileSystemException catch (e) {
+      throw Refusal(
+        500,
+        'Cannot save the schema in ${server.folder}: '
+        '${e.osError?.message ?? e.message}. Move the mock server to a folder '
+        'you can change, such as your Documents folder, and try again.',
+      );
+    }
+  }
+
+  static const _waitForSchema = Duration(seconds: 30);
+
+  /// Asks a GraphQL server for its schema and saves it.
+  Future<ControlJson> _fetchSchema(ControlJson body) async {
+    _needNoSchema();
+    final address = _need(body, 'address').trim();
+    final uri = Uri.tryParse(address);
+    if (uri == null ||
+        !const {'http', 'https'}.contains(uri.scheme) ||
+        uri.host.isEmpty) {
+      throw Refusal(
+        400,
+        '"$address" is not a web address. Paste the address of the GraphQL '
+        'server, such as https://api.example.com/graphql.',
+      );
+    }
+    final authorization = body['authorization'];
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 10);
+    final int status;
+    final Object? json;
+    try {
+      final request = await client.postUrl(uri);
+      request.headers
+        ..contentType = ContentType.json
+        ..set('accept', 'application/json');
+      if (authorization is String && authorization.trim().isNotEmpty) {
+        request.headers.set('authorization', authorization.trim());
+      }
+      request.write(jsonEncode({'query': introspectionQuery}));
+      final response = await request.close().timeout(_waitForSchema);
+      status = response.statusCode;
+      final text = await utf8.decodeStream(response).timeout(_waitForSchema);
+      json = status == 200 ? jsonDecode(text) : null;
+    } on FormatException {
+      throw Refusal(
+        502,
+        'The server at $address did not answer with GraphQL. Check that the '
+        'address ends with the GraphQL path, such as /graphql, or ask the team '
+        'for the schema file.',
+      );
+    } on TimeoutException {
+      throw Refusal(
+        502,
+        'The server at $address did not answer in ${_waitForSchema.inSeconds} '
+        'seconds. Check the address, or ask the team for the schema file.',
+      );
+    } on IOException catch (e) {
+      throw Refusal(
+        502,
+        'Cannot reach $address: ${e is SocketException ? e.message : e}. Check '
+        'the address, or ask the team for the schema file.',
+      );
+    } finally {
+      client.close(force: true);
+    }
+    if (status == 401 || status == 403) {
+      throw Refusal(
+        502,
+        'The server at $address answered $status: it needs a login. Paste a '
+        'key into the "authorization" field, such as "Bearer abc123", and try '
+        'again.',
+      );
+    }
+    if (status != 200) {
+      throw Refusal(
+        502,
+        'The server at $address answered HTTP $status. Check the address, or '
+        'ask the team for the schema file.',
+      );
+    }
+    final data = json is Map ? json['data'] : null;
+    if (data is! Map || data['__schema'] == null) {
+      final errors = json is Map ? json['errors'] : null;
+      final first = errors is List && errors.isNotEmpty ? errors.first : null;
+      final reason = first is Map ? ': ${first['message']}' : '';
+      throw Refusal(
+        502,
+        'The server at $address did not share its schema$reason. Some servers '
+        'switch this off. Ask its team for the schema file, and add that '
+        'instead.',
+      );
+    }
+    return _saveSchema(
+      'schema.json',
+      const JsonEncoder.withIndent('  ').convert({'data': data}),
+    );
+  }
 }
+
+/// Asks a server for its whole schema. It leaves out newer fields, such as
+/// `isOneOf`, so that older servers answer too.
+const introspectionQuery = '''
+query IntrospectionQuery {
+  __schema {
+    queryType { name }
+    mutationType { name }
+    subscriptionType { name }
+    types { ...FullType }
+    directives {
+      name
+      description
+      locations
+      args { ...InputValue }
+    }
+  }
+}
+
+fragment FullType on __Type {
+  kind
+  name
+  description
+  fields(includeDeprecated: true) {
+    name
+    description
+    args { ...InputValue }
+    type { ...TypeRef }
+    isDeprecated
+    deprecationReason
+  }
+  inputFields { ...InputValue }
+  interfaces { ...TypeRef }
+  enumValues(includeDeprecated: true) {
+    name
+    description
+    isDeprecated
+    deprecationReason
+  }
+  possibleTypes { ...TypeRef }
+}
+
+fragment InputValue on __InputValue {
+  name
+  description
+  type { ...TypeRef }
+  defaultValue
+}
+
+fragment TypeRef on __Type {
+  kind
+  name
+  ofType {
+    kind
+    name
+    ofType {
+      kind
+      name
+      ofType {
+        kind
+        name
+        ofType {
+          kind
+          name
+          ofType {
+            kind
+            name
+            ofType {
+              kind
+              name
+              ofType { kind name }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+''';

@@ -46,27 +46,15 @@ failures:
   - {"null": true, enabled: false}
   - {timeout: 10, enabled: false}
 limits:
-  bodyBytes: 1000
-  uploadBytes: 2000
-  depth: 9
-  fields: 900
+  requestBytes: 1000
   listLength: 90
-  storedObjects: 80
-  storedBytes: 8000
-  requestsPerMinute: 60
-  openRequests: 6
 server:
-  host: 0.0.0.0
   port: 4100
   path: /api
   origins: ["https://app.example.com"]
-  hosts: [mock.example.com]
-  tokenFile: token.txt
+  lan: true
   stateFile: state.json
   logVariables: true
-  demo: true
-  visitorChanges: false
-  trustProxy: true
 ''');
     expect(settings.seed, 7);
     expect(settings.today, DateTime.utc(2025, 6));
@@ -87,31 +75,13 @@ server:
     expect(isNull.isNull, isTrue);
     expect(timeout.timeout, const Duration(milliseconds: 10));
     final limits = settings.limits;
-    expect(
-      [
-        limits.bodyBytes,
-        limits.uploadBytes,
-        limits.depth,
-        limits.fields,
-        limits.listLength, //
-        limits.storedObjects, limits.storedBytes, limits.requestsPerMinute,
-        limits.openRequests,
-      ],
-      [1000, 2000, 9, 900, 90, 80, 8000, 60, 6],
-    );
+    expect((limits.requestBytes, limits.listLength), (1000, 90));
     final server = settings.server;
     expect(server.schema, ['a.graphql', 'b.graphql']);
-    expect((server.host, server.port, server.path), ('0.0.0.0', 4100, '/api'));
+    expect((server.port, server.path), (4100, '/api'));
     expect(server.origins, ['https://app.example.com']);
-    expect(server.hosts, ['mock.example.com']);
-    expect((server.tokenFile, server.stateFile), ('token.txt', 'state.json'));
-    expect(
-      [
-        server.logVariables, server.demo, server.visitorChanges, //
-        server.trustProxy,
-      ],
-      [true, true, false, true],
-    );
+    expect((server.lan, server.stateFile), (true, 'state.json'));
+    expect(server.logVariables, isTrue);
 
     final mock = MockApi(shopSchema, settings: settings).link()
       ..useFailures(const []);

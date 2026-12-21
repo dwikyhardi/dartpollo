@@ -12,6 +12,10 @@ Turn a GraphQL schema into a working fake API, for building an app before its ba
 
 </header>
 
+> **For your own computer only.** The mock server is a tool for local development. Never put it on the internet. It has no password, and anyone who can reach it can use it.
+
+No Dart on your computer? [Start without Dart](../mock-server-without-dart/) shows how to download the server and open it with a double-click.
+
 ## Quick start
 
 Add the package to a Dart or Flutter project:
@@ -23,7 +27,7 @@ dev_dependencies:
   dartpollo_mock: ^0.1.0-alpha.1
 ```
 
-Save a schema. An SDL file or an introspection JSON file both work:
+Save a schema in the project folder. An SDL file or an introspection JSON file both work:
 
 <span class="filename">schema.graphql</span>
 
@@ -52,11 +56,11 @@ type Review {
 }
 ```
 
-Start the server:
+Start the server. It finds the schema by itself and opens the control page in your browser:
 
 ```bash
 dart pub get
-dart run dartpollo_mock schema.graphql
+dart run dartpollo_mock
 ```
 
 ```text
@@ -64,7 +68,6 @@ dart run dartpollo_mock schema.graphql
   Control page      http://127.0.0.1:4000/control/
   Android emulator  http://10.0.2.2:4000/graphql
   Schema            schema.graphql
-  Settings          none, "dartpollo_mock init schema.graphql" writes a file
 
 Mutations that change the data:
   addReview  creates Review
@@ -85,6 +88,39 @@ curl http://127.0.0.1:4000/graphql \
 The server reloads when the schema or the settings change. If a file has a mistake, it prints the problem and the last working version keeps running.
 
 With the [Dartpollo client](../dartpollo-client/), only the address changes: `DartpolloClient('http://127.0.0.1:4000/graphql')`.
+
+## Start the server
+
+`dartpollo_mock` without arguments works in most projects. It looks for a schema in the work folder, in this order:
+
+1. `schema` in `dartpollo_mock.yaml`.
+2. In the `build.yaml` of a Dartpollo project, the first `schema` under `schema_mapping` of the `dartpollo_generator|dartpollo` builder.
+3. A file named `schema.graphql`, `schema.graphqls`, `schema.json` or `introspection.json`.
+
+The work folder is the current folder. A downloaded server that starts in your home folder, as it does after a double-click on macOS, uses its own folder instead.
+
+Without a schema, the server starts anyway when you start it yourself in a terminal, and the control page asks for one. You can choose a file, or give the address of a GraphQL server to read the schema from. Until then, the GraphQL address answers with the status 503 and the message "There is no schema yet. Open http://127.0.0.1:4000/control/ to add one." A schema file with a mistake works the same way: the control page shows the mistake, and the server uses the file once it is fixed. In CI and scripts, a missing or broken schema stops the server with a message instead.
+
+The server uses port 4000. When no port is chosen and 4000 is taken, it uses the next free port and prints it. A port that you choose and that is taken stops the server with a message.
+
+It opens the control page in your browser when all of these are true:
+
+- It runs in a terminal, not in a script that reads its output.
+- The environment variable `CI` is not set.
+- Neither `--no-open` nor `DARTPOLLO_MOCK_OPEN=false` is given.
+
+So CI and scripts never open a browser. A script can wait for `http://127.0.0.1:4000/healthz`, which answers `ok` when the server runs.
+
+| Command | Meaning |
+|---|---|
+| `dartpollo_mock schema.graphql` | Use this schema: one or more SDL files, or one introspection JSON file |
+| `dartpollo_mock init schema.graphql` | Write a starter `dartpollo_mock.yaml`. `--force` replaces a file that exists. |
+| `--settings`, `-s` | The settings file. Default `dartpollo_mock.yaml`. |
+| `--port`, `-p` | Default `4000`. `0` picks any free port. |
+| `--lan` | Let phones on the same network reach the server. See [Phones on the same Wi-Fi](#phones-on-the-same-wi-fi). |
+| `--no-open` | Do not open the browser |
+| `--seed` | A number that gives other data |
+| `--version`, `--help` | Show the version or the help |
 
 ## Use it in tests
 
@@ -153,6 +189,8 @@ void main() {
 
 A failure with a `status` throws a `ServerException`, and a `timeout` throws a `MockTimeoutException`. Delays follow the clock of the test, so `fake_async` and `tester.pump(duration)` skip them.
 
+`MockLink` reads the operation as text, like the server does. So a test and the server store the same values, also for text with escapes such as `\n`.
+
 All settings below also exist in Dart, with the same names: `MockApi(schema, settings: MockSettings(...))`. `MockSettings.fromYaml` reads the text of a settings file. `MockValue.custom` gives a value with your own Dart function.
 
 ## Data
@@ -176,7 +214,7 @@ dart run dartpollo_mock init schema.graphql
 dart run dartpollo_mock
 ```
 
-The command reads `dartpollo_mock.yaml` from the current folder, or the file after `--settings`. Every entry is optional. A wrong name or value gives a message with the line and, if possible, the right name.
+The command reads `dartpollo_mock.yaml` from the work folder, or the file after `--settings`. Every entry is optional. A wrong name or value gives a message with the line and, if possible, the right name.
 
 <span class="filename">dartpollo_mock.yaml</span>
 
@@ -236,6 +274,46 @@ failures:
 | `fields` | A value for each field |
 | `records` | Objects with fixed values. Add the ID to change one object. |
 
+### Server settings
+
+| In `server:` | Environment variable | Meaning |
+|---|---|---|
+| `port` | `DARTPOLLO_MOCK_PORT` | Default `4000`, or the next free port when 4000 is taken |
+| `path` | | Default `/graphql` |
+| `lan` | `DARTPOLLO_MOCK_LAN` | `true` lets phones on the same network reach the server. Default `false`. |
+| `origins` | `DARTPOLLO_MOCK_ORIGINS` | More websites that may call the GraphQL address. See [Web apps](#web-apps). |
+| `stateFile` | `DARTPOLLO_MOCK_STATE_FILE` | Keeps changes over restarts |
+| `logVariables` | | Shows variables in the request list |
+| | `DARTPOLLO_MOCK_OPEN` | `false` does not open the browser, like `--no-open` |
+
+`DARTPOLLO_MOCK_SCHEMA`, `DARTPOLLO_MOCK_SETTINGS` and `DARTPOLLO_MOCK_SEED` set the schema, the settings file and the seed. Lists are separated by commas. Options of the command come first, then environment variables, then the settings file.
+
+<span class="filename">dartpollo_mock.yaml</span>
+
+```yaml
+schema: schema.graphql
+server:
+  port: 4100
+  stateFile: mock-data.json
+```
+
+### Limits
+
+Two limits catch mistakes, such as a huge file sent by accident. Change them under `limits:`.
+
+| Entry | Default | Meaning |
+|---|---|---|
+| `requestBytes` | 100000000 | Size of a whole request, with or without files. A larger request gets the status 413 and a message that says how to raise the limit. |
+| `listLength` | 1000 | The most items that one list returns, so that `first: 100000000` by mistake cannot hang the server |
+
+<span class="filename">dartpollo_mock.yaml</span>
+
+```yaml
+limits:
+  requestBytes: 500000000
+  listLength: 5000
+```
+
 ## Failures
 
 A failure without `operation` and `field` affects every request. `field` is a name such as `Query.products` or `Product.price`.
@@ -276,7 +354,7 @@ mutations:
 
 `action` is `create`, `update`, `delete` or `none`. `id` is the argument with the ID, and `set` adds values that are not in the arguments. A mutation that changes several objects at once is not supported.
 
-Changes stay in memory until the server stops. **Reset data** on the control page removes them. `remember: false` switches this off, and `stateFile` keeps the changes over restarts.
+Changes stay in memory until the server stops. **Reset data** on the control page removes them. `remember: false` switches this off, and `stateFile` under `server` keeps the changes over restarts.
 
 ## File uploads
 
@@ -298,7 +376,7 @@ type Mutation {
 }
 ```
 
-The result shows the name, type and size of the file in fields with names such as `filename`, `mimeType` and `size`. The content is dropped, so `url` stays made up. A new `Photo` is remembered like other changes.
+The result shows the name, type and size of the file in fields with names such as `filename`, `mimeType` and `size`. The content is dropped, so `url` stays made up. A new `Photo` is remembered like other changes. A request with files may be as large as `requestBytes`, which is 100 MB by default.
 
 A test can check what was sent:
 
@@ -342,175 +420,102 @@ MultipartFile fromGraphQLUploadToDartMultipartFile(Object? _) =>
 
 ## Control page
 
-Open `http://127.0.0.1:4000/control/` to switch failures on and off, add failures, view, edit and reset data, and see recent requests. Changes to failures last until the server stops or the settings reload. Other websites cannot use this page.
+Open `http://127.0.0.1:4000/control/`. When the server starts in a terminal, it opens this page for you. There you can:
+
+- add a schema, when the server has none yet;
+- switch failures on and off, and add failures;
+- view, edit and reset data;
+- see the latest 200 requests.
+
+Changes to failures last until the server stops or the settings reload.
+
+The control page only opens on the computer that runs the server, also with `--lan`, because it can write files: the schema and the data file. Other websites cannot use it either.
 
 The request list does not show header values or variables, because they can hold real tokens. `logVariables: true` under `server` shows variables.
 
+### Control API
+
+Everything the control page does, a script can do with the control API. It has the same rules as the page: only this computer can use it. Errors answer with a status that is not 2xx and `{"errors":[{"message":"..."}]}`.
+
+`GET /control/api/state` describes the server. These entries are about the schema and the addresses:
+
+| Entry | Meaning |
+|---|---|
+| `address` | The GraphQL address on this computer, such as `http://127.0.0.1:4000/graphql` |
+| `networkAddresses` | GraphQL addresses for other devices. Empty without `--lan`. |
+| `lan` | Whether other devices on the network can reach the server |
+| `schema` | The schema files in use. Empty when there is none. |
+| `needsSchema` | `true` when there is no schema yet |
+| `schemaProblem` | The mistake in the schema file, with a next step, or `null` |
+| `folder` | The folder where a new schema is saved |
+
+Save a schema. The server checks it and saves it in `folder`, as `schema.graphql` for SDL or `schema.json` for introspection JSON:
+
+```bash
+curl http://127.0.0.1:4000/control/api/schema \
+  -H 'content-type: application/json' \
+  -d '{"fileName": "my.graphql", "text": "type Query { hello: String }"}'
+```
+
+```json
+{"saved":"/Users/me/shop/schema.graphql"}
+```
+
+Or ask a GraphQL server for its schema. The mock server sends an introspection query to the address and saves the answer as `schema.json`. `authorization` is optional:
+
+```bash
+curl http://127.0.0.1:4000/control/api/schema/fetch \
+  -H 'content-type: application/json' \
+  -d '{"address": "https://api.example.com/graphql", "authorization": "Bearer ..."}'
+```
+
+A schema with a mistake gets the status 400, with the mistake and a next step. When a schema is already in use, the answer is 409. After a save, the server uses the new schema within about a second. A script can ask for `state` until `needsSchema` is `false`.
+
+The other addresses under `/control/api/` are `requests`, `objects`, `object`, `object/restore`, `failures`, `failure` and `reset`.
+
 ## Web apps
 
-Browsers tell the server which page sends a request. By default, only pages on your own computer may use the GraphQL address: `localhost`, `127.0.0.1` and `[::1]`, on any port, and the pages of the mock server itself. Other websites that you visit cannot use the server while it runs. Apps on phones and emulators, tests and command-line tools are not affected.
+Browsers tell the server which page sends a request. By default, only pages on your own computer may use the GraphQL address: `localhost`, `127.0.0.1` and `[::1]`, on any port, and the pages of the mock server itself. With `--lan`, pages on the network addresses of your computer may use it too, such as `http://192.168.1.20:3000`.
 
-A web app on another address must be listed under `server`. The list replaces the default, so keep the addresses of your computer if you still need them:
+So other websites that you visit cannot use the server while it runs. Apps on phones and emulators, tests and command-line tools are not affected.
+
+A web app on another address must be listed under `server`. The list adds to the pages that are allowed by default:
 
 <span class="filename">dartpollo_mock.yaml</span>
 
 ```yaml
 server:
-  origins: [localhost, 127.0.0.1, "[::1]", https://app.example.com]
+  origins: [http://shop.test:8080]
 ```
 
-An entry with `http://` or `https://` allows only that scheme, and a port in it allows only that port. An entry without them, such as `localhost`, allows both schemes on any port. `"*"` allows every website. Other websites get the status 403, before the server does any work for them.
-
-A phone or another computer that opens your web app from your computer, such as `http://192.168.1.20:3000`, sends the network address of your computer. Add that address, and let others reach the server:
-
-```bash
-DARTPOLLO_MOCK_TOKEN="choose a long password" \
-DARTPOLLO_MOCK_ORIGINS="localhost,127.0.0.1,[::1],192.168.1.20" \
-dart run dartpollo_mock --host 0.0.0.0
-```
+An entry with `http://` or `https://` allows only that scheme, and a port in it allows only that port. An entry without them, such as `shop.test`, allows both schemes on any port. `"*"` allows every website. Other websites get the status 403, before the server does any work for them.
 
 ## Emulators and phones
 
 | Device | Address |
 |---|---|
-| iPhone simulator | `http://127.0.0.1:4000/graphql` |
+| iOS simulator | `http://127.0.0.1:4000/graphql` |
 | Android emulator | `http://10.0.2.2:4000/graphql` |
 | Android phone with a cable | Run `adb reverse tcp:4000 tcp:4000`, then use `http://127.0.0.1:4000/graphql` |
-| Phone on the same Wi-Fi | `http://<address of your computer>:4000/graphql` |
+| Phone on the same Wi-Fi | Start with `--lan`, then use the address that the server prints |
 
-By default only your own computer can reach the server. For a phone on the same Wi-Fi, let others reach it and choose a password for the control page:
+Apps on phones and emulators do not need `origins`, but a web app in the browser of a phone does: see [Web apps](#web-apps).
 
-```bash
-DARTPOLLO_MOCK_TOKEN="choose a long password" dart run dartpollo_mock --host 0.0.0.0
-```
+### Phones on the same Wi-Fi
 
-The GraphQL address does not ask for the password, so anyone in your network can query the fake data. An iPhone asks once whether the app may use the local network. Apps on phones and emulators do not need `origins`, but a web app in the browser of a phone does: see [Web apps](#web-apps).
-
-## Self-hosting
-
-The server does not start without a password of at least 8 characters when others can reach it. There is no default password.
-
-### Docker
-
-The [package folder](https://github.com/dwikyhardi/dartpollo/tree/main/packages/dartpollo_mock) has a `Dockerfile` and a `compose.yaml` for amd64 and arm64. The container does not run as root and has a health check. Put `schema.graphql` and, if you have one, `dartpollo_mock.yaml` into a folder named `mock` next to `compose.yaml`:
+By default only your own computer can reach the server. `--lan` lets every device on the same network reach it:
 
 ```bash
-DARTPOLLO_MOCK_TOKEN="choose a long password" docker compose up --build
+dart run dartpollo_mock --lan
 ```
 
-Only the computer that runs Docker can reach port 4000. Put a reverse proxy in front of it to share it.
+The server prints the address to use on the phone, such as `http://192.168.1.20:4000/graphql`, and this warning: "Anyone on this network can reach it. Never put it on the internet."
 
-### Without Docker
+> **Only on a network you trust.** With `--lan`, anyone on the same network can query the fake data and change it with mutations. Use it at home or in the office, not on public Wi-Fi.
 
-Compile the command in a copy of the repository. The result is one file that does not need Dart:
+The control page still opens only on your computer. An iPhone asks once whether the app may use the local network.
 
-```bash
-dart pub get
-dart compile exe packages/dartpollo_mock/bin/dartpollo_mock.dart -o dartpollo_mock
-```
-
-On Linux, systemd can keep it running:
-
-<span class="filename">/etc/systemd/system/dartpollo-mock.service</span>
-
-```ini
-[Service]
-ExecStart=/opt/mock/dartpollo_mock
-WorkingDirectory=/opt/mock
-Environment=DARTPOLLO_MOCK_TOKEN_FILE=%d/token
-LoadCredential=token:/etc/dartpollo-mock-token
-DynamicUser=yes
-Restart=on-failure
-
-[Install]
-WantedBy=multi-user.target
-```
-
-### HTTPS with a reverse proxy
-
-Keep the server on `127.0.0.1` and let the proxy add HTTPS. Tell the server its public name, and that the proxy passes on the address of visitors:
-
-<span class="filename">dartpollo_mock.yaml</span>
-
-```yaml
-schema: schema.graphql
-server:
-  hosts: [mock.example.com]
-  trustProxy: true
-```
-
-Caddy gets a certificate by itself:
-
-<span class="filename">Caddyfile</span>
-
-```text
-mock.example.com {
-  reverse_proxy 127.0.0.1:4000
-}
-```
-
-With nginx, pass on the name and the address:
-
-<span class="filename">nginx.conf</span>
-
-```nginx
-location / {
-  proxy_pass http://127.0.0.1:4000;
-  proxy_set_header Host $http_host;
-  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-  client_max_body_size 10m; # For file uploads. The default is 1m.
-}
-```
-
-Only set `trustProxy` behind your own proxy. Otherwise visitors can choose the address that the rate limit sees.
-
-### Public demo
-
-`demo: true` under `server`, or `--demo`, lets visitors look at the control page without a password, but not change its settings. Each visitor gets a separate copy of the data for their mutations. `visitorChanges: false` switches mutations off. Visitors are told apart by address, so people behind one network share a copy.
-
-### Server settings
-
-| In `server:` | Environment variable | Meaning |
-|---|---|---|
-| `host` | `DARTPOLLO_MOCK_HOST` | The address to listen on. Default `127.0.0.1`. |
-| `port` | `DARTPOLLO_MOCK_PORT` | Default `4000` |
-| `path` | | Default `/graphql` |
-| `origins` | `DARTPOLLO_MOCK_ORIGINS` | Websites that may call the GraphQL address. Default: pages on your computer. See [Web apps](#web-apps). |
-| `hosts` | `DARTPOLLO_MOCK_HOSTS` | Public names of the server |
-| `tokenFile` | `DARTPOLLO_MOCK_TOKEN_FILE` | A file with the password |
-| | `DARTPOLLO_MOCK_TOKEN` | The password |
-| `stateFile` | `DARTPOLLO_MOCK_STATE_FILE` | Keeps changes over restarts |
-| `demo` | `DARTPOLLO_MOCK_DEMO` | Read-only control page |
-| `visitorChanges` | | Whether visitors of a demo can use mutations. Default `true`. |
-| `trustProxy` | `DARTPOLLO_MOCK_TRUST_PROXY` | Reads the visitor address from the proxy |
-| `logVariables` | | Shows variables in the request list |
-
-`DARTPOLLO_MOCK_SCHEMA`, `DARTPOLLO_MOCK_SETTINGS` and `DARTPOLLO_MOCK_SEED` set the schema, the settings file and the seed. Lists are separated by commas. Options of the command come first, then environment variables, then the settings file.
-
-### Limits
-
-These protect a shared server. Change them under `limits:`.
-
-| Entry | Default | Meaning |
-|---|---|---|
-| `bodyBytes` | 256000 | Size of a request, without files |
-| `uploadBytes` | 10000000 | Size of a request with files |
-| `depth` | 20 | Levels of fields in an operation |
-| `fields` | 50000 | Fields in one response, and other work for it |
-| `responseBytes` | 10000000 | Size of one response, counting every byte |
-| `listLength` | 1000 | Items in one list |
-| `storedObjects` | 5000 | Objects with remembered changes |
-| `storedBytes` | 5000000 | Size of the remembered changes |
-| `requestsPerMinute` | 600 | Requests from one address. Off when only your computer can reach the server. |
-| `openRequests` | 200 | Requests at the same time |
-
-Some limits are fixed:
-
-- A request must arrive within 15 seconds, or within 2 minutes when it has files. Otherwise the answer is 408.
-- A client must read its answer within 30 seconds. Answers that wait for their clients may use 50 MB together, or `responseBytes` if that is more. Past that, large answers get 503.
-- An address longer than `bodyBytes` gets 414. Send long operations with POST.
-- An operation may nest at most 200 levels deep, counting the fragments it uses.
-- Like `graphql-js`, the server stops after 50 errors in variables and after 100 errors in an operation.
+`server: {lan: true}` in the settings, `DARTPOLLO_MOCK_LAN=true` and `MockServerSettings(lan: true)` in Dart do the same.
 
 ## Not supported
 

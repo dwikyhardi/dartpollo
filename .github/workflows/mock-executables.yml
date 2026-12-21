@@ -1,0 +1,157 @@
+name: Mock executables
+
+# Compiles the `dartpollo_mock` command into one file for each computer, so
+# people without Dart can run it, and checks that each file starts and answers.
+# A pull request only builds and checks. A release tag (created by
+# `auto-tag.yml`) also attaches the zips to the GitHub release of that tag.
+on:
+  pull_request:
+  push:
+    tags:
+      # Stable releases, e.g. dartpollo_mock-v1.2.3
+      - 'dartpollo_mock-v[0-9]+.[0-9]+.[0-9]+'
+      # Pre-releases, e.g. dartpollo_mock-v0.1.0-alpha.3
+      - 'dartpollo_mock-v[0-9]+.[0-9]+.[0-9]+-*'
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            target: macos-arm64
+          - os: macos-15-intel
+            target: macos-x64
+          - os: windows-latest
+            target: windows-x64
+          - os: ubuntu-latest
+            target: linux-x64
+          - os: ubuntu-24.04-arm
+            target: linux-arm64
+    env:
+      EXE: dartpollo_mock${{ startsWith(matrix.os, 'windows') && '.exe' || '' }}
+      ZIP: dartpollo_mock-${{ matrix.target }}.zip
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: 3.12.1
+
+      - name: Get packages
+        run: dart pub get
+
+      - name: Compile
+        run: |
+          mkdir -p out
+          dart compile exe packages/dartpollo_mock/bin/dartpollo_mock.dart -o "out/$EXE"
+
+      - name: Start the executable and send a query
+        run: |
+          set -euo pipefail
+          folder="$(mktemp -d)"
+          cp "out/$EXE" "$folder/"
+          cp packages/dartpollo_mock/test/fixtures/schema.graphql "$folder/schema.graphql"
+          cd "$folder"
+
+          "./$EXE" --version
+
+          # The schema is found in the folder, as after a double-click.
+          "./$EXE" --no-open --port 4999 > server.log 2>&1 &
+          pid=$!
+          stop() {
+            kill "$pid" 2> /dev/null || true
+            if [ "$RUNNER_OS" = Windows ]; then
+              taskkill //F //IM "$EXE" > /dev/null 2>&1 || true
+            fi
+            wait "$pid" 2> /dev/null || true
+            echo "--- server output"
+            cat server.log
+          }
+          trap stop EXIT
+
+          curl --silent --show-error --fail \
+            --retry 30 --retry-connrefused --retry-delay 1 \
+            http://127.0.0.1:4999/healthz
+          echo
+
+          answer="$(curl --silent --show-error --fail http://127.0.0.1:4999/graphql \
+            -H 'content-type: application/json' \
+            -d '{"query":"{ __typename }"}')"
+          echo "$answer"
+          case "$answer" in
+            *'"__typename":"Query"'*) ;;
+            *) echo "::error::Unexpected answer from the executable"; exit 1 ;;
+          esac
+
+      - name: Zip
+        run: |
+          cd out
+          # zip keeps the executable bit, so the file opens after unzipping.
+          if [ "$RUNNER_OS" = Windows ]; then
+            7z a -tzip "../$ZIP" "$EXE"
+          else
+            zip "../$ZIP" "$EXE"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dartpollo_mock-${{ matrix.target }}
+          path: ${{ env.ZIP }}
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/dartpollo_mock-v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # Creates the release and attaches the zips.
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Require a release tag from main
+        env:
+          RELEASE_REF: ${{ github.ref }}
+        run: |
+          case "$RELEASE_REF" in
+            refs/tags/*) ;;
+            *) echo "A release tag is required"; exit 1 ;;
+          esac
+          git merge-base --is-ancestor HEAD origin/main
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dartpollo_mock-*
+          path: zips
+          merge-multiple: true
+
+      - name: Attach the executables to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            prerelease=()
+            case "$TAG" in
+              *-v*-*) prerelease=(--prerelease) ;;
+            esac
+            gh release create "$TAG" --verify-tag --title "$TAG" "${prerelease[@]}" \
+              --notes "Executables of dartpollo_mock for macOS, Windows and Linux. How to open them: https://dwikyhardi.github.io/dartpollo/mock-server-without-dart/"
+          fi
+          gh release upload "$TAG" zips/*.zip --clobber

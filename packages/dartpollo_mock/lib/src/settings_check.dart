@@ -142,18 +142,10 @@ class _Check {
       _add(['nullChance'], '"nullChance" must be from 0 to 1.');
     }
     final limits = settings.limits;
-    positive(['limits', 'bodyBytes'], limits.bodyBytes);
-    positive(['limits', 'uploadBytes'], limits.uploadBytes);
-    positive(['limits', 'depth'], limits.depth);
-    positive(['limits', 'fields'], limits.fields);
-    positive(['limits', 'responseBytes'], limits.responseBytes);
+    positive(['limits', 'requestBytes'], limits.requestBytes);
     positive(['limits', 'listLength'], limits.listLength);
-    positive(['limits', 'storedObjects'], limits.storedObjects, 0);
-    positive(['limits', 'storedBytes'], limits.storedBytes, 0);
-    positive(['limits', 'requestsPerMinute'], limits.requestsPerMinute, 0);
-    positive(['limits', 'openRequests'], limits.openRequests);
     final server = settings.server;
-    if (server.port < 0 || server.port > 65535) {
+    if (server.port case final port? when port < 0 || port > 65535) {
       _add(['server', 'port'], '"port" must be from 0 to 65535.');
     }
     if (!RegExp(r'^/[A-Za-z0-9/_.~-]*$').hasMatch(server.path) ||
@@ -179,15 +171,6 @@ class _Check {
           '"$origin" is not an origin. Write "*", an address without a path, '
           'such as "https://app.example.com", or a host name, such as '
           '"localhost".',
-        );
-      }
-    }
-    for (final host in server.hosts) {
-      if (host.contains('/') || host.trim().isEmpty) {
-        _add(
-          ['server', 'hosts'],
-          '"$host" is not a host name. Write only the name, such as '
-          '"mock.example.com".',
         );
       }
     }

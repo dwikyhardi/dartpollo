@@ -1,8 +1,3 @@
-import 'dart:convert';
-
-import '../engine/execute.dart' show FieldFailure;
-import '../settings.dart';
-
 /// Points to an object by type and ID.
 class Ref {
   const Ref(this.type, this.id);
@@ -37,24 +32,19 @@ Object? restoreRefs(Object? json) => switch (json) {
 ///
 /// Only differences are kept, so an untouched server stores nothing.
 class MockStore {
-  MockStore([this.limits = const MockLimits()]);
-
-  final MockLimits limits;
-
   /// Called after every change.
   void Function()? onChange;
 
   final Map<String, Map<String, Map<String, Object?>>> _values = {};
   final Map<String, List<String>> _created = {};
   final Map<String, Set<String>> _deleted = {};
-  final Map<Ref, int> _sizes = {};
-  int _bytes = 0;
+  final Set<Ref> _changed = {};
 
   /// Counts up with every change and gives new objects their number.
   int get changes => _changes;
   int _changes = 0;
 
-  bool get isEmpty => _sizes.isEmpty;
+  bool get isEmpty => _changed.isEmpty;
 
   /// The IDs of created objects, newest first.
   List<String> createdOf(String type) => _created[type] ?? const [];
@@ -71,19 +61,17 @@ class MockStore {
       _values[type]?[id] ?? const {};
 
   /// Every change by type and ID.
-  Iterable<Ref> get changed => _sizes.keys;
+  Iterable<Ref> get changed => _changed;
 
-  /// Adds [values] to the ones already stored for the object. Returns the size
-  /// of what is stored for it now.
-  int put(
+  /// Adds [values] to the ones already stored for the object.
+  void put(
     String type,
     String id,
     Map<String, Object?> values, {
     bool create = false,
   }) {
     final merged = create ? {...values} : {...valuesOf(type, id), ...values};
-    final size = utf8.encode(jsonEncode(merged)).length;
-    _keep(Ref(type, id), size);
+    _changed.add(Ref(type, id));
     _values.putIfAbsent(type, () => {})[id] = merged;
     _deleted[type]?.remove(id);
     if (create) {
@@ -92,11 +80,10 @@ class MockStore {
         ..insert(0, id);
     }
     _notify();
-    return size;
   }
 
   void delete(String type, String id) {
-    _keep(Ref(type, id), 0);
+    _changed.add(Ref(type, id));
     _values[type]?.remove(id);
     _created[type]?.remove(id);
     _deleted.putIfAbsent(type, () => {}).add(id);
@@ -105,7 +92,7 @@ class MockStore {
 
   /// Forgets the changes of one object, which brings back its generated data.
   void forget(String type, String id) {
-    _bytes -= _sizes.remove(Ref(type, id)) ?? 0;
+    _changed.remove(Ref(type, id));
     _values[type]?.remove(id);
     _created[type]?.remove(id);
     _deleted[type]?.remove(id);
@@ -117,8 +104,7 @@ class MockStore {
     _values.clear();
     _created.clear();
     _deleted.clear();
-    _sizes.clear();
-    _bytes = 0;
+    _changed.clear();
     _changes = 0;
     onChange?.call();
   }
@@ -126,26 +112,6 @@ class MockStore {
   void _notify() {
     _changes++;
     onChange?.call();
-  }
-
-  /// Refuses a change that does not fit before anything is changed.
-  void _keep(Ref ref, int size) {
-    final total = ref.type.length + ref.id.length + size;
-    final bytes = _bytes - (_sizes[ref] ?? 0) + total;
-    if (!_sizes.containsKey(ref) && _sizes.length >= limits.storedObjects) {
-      throw FieldFailure(
-        'The mock server already remembers ${limits.storedObjects} changed '
-        'objects, its limit. Reset the data to continue.',
-      );
-    }
-    if (bytes > limits.storedBytes) {
-      throw FieldFailure(
-        'The mock server remembers at most ${limits.storedBytes} bytes of '
-        'changes. Reset the data to continue.',
-      );
-    }
-    _sizes[ref] = total;
-    _bytes = bytes;
   }
 
   Map<String, Object?> toJson() => {
