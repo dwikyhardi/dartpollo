@@ -67,7 +67,7 @@ GraphQL non-null inputs are required even when GraphQL declares a default. Nulla
 
 `VIEWER_QUERY_DOCUMENT` is already a `DocumentNode`. Pass it directly to an AST-compatible client; do not call `gql()` around it. The matching operation-name constant is the exact generated selection name to pass when a document contains or may contain multiple operations.
 
-Keep `optimize_document_nodes: false` in `alpha.6`. Enabling it can:
+Keep `optimize_document_nodes: false` in `alpha.8`. Enabling it can:
 
 - Replace inline enum arguments such as `status: ACTIVE` with `status: null`.
 - Drop selection directives such as `@include` and `@skip`.

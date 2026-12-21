@@ -61,7 +61,7 @@ options:
       append_type_name: false
 ```
 
-Use `generate_helpers: true` for the Dartpollo client. Keep it false for clients such as `package:graphql`. Leave `optimize_document_nodes` false in `alpha.6`; see [document limitations](../reference/generated-api/#documents-and-names).
+Use `generate_helpers: true` for the Dartpollo client. Keep it false for clients such as `package:graphql`. Leave `optimize_document_nodes` false in `alpha.8`; see [document limitations](../reference/generated-api/#documents-and-names).
 
 The [option reference](../reference/generator-options/) lists every setting and default.
 
@@ -85,7 +85,7 @@ Review changes to generated types, especially removed fields and changed nullabi
 
 ## Releases and upgrades
 
-These guides use **0.1.0-alpha.6** and require Dart `^3.10.0`. Before upgrading, read the [generator](https://github.com/dwikyhardi/dartpollo/blob/main/packages/dartpollo_generator/CHANGELOG.md), [runtime](https://github.com/dwikyhardi/dartpollo/blob/main/packages/dartpollo/CHANGELOG.md) and [annotation](https://github.com/dwikyhardi/dartpollo/blob/main/packages/dartpollo_annotation/CHANGELOG.md) changelogs. Prerelease updates may change the generated API.
+These guides use the generator and annotations **0.1.0-alpha.8** with the runtime **0.1.0-alpha.7**, and require Dart `^3.10.0`. Before upgrading, read the [generator](https://github.com/dwikyhardi/dartpollo/blob/main/packages/dartpollo_generator/CHANGELOG.md), [runtime](https://github.com/dwikyhardi/dartpollo/blob/main/packages/dartpollo/CHANGELOG.md) and [annotation](https://github.com/dwikyhardi/dartpollo/blob/main/packages/dartpollo_annotation/CHANGELOG.md) changelogs. Prerelease updates may change the generated API.
 
 Choose a version available on pub.dev, update your package constraints, then run `dart pub get`, regenerate and run your tests.
 
