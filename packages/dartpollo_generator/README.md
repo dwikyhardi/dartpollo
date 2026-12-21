@@ -6,7 +6,7 @@ Generate Dart response/input types and operation documents from local GraphQL SD
 
 ## Installation
 
-Consumer instructions target published `0.1.0-alpha.7`, requiring Dart `^3.10.0`. Follow the [runnable quickstart](https://dwikyhardi.github.io/dartpollo/getting-started/) for every file and expected output.
+Consumer instructions target published `0.1.0-alpha.8`, requiring Dart `^3.10.0`. Follow the [runnable quickstart](https://dwikyhardi.github.io/dartpollo/getting-started/) for every file and expected output.
 
 ```yaml
 dependencies:
@@ -16,7 +16,7 @@ dependencies:
 
 dev_dependencies:
   build_runner: ^2.10.0
-  dartpollo_generator: 0.1.0-alpha.7
+  dartpollo_generator: 0.1.0-alpha.8
   json_serializable: ^6.11.0
 ```
 

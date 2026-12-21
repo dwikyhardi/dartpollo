@@ -293,14 +293,12 @@ class GraphQLQueryBuilder implements SharedPartBuilder {
       );
     }
 
-    // Add common fragments hash (convert to string representation)
-    final commonFragmentsStr = fragmentsCommon
-        .map((f) => f.toString())
-        .join('|');
-    final commonFragmentsHash = sha256
-        .convert(utf8.encode(commonFragmentsStr))
-        .toString();
-    inputHashes.add(commonFragmentsHash);
+    // Add common fragments hash
+    if (copyOptions.fragmentsGlob != null) {
+      inputHashes.add(
+        await _computeContentHash(buildStep, copyOptions.fragmentsGlob!),
+      );
+    }
 
     // Add options hash
     final optionsStr = '$copyOptions|$schemaMap';

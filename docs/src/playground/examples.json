@@ -1,0 +1,62 @@
+[
+  {
+    "id": "viewer",
+    "label": "Small query",
+    "schema": "docs/examples/developer-guide/schema.graphql",
+    "operations": "docs/examples/developer-guide/lib/graphql/viewer.graphql",
+    "options": { "fileName": "viewer", "generateHelpers": false, "ignoreForFile": "must_be_immutable" }
+  },
+  {
+    "id": "pokemon",
+    "label": "Pokémon with variables",
+    "schema": "packages/dartpollo/example/pokemon/pokemon.schema.graphql",
+    "operations": "packages/dartpollo/example/pokemon/graphql/big_query.query.graphql",
+    "options": { "fileName": "big_query" },
+    "variables": "{\n  \"quantity\": 5\n}\n",
+    "endpoint": "https://graphql-pokemon2.vercel.app"
+  },
+  {
+    "id": "fragments",
+    "label": "Pokémon with shared fragments",
+    "schema": "packages/dartpollo/example/pokemon/pokemon.schema.graphql",
+    "operations": "packages/dartpollo/example/pokemon/graphql/fragments_glob.query.graphql",
+    "fragments": "packages/dartpollo/example/pokemon/graphql/fragments_glob.fragment.graphql",
+    "options": { "fileName": "fragments_glob" },
+    "endpoint": "https://graphql-pokemon2.vercel.app"
+  },
+  {
+    "id": "union",
+    "label": "Union",
+    "schema": "docs/examples/developer-guide/schema.graphql",
+    "operations": "docs/examples/developer-guide/lib/graphql/search.graphql",
+    "options": { "fileName": "search", "generateHelpers": false, "ignoreForFile": "must_be_immutable" }
+  },
+  {
+    "id": "mutation",
+    "label": "Mutation with enum, input and fragment",
+    "schema": "docs/examples/developer-guide/schema.graphql",
+    "operations": "docs/examples/developer-guide/lib/graphql/update_viewer.graphql",
+    "fragments": "docs/examples/developer-guide/lib/graphql/fragments/user_identity.graphql",
+    "options": { "fileName": "update_viewer", "generateHelpers": false, "ignoreForFile": "must_be_immutable" },
+    "variables": "{\n  \"input\": {\n    \"profile\": { \"displayName\": \"Ada\", \"bio\": \"Builds Dart tools\" },\n    \"visibility\": \"PUBLIC\"\n  }\n}\n"
+  },
+  {
+    "id": "scalar",
+    "label": "Custom scalar",
+    "schema": "docs/examples/developer-guide/schema.graphql",
+    "operations": "docs/examples/developer-guide/lib/graphql/accounts.graphql",
+    "options": {
+      "fileName": "accounts",
+      "generateHelpers": false,
+      "ignoreForFile": "must_be_immutable",
+      "scalars": [
+        {
+          "graphqlType": "AccountId",
+          "dartType": "AccountId",
+          "imports": "package:dartpollo_developer_guide/graphql/account_id.dart",
+          "parserImport": "package:dartpollo_developer_guide/graphql/account_id.dart"
+        }
+      ]
+    }
+  }
+]

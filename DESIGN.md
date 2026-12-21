@@ -6,6 +6,8 @@ The documentation follows the user-provided Islands Dark editor scheme, with bri
 
 The interface behaves like a developer reference pane, not a product landing page. A compact sticky header, grouped multi-page section index, 70-character reading measure, flat rules, and real code samples carry the hierarchy. The home page exposes the three generator boundaries—models, documents, and optional Dartpollo helpers—before installation.
 
+The playground is the one page that uses the full width: sources on the left, generated Dart and responses on the right, and a single column on small screens. It uses the same surfaces, colors and controls as the rest of the site, and errors appear as text as well as a marked line.
+
 Corners are 4–7px. Shadows, gradients, decorative diagrams, marketing metrics, alternating cards, and oversized calls to action are excluded. Mobile turns the section index into a horizontal sticky strip and keeps code locally scrollable.
 
 Accessibility requirements: semantic landmarks, keyboard-visible focus, a skip link, WCAG AA text contrast, 44px navigation targets, reduced-motion support, and no meaning communicated by color alone.

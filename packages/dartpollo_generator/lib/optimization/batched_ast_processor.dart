@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:developer' as developer;
+import 'package:collection/collection.dart';
 import 'package:gql/ast.dart';
 import '../transformer/add_typename_transformer.dart';
 
@@ -171,20 +172,24 @@ class _PerformanceMetrics {
 /// Advanced AST processor that implements batching and lazy evaluation
 /// for improved performance when processing multiple GraphQL documents.
 class BatchedASTProcessor {
+  // The keys of the caches leave out arguments, variables and directives. Each
+  // entry is (source, result), and only an equal source may use the result.
+
   /// Cache for transformed documents to avoid redundant processing
-  final Map<String, DocumentNode> _transformCache = {};
+  final Map<String, (DocumentNode, DocumentNode)> _transformCache = {};
 
   /// Cache for transformation results by document hash
-  final Map<String, List<DocumentNode>> _batchCache = {};
+  final Map<String, (List<DocumentNode>, List<DocumentNode>)> _batchCache = {};
 
   /// Lazy evaluation queue for deferred transformations
   final List<_DeferredTransformation> _deferredQueue = [];
 
   /// Cache for AppendTypename transformation results
-  final Map<String, DocumentNode> _appendTypenameCache = {};
+  final Map<String, (DocumentNode, DocumentNode)> _appendTypenameCache = {};
 
   /// Cache for fragment transformation results with AppendTypename
-  final Map<String, FragmentDefinitionNode> _fragmentAppendTypenameCache = {};
+  final Map<String, (FragmentDefinitionNode, FragmentDefinitionNode)>
+  _fragmentAppendTypenameCache = {};
 
   /// Performance metrics for monitoring and debugging
   final _PerformanceMetrics _metrics = _PerformanceMetrics();
@@ -233,7 +238,10 @@ class BatchedASTProcessor {
       final batchKey = _generateBatchKey(documents, transformers);
 
       // Check if we have cached results for this batch
-      if (_batchCache.containsKey(batchKey)) {
+      if (_batchCache[batchKey] case (
+        final source,
+        final cached,
+      ) when const ListEquality<DocumentNode>().equals(source, documents)) {
         _metrics.cacheHits++;
         _logDebug(
           'Cache hit for batch',
@@ -242,7 +250,7 @@ class BatchedASTProcessor {
             'documentCount': documents.length,
           },
         );
-        return _batchCache[batchKey]!;
+        return cached;
       }
 
       _metrics.cacheMisses++;
@@ -277,7 +285,7 @@ class BatchedASTProcessor {
       }
 
       // Cache the results
-      _batchCache[batchKey] = results;
+      _batchCache[batchKey] = ([...documents], results);
 
       _logDebug(
         'Batch processing completed successfully',
@@ -919,9 +927,12 @@ class BatchedASTProcessor {
         final cacheKey = '$docKey|${_generateTransformersKey(transformers)}';
 
         // Check AppendTypename-specific cache
-        if (_appendTypenameCache.containsKey(cacheKey)) {
+        if (_appendTypenameCache[cacheKey] case (
+          final source,
+          final cached,
+        ) when source == doc) {
           _metrics.cacheHits++;
-          results.add(_appendTypenameCache[cacheKey]!);
+          results.add(cached);
           continue;
         }
 
@@ -966,7 +977,7 @@ class BatchedASTProcessor {
           documentName,
         );
 
-        _appendTypenameCache[cacheKey] = transformed;
+        _appendTypenameCache[cacheKey] = (doc, transformed);
         results.add(transformed);
       } on Exception catch (e) {
         failedDocuments.add(documentName);
@@ -1035,9 +1046,12 @@ class BatchedASTProcessor {
             '$fragmentKey|${_generateTransformersKey(transformers)}';
 
         // Check fragment AppendTypename-specific cache
-        if (_fragmentAppendTypenameCache.containsKey(cacheKey)) {
+        if (_fragmentAppendTypenameCache[cacheKey] case (
+          final source,
+          final cached,
+        ) when source == fragment) {
           _metrics.cacheHits++;
-          results.add(_fragmentAppendTypenameCache[cacheKey]!);
+          results.add(cached);
           continue;
         }
 
@@ -1087,7 +1101,7 @@ class BatchedASTProcessor {
           );
         }
 
-        _fragmentAppendTypenameCache[cacheKey] = transformed;
+        _fragmentAppendTypenameCache[cacheKey] = (fragment, transformed);
         results.add(transformed);
       } on Exception catch (e) {
         failedFragments.add(fragmentName);
@@ -1256,8 +1270,11 @@ class BatchedASTProcessor {
       final docKey = _generateDocumentKey(doc);
 
       // Check individual document cache
-      if (_transformCache.containsKey(docKey)) {
-        results.add(_transformCache[docKey]!);
+      if (_transformCache[docKey] case (
+        final source,
+        final cached,
+      ) when source == doc) {
+        results.add(cached);
         continue;
       }
 
@@ -1273,7 +1290,7 @@ class BatchedASTProcessor {
         span: transformed.span,
       );
 
-      _transformCache[docKey] = finalDoc;
+      _transformCache[docKey] = (doc, finalDoc);
       results.add(finalDoc);
     }
 
@@ -1312,7 +1329,7 @@ class BatchedASTProcessor {
     for (final deferred in group) {
       final docKey = _generateDocumentKey(deferred.document);
 
-      if (!_transformCache.containsKey(docKey)) {
+      if (_transformCache[docKey]?.$1 != deferred.document) {
         var transformed = deferred.document;
         for (final transformer in deferred.transformers) {
           transformed = _applyTransformerToDocument(transformed, transformer);
@@ -1323,7 +1340,7 @@ class BatchedASTProcessor {
           span: transformed.span,
         );
 
-        _transformCache[docKey] = finalDoc;
+        _transformCache[docKey] = (deferred.document, finalDoc);
       }
     }
   }
@@ -1333,10 +1350,7 @@ class BatchedASTProcessor {
     List<TransformingVisitor> transformers,
   ) {
     final docHashes = documents.map(_generateDocumentKey).join(',');
-    final transformerTypes = transformers
-        .map((t) => t.runtimeType.toString())
-        .join(',');
-    return '$docHashes|$transformerTypes';
+    return '$docHashes|${_generateTransformersKey(transformers)}';
   }
 
   String _generateDocumentKey(DocumentNode document) {

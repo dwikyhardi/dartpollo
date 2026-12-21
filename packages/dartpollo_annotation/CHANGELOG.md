@@ -1,3 +1,7 @@
+## 0.1.0-alpha.8
+
+- `imports` of a `dart_type` in `build.yaml` is now optional. Before, `dart_type: {name: DateTime}` without `imports` stopped the build with a type error
+
 ## 0.1.0-alpha.7
 
 - Link the documentation website from package metadata and the README

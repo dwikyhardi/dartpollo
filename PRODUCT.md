@@ -33,6 +33,7 @@ Developers add packages through pub, configure `build.yaml`, keep GraphQL schema
 - In-memory and Hive-backed caching with per-request policies and TTL.
 - Dio-based HTTP transport, custom GQL link chains, streaming, cancellation, and typed transport errors.
 - Consumer examples are verified against published `0.1.0-alpha.6`; the checkout targets the `0.1.0-alpha.7` documentation release, which changes metadata and READMEs without changing package APIs. Documentation must not imply API stability. The workspace SDK is `^3.12.1` and CI uses Dart 3.14.0, both distinct from the package SDK floor.
+- The documentation site has a playground that runs the checkout's generator in the visitor's browser. It has no server of its own, needs no AI, and sends a request only when the visitor asks, straight to the GraphQL address they typed.
 - The primary content journey is a runnable Dart consumer example followed by practical generated API recipes; Flutter UI recipes are secondary.
 
 ## Evidence on Hand
