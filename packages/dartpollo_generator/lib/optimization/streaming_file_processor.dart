@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'dart:developer' as dev;
 
 import 'package:build/build.dart';
+import 'package:dartpollo_generator/generator/graphql_source.dart';
 import 'package:gql/ast.dart';
-import 'package:gql/language.dart';
 
 /// Advanced file processor that implements streaming and chunked processing
 /// for large GraphQL files to reduce memory usage and improve performance.
@@ -187,7 +187,7 @@ class StreamingFileProcessor {
     // Parse any remaining content
     if (contentBuffer.isNotEmpty) {
       try {
-        final remainingDoc = parseString(
+        final remainingDoc = parseGraphQL(
           contentBuffer.toString(),
           url: assetId.path,
         );
@@ -208,7 +208,7 @@ class StreamingFileProcessor {
     AssetId assetId,
   ) async {
     final content = await buildStep.readAsString(assetId);
-    final document = parseString(content, url: assetId.path);
+    final document = parseGraphQL(content, url: assetId.path);
 
     _updateStats('totalFilesProcessed', 1);
     _updateStats('totalBytesProcessed', utf8.encode(content).length);
@@ -226,7 +226,7 @@ class StreamingFileProcessor {
     for (final boundary in documentBoundaries) {
       try {
         final docContent = content.substring(boundary.start, boundary.end);
-        final document = parseString(docContent);
+        final document = parseGraphQL(docContent);
         documents.add(document);
 
         // Remove processed content from buffer

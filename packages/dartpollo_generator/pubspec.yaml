@@ -1,5 +1,5 @@
 name: dartpollo_generator
-version: 0.1.0-alpha.8
+version: 0.1.0-alpha.9
 
 description: Code generator for the dartpollo GraphQL client. Builds Dart types from GraphQL schemas and queries.
 repository: https://github.com/dwikyhardi/dartpollo

@@ -6,6 +6,7 @@ import 'package:dart_style/dart_style.dart';
 import 'package:dartpollo_annotation/schema/schema_options.dart';
 import 'package:dartpollo_generator/builder.dart';
 import 'package:dartpollo_generator/generator/fragment_processor.dart';
+import 'package:dartpollo_generator/generator/graphql_source.dart';
 import 'package:dartpollo_generator/optimization/batched_ast_processor.dart';
 import 'package:dartpollo_generator/transformer/add_typename_transformer.dart';
 import 'package:glob/glob.dart';
@@ -93,7 +94,7 @@ Future<List<Map<String, Object?>>> _operations(
   List<DocumentNode> parse(String? glob) => [
     if (glob != null)
       for (final path in _matching(files, glob))
-        parseString(files[path]!, url: path),
+        parseGraphQL(files[path]!, url: path),
   ];
 
   try {

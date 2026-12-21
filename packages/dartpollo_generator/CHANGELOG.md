@@ -1,3 +1,8 @@
+## 0.1.0-alpha.9
+
+- A non-null variable with a default value, such as `$x: Int! = 1`, is now optional in the generated arguments, as the GraphQL spec says. Its field is nullable and left out of the variables when it is null, so the server uses the default
+- Text in a schema or an operation now has the value the GraphQL spec gives it. `gql` 1.0.1 read an escaped backslash before `u0041`, as in `"\\u0041"`, as `A`, and removed the indentation of a block string from its first line too
+
 ## 0.1.0-alpha.8
 
 - **Security:** text from a schema or an operation can no longer become code in the generated Dart. Deprecation reasons and text values were not fully escaped. Update before you generate code from a schema you do not control.

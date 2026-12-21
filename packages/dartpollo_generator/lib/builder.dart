@@ -12,13 +12,13 @@ import 'package:dartpollo_generator/generator/data/query_definition.dart'
 import 'package:dartpollo_generator/services/file_service.dart';
 import 'package:glob/glob.dart';
 import 'package:gql/ast.dart';
-import 'package:gql/language.dart';
 import 'package:pub_semver/pub_semver.dart' show Version;
 import 'package:source_gen/source_gen.dart';
 
 import 'generator.dart';
 import 'generator/data/library_definition.dart';
 import 'generator/errors.dart';
+import 'generator/graphql_source.dart';
 import 'generator/print_helpers.dart';
 import 'optimization/batched_ast_processor.dart';
 import 'optimization/streaming_file_processor.dart';
@@ -191,7 +191,7 @@ class GraphQLQueryBuilder implements SharedPartBuilder {
 
     return schemaAssetStream
         .asyncMap(
-          (asset) async => parseString(
+          (asset) async => parseGraphQL(
             await buildStep.readAsString(asset),
             url: asset.path,
           ),
@@ -247,7 +247,7 @@ class GraphQLQueryBuilder implements SharedPartBuilder {
     if (assetIds.isNotEmpty) {
       documents = await Future.wait(
         assetIds.map(
-          (asset) async => parseString(
+          (asset) async => parseGraphQL(
             await buildStep.readAsString(asset),
             url: asset.path,
           ),
