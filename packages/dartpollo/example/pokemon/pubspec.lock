@@ -150,7 +150,7 @@ packages:
       path: "../../../dartpollo_annotation"
       relative: true
     source: path
-    version: "0.1.0-alpha.7"
+    version: "0.1.0-alpha.8"
   dartpollo_generator:
     dependency: "direct dev"
     description:

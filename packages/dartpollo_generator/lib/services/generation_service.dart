@@ -7,8 +7,6 @@ import 'package:dartpollo_generator/generator/fragment_processor.dart';
 import 'package:dartpollo_generator/generator/helpers.dart';
 import 'package:dartpollo_generator/visitor/canonical_visitor.dart';
 import 'package:dartpollo_generator/visitor/generator_visitor.dart';
-import 'package:dartpollo_generator/visitor/object_type_definition_visitor.dart';
-import 'package:dartpollo_generator/visitor/schema_definition_visitor.dart';
 import 'package:gql/ast.dart';
 
 import 'file_service.dart';
@@ -307,9 +305,6 @@ class GenerationService {
   (String, String) _determineRootTypeAndSuffix(
     OperationDefinitionNode operation,
   ) {
-    final schemaVisitor = SchemaDefinitionVisitor();
-    schemaService.schema.accept(schemaVisitor);
-
     String suffix;
     switch (operation.type) {
       case OperationType.subscription:
@@ -321,7 +316,11 @@ class GenerationService {
     }
 
     final rootTypeName =
-        (schemaVisitor.schemaDefinitionNode?.operationTypes ?? [])
+        (schemaService.schema.definitions
+                    .whereType<SchemaDefinitionNode>()
+                    .lastOrNull
+                    ?.operationTypes ??
+                [])
             .firstWhereOrNull((e) => e.operation == operation.type)
             ?.type
             .name
@@ -333,10 +332,10 @@ class GenerationService {
 
   /// Finds the parent type definition for a root type name.
   ObjectTypeDefinitionNode _findParentType(String rootTypeName) {
-    final objectVisitor = ObjectTypeDefinitionVisitor();
-    schemaService.schema.accept(objectVisitor);
-
-    final parentType = objectVisitor.getByName(rootTypeName);
+    // Runs for every operation, so it must not walk into the types.
+    final parentType = schemaService.schema.definitions
+        .whereType<ObjectTypeDefinitionNode>()
+        .firstWhereOrNull((type) => type.name.value == rootTypeName);
     if (parentType == null) {
       throw MissingRootTypeException(rootTypeName);
     }

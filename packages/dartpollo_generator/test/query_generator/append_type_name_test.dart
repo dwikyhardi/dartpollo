@@ -1,3 +1,6 @@
+import 'package:build/build.dart';
+import 'package:build_test/build_test.dart';
+import 'package:dartpollo_generator/builder.dart';
 import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:test/test.dart';
 
@@ -801,5 +804,92 @@ class CustomQuery extends GraphQLQuery<Custom$QueryRoot, JsonSerializable> {
         generateHelpers: true,
       ),
     );
+  });
+
+  group('One builder for several builds', () {
+    const userSchema = '''
+      enum Kind { a b }
+      type User { id: ID! name(kind: Kind, size: Int): String }
+      type Query { user(id: Int): User }
+    ''';
+
+    /// The generated code for each operation file, with `append_type_name`.
+    Future<List<String>> build(
+      GraphQLQueryBuilder builder,
+      List<String> queries, {
+      String schema = userSchema,
+    }) async {
+      final result = await testBuilder(
+        builder,
+        {
+          'app|schema.graphql': schema,
+          for (final (i, query) in queries.indexed) 'app|lib/$i.graphql': query,
+        },
+        rootPackage: 'app',
+        flattenOutput: true,
+      );
+      expect(result.succeeded, isTrue);
+      return [
+        for (final id in result.outputs)
+          result.readerWriter.testing.readString(id),
+      ];
+    }
+
+    GraphQLQueryBuilder builder(List<String> typeNameFields) =>
+        GraphQLQueryBuilder(
+          BuilderOptions({
+            'schema_mapping': [
+              for (final (i, field) in typeNameFields.indexed)
+                {
+                  'schema': 'schema.graphql',
+                  'queries_glob': 'lib/$i.graphql',
+                  'append_type_name': true,
+                  'type_name_field': field,
+                },
+            ],
+          }),
+        );
+
+    for (final (what, before, after) in [
+      ('argument', '{ user(id: 1) { id } }', '{ user(id: 2) { id } }'),
+      (
+        'variable default',
+        r'query A($i: Int = 1) { user(id: $i) { id } }',
+        r'query A($i: Int = 2) { user(id: $i) { id } }',
+      ),
+      (
+        'directive',
+        '{ user { id @skip(if: true) } }',
+        '{ user { id @skip(if: false) } }',
+      ),
+      (
+        'fragment argument',
+        'query A { user { ...F } } fragment F on User { name(size: 1) }',
+        'query A { user { ...F } } fragment F on User { name(size: 2) }',
+      ),
+      (
+        'argument from a variable to an enum value with its name',
+        r'query A($a: Kind) { user { name(kind: $a) } }',
+        r'query A($a: Kind) { user { name(kind: a) } }',
+      ),
+    ]) {
+      test('gives the new document after a changed $what', () async {
+        final kept = builder(['__typename']);
+        final old = await build(kept, [before]);
+        final fresh = await build(builder(['__typename']), [after]);
+        expect(fresh, isNot(old));
+        expect(await build(kept, [after]), fresh);
+      });
+    }
+
+    test('keeps the type name field of each mapping', () async {
+      const queries = ['{ user { id } }', '{ user { id } }'];
+      final kept = builder(['__typename', 'kind']);
+      final first = await build(kept, queries);
+      expect(first.last, contains("NameNode(value: 'kind')"));
+      // Only the schema changes, so the documents come from the cache.
+      final second = await build(kept, queries, schema: '$userSchema # new');
+      expect(second, first);
+    });
   });
 }
