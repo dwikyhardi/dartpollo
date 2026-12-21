@@ -34,7 +34,7 @@ jobs:
       # The site build compiles the generator for the playground.
       - uses: dart-lang/setup-dart@v1
         with:
-          sdk: 3.12.1
+          sdk: 3.14.0
       - uses: actions/configure-pages@v5
       - run: npm ci
         working-directory: docs

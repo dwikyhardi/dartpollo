@@ -45,7 +45,7 @@ Run `npm run build:generator` again after changing this package or the generator
 dart pub upgrade
 ```
 
-With a newer Dart, pub picks packages that CI cannot use. `_PUB_TEST_SDK_VERSION=3.12.1 dart pub upgrade` makes pub resolve for 3.12.1 instead. That variable exists for pub's own tests, so check the result in CI.
+With a newer Dart, pub picks packages that CI cannot use. `_PUB_TEST_SDK_VERSION=3.14.0 dart pub upgrade` makes pub resolve for 3.14.0, the version CI uses, instead. That variable exists for pub's own tests, so check the result in CI.
 
 ## Limits
 
