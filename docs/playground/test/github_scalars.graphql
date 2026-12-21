@@ -1,0 +1,14 @@
+query repository_scalars($query: String!) {
+  search(first: 1, type: REPOSITORY, query: $query) {
+    nodes {
+      __typename
+      ... on Repository {
+        url
+        createdAt
+        pushedAt
+        defaultBranchRef { name target { oid } }
+        owner { __typename login ... on User { createdAt } }
+      }
+    }
+  }
+}

@@ -2,3 +2,5 @@ node_modules/
 dist/
 .astro/
 __pycache__/
+# Compiled from docs/playground by npm run build:generator
+src/playground/generated/

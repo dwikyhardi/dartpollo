@@ -1,11 +1,12 @@
 ---
+import { dartConstraint, generatorVersion } from '../data/versions.ts';
 import DocsLayout from '../layouts/DocsLayout.astro';
 const base = import.meta.env.BASE_URL;
 ---
 
 <DocsLayout title="Typed GraphQL generation for Dart" description="Generate typed Dart models and operation documents from local GraphQL schemas and operations.">
   <header class="home-intro">
-    <p class="status">Prerelease · 0.1.0-alpha.6 · Dart ^3.10.0</p>
+    <p class="status">Prerelease · {generatorVersion} · Dart {dartConstraint}</p>
     <h1>Generate the types.<br />Choose the client.</h1>
     <p><code>dartpollo_generator</code> turns local schema and operation files into typed Dart models and GraphQL documents. Use the generated code with your GraphQL client or the optional <code>dartpollo</code> runtime.</p>
     <div class="home-actions">

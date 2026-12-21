@@ -4,16 +4,31 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build:generator": "cd playground && dart pub get && dart compile js -O2 --no-source-maps -o ../src/playground/generated/generator.js web/generator.dart && cp pubspec.lock ../src/playground/generated/pubspec.lock",
+    "build": "npm run build:generator && astro build",
     "preview": "astro preview",
-    "check:links": "python3 scripts/check_links.py"
+    "check:links": "python3 scripts/check_links.py",
+    "test:generator": "cd playground && dart test",
+    "test:unit": "node --test \"tests/unit/*.test.ts\"",
+    "test:browser": "node --test --test-concurrency=1 \"tests/browser/*.test.ts\""
   },
   "dependencies": {
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/legacy-modes": "^6.5.5",
+    "@codemirror/lint": "^6.9.8",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.3",
+    "@lezer/highlight": "^1.2.5",
     "astro": "^7.4.12"
   },
   "allowScripts": {
     "esbuild@0.27.7": true,
     "esbuild@0.25.12": true,
     "sharp@0.34.5": true
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
   }
 }

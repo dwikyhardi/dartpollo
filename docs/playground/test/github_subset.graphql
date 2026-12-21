@@ -1,0 +1,33 @@
+# Hand-written subset of GitHub's public schema. The real one is not in this
+# repository and needs a token to fetch.
+scalar URI
+scalar DateTime
+scalar GitObjectID
+scalar GitRefname
+
+enum SearchType { ISSUE REPOSITORY USER DISCUSSION }
+
+interface Node { id: ID! }
+interface Actor { login: String! url: URI! }
+
+type Ref implements Node { id: ID! name: GitRefname! target: GitObject }
+type GitObject { oid: GitObjectID! }
+type Repository implements Node {
+  id: ID!
+  name: String!
+  url: URI!
+  createdAt: DateTime!
+  pushedAt: DateTime
+  defaultBranchRef: Ref
+  owner: Actor!
+}
+type User implements Node & Actor { id: ID! login: String! url: URI! createdAt: DateTime! }
+type Organization implements Node & Actor { id: ID! login: String! url: URI! }
+
+union SearchResultItem = Organization | Repository | User
+type SearchResultItemConnection { nodes: [SearchResultItem] }
+
+type Query {
+  viewer: User!
+  search(after: String, first: Int, query: String!, type: SearchType!): SearchResultItemConnection!
+}
