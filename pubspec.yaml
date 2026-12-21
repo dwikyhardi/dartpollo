@@ -8,6 +8,7 @@ workspace:
   - packages/dartpollo
   - packages/dartpollo_annotation
   - packages/dartpollo_generator
+  - packages/dartpollo_mock
 
 dev_dependencies:
   melos: ^7.8.1

@@ -1,0 +1,11 @@
+# A small schema for the check of the executables in
+# .github/workflows/mock-executables.yml.
+type Query {
+  products: [Product!]!
+}
+
+type Product {
+  id: ID!
+  name: String!
+  price: Float!
+}

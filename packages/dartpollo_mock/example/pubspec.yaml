@@ -1,0 +1,28 @@
+name: dartpollo_mock_example
+publish_to: none
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  dartpollo:
+    path: ../../dartpollo
+  equatable: ^2.0.8
+  gql: ^1.0.1
+  json_annotation: ^4.12.0
+
+dev_dependencies:
+  build_runner: ^2.10.0
+  dartpollo_generator:
+    path: ../../dartpollo_generator
+  dartpollo_mock:
+    path: ../
+  json_serializable: ^6.11.0
+  test: ^1.31.0
+
+# Use the packages of this repository, also where they need each other.
+dependency_overrides:
+  dartpollo:
+    path: ../../dartpollo
+  dartpollo_annotation:
+    path: ../../dartpollo_annotation

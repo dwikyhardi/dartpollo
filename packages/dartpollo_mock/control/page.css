@@ -1,0 +1,191 @@
+:root {
+  color-scheme: dark;
+  --canvas: #191a1c;
+  --header: #232529;
+  --raised: #2d3035;
+  --text: #ced0d6;
+  --secondary: #9da0a8;
+  --line: #34363b;
+  --line-strong: #45484f;
+  --blue: #83acfc;
+  --green: #73bd79;
+  --red: #f88a94;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 8rem; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--text);
+  font: 16px/1.5 system-ui, sans-serif;
+}
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+main:focus, #title:focus { outline: none; }
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 3;
+  padding: .6rem 1rem;
+  background: var(--raised);
+  color: var(--text);
+}
+.skip:focus { top: .5rem; }
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem 1.5rem;
+  padding: .5rem 1.25rem;
+  background: var(--header);
+  border-bottom: 1px solid var(--line);
+}
+header p { margin: 0; }
+.name { font-weight: 600; }
+.name span, .addresses span { color: var(--secondary); font-weight: 400; }
+/* One row per address: what it is for, the address, its copy button. */
+.addresses {
+  display: grid;
+  grid-template-columns: max-content minmax(0, max-content) max-content;
+  align-items: center;
+  gap: .25rem .75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.addresses li { display: contents; }
+.addresses span { text-align: right; }
+.connect .hint { margin: .25rem 0 0; }
+.connect .hint:empty { margin: 0; }
+.warning { margin-top: .25rem; color: var(--red); }
+nav {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  overflow-x: auto;
+  padding: 0 .5rem;
+  background: var(--header);
+  border-bottom: 1px solid var(--line-strong);
+}
+nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 .75rem;
+  color: var(--text);
+  text-decoration: none;
+}
+nav a:hover { background: var(--raised); }
+nav a:focus-visible { outline-offset: -2px; }
+main { max-width: 68rem; margin: 0 auto; padding: 1rem 1.25rem 4rem; }
+h1 { font-size: 1.5rem; margin: .5rem 0; }
+h2 { font-size: 1.2rem; margin: 0; }
+h3 { font-size: 1rem; margin: 0 0 .5rem; }
+section { padding: 1.5rem 0; border-top: 1px solid var(--line); }
+section > p { max-width: 70ch; color: var(--secondary); margin: .5rem 0 1rem; }
+.title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; margin: .75rem 0; }
+.pages { align-items: center; }
+.hint { color: var(--secondary); font-size: .9rem; margin: .5rem 0; }
+#status { min-height: 1.5rem; margin: 0 0 .5rem; color: var(--green); }
+#status.bad, #editor-error { color: var(--red); }
+.notice { max-width: 70ch; padding: .75rem 1rem; border: 1px solid var(--red); border-radius: 5px; }
+.lead { max-width: 70ch; }
+.drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .5rem;
+  max-width: 46rem;
+  margin: 1rem 0 2rem;
+  padding: 2rem 1rem;
+  text-align: center;
+  border: 2px dashed var(--line-strong);
+  border-radius: 7px;
+}
+.drop p { margin: 0; }
+.drop.over { border-color: var(--blue); background: var(--header); }
+#fetch-form { max-width: 46rem; }
+#fetch-address { width: 24rem; }
+label { display: inline-flex; flex-direction: column; gap: .25rem; font-size: .9rem; color: var(--secondary); }
+label.check { flex-direction: row; align-items: center; min-height: 44px; gap: .6rem; color: var(--text); font-size: 1rem; }
+input, select, textarea, button { font: inherit; color: var(--text); border-radius: 5px; }
+input, select, textarea {
+  min-height: 44px;
+  max-width: 100%;
+  padding: .4rem .6rem;
+  background: var(--canvas);
+  border: 1px solid #7b7f88;
+}
+::placeholder { color: #9498a1; opacity: 1; }
+input[type="checkbox"] { width: 22px; height: 22px; min-height: 0; flex: none; margin: 0; accent-color: var(--blue); }
+textarea { width: 100%; font: 14px/1.5 var(--mono); tab-size: 2; }
+#chance { width: 9rem; }
+button {
+  min-height: 44px;
+  padding: .4rem .9rem;
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+  white-space: nowrap;
+  cursor: pointer;
+}
+button:hover:not(:disabled) { border-color: var(--blue); }
+button:disabled { opacity: .55; cursor: default; }
+button.primary { background: #83acfc; border-color: #83acfc; color: #14161a; font-weight: 600; }
+code, td.mono { font-family: var(--mono); font-size: .9rem; }
+code { overflow-wrap: anywhere; }
+ul.plain { list-style: none; margin: 0 0 1rem; padding: 0; }
+ul.plain li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem 1rem;
+  padding: .25rem 0;
+  border-bottom: 1px solid var(--line);
+}
+ul.plain li > :first-child { flex: 1 1 20rem; }
+/* Narrow screens scroll the table, not the page. Positioned, so that hidden
+   texts inside it cannot widen the page. */
+.scroll { position: relative; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: .5rem .75rem .5rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; color: var(--secondary); font-size: .9rem; white-space: nowrap; }
+td { overflow-wrap: anywhere; }
+td.mono, td.whole { white-space: nowrap; }
+td:last-child button { min-height: 44px; }
+.good { color: var(--green); }
+.bad { color: var(--red); }
+dialog {
+  width: min(46rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  padding: 1.25rem;
+  background: var(--header);
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+}
+dialog::backdrop { background: rgb(0 0 0 / .6); }
+dialog label { display: block; margin: .75rem 0 .25rem; }
+summary { min-height: 44px; display: list-item; padding: .6rem 0; cursor: pointer; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: .15rem 1rem; margin: 0 0 1rem; font: 14px/1.5 var(--mono); }
+dt { color: var(--secondary); }
+dd { margin: 0; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+@media (max-width: 40rem) {
+  main { padding: .75rem 1rem 3rem; }
+  .row label { flex: 1 1 100%; }
+  #chance, #fetch-address { width: 100%; }
+  .addresses { grid-template-columns: minmax(0, 1fr) max-content; }
+  .addresses span { grid-column: 1 / -1; text-align: left; }
+}

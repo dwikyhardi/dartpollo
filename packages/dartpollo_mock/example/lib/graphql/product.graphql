@@ -1,0 +1,13 @@
+query Product($id: ID!) {
+  product(id: $id) {
+    name
+    reviews(first: 3) {
+      totalCount
+      nodes {
+        author
+        rating
+        text
+      }
+    }
+  }
+}

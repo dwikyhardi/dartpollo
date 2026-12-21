@@ -1,0 +1,50 @@
+scalar DateTime
+
+enum Stock { AVAILABLE LOW SOLD_OUT }
+
+type Product {
+  id: ID!
+  name: String!
+  price: Float!
+  stock: Stock!
+  imageUrl: String
+  reviews(first: Int = 10, after: String): ReviewConnection!
+}
+
+type Review {
+  id: ID!
+  product: Product!
+  author: String!
+  rating: Int!
+  text: String
+  createdAt: DateTime!
+}
+
+type ReviewConnection {
+  nodes: [Review!]!
+  totalCount: Int!
+  pageInfo: PageInfo!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  endCursor: String
+}
+
+type Query {
+  products(stock: Stock, limit: Int, offset: Int): [Product!]!
+  product(id: ID!): Product
+}
+
+input AddReviewInput {
+  productId: ID!
+  author: String!
+  rating: Int!
+  text: String
+}
+
+type Mutation {
+  addReview(input: AddReviewInput!): Review!
+  deleteReview(id: ID!): Boolean!
+  markHelpful(reviewId: ID!): Review!
+}

@@ -1,0 +1,6 @@
+mutation AddReview($input: AddReviewInput!) {
+  addReview(input: $input) {
+    id
+    rating
+  }
+}

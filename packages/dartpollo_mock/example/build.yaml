@@ -1,0 +1,20 @@
+targets:
+  $default:
+    sources:
+      - $package$
+      - pubspec.yaml
+      - lib/**
+      - schema.graphql
+    builders:
+      dartpollo_generator|dartpollo:
+        options:
+          generate_queries: true
+          ignore_for_file:
+            - must_be_immutable
+          schema_mapping:
+            - schema: schema.graphql
+              queries_glob: lib/graphql/products.graphql
+            - schema: schema.graphql
+              queries_glob: lib/graphql/product.graphql
+            - schema: schema.graphql
+              queries_glob: lib/graphql/add_review.graphql
