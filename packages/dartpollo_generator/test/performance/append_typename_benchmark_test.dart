@@ -25,130 +25,117 @@ void main() {
     });
 
     group('Processing Time Benchmarks', () {
-      test('should measure batched vs individual AppendTypename processing time', () async {
-        // Create a substantial set of documents for meaningful performance comparison
-        final documents = <DocumentNode>[];
+      test(
+        'batched AppendTypename matches individual runs and reuses its cache',
+        () async {
+          // Create a substantial set of documents for meaningful performance comparison
+          final documents = <DocumentNode>[];
 
-        // Add 200 simple queries
-        for (var i = 0; i < 200; i++) {
-          documents.add(_createSimpleQuery('SimpleQuery$i'));
-        }
+          // Add 200 simple queries
+          for (var i = 0; i < 200; i++) {
+            documents.add(_createSimpleQuery('SimpleQuery$i'));
+          }
 
-        // Add 100 complex nested queries
-        for (var i = 0; i < 100; i++) {
-          documents.add(_createComplexNestedQuery('ComplexQuery$i'));
-        }
+          // Add 100 complex nested queries
+          for (var i = 0; i < 100; i++) {
+            documents.add(_createComplexNestedQuery('ComplexQuery$i'));
+          }
 
-        // Add 50 queries with multiple operations
-        for (var i = 0; i < 50; i++) {
-          documents.add(_createMultiOperationQuery('MultiQuery$i'));
-        }
+          // Add 50 queries with multiple operations
+          for (var i = 0; i < 50; i++) {
+            documents.add(_createMultiOperationQuery('MultiQuery$i'));
+          }
 
-        final transformers = [AppendTypename('__typename')];
+          final transformers = [AppendTypename('__typename')];
 
-        // Measure individual processing time (baseline)
-        final individualTimes = <int>[];
-        for (var run = 0; run < 3; run++) {
-          final stopwatch = Stopwatch()..start();
-          final individualResults = <DocumentNode>[];
+          // Measure individual processing time (baseline)
+          final individualTimes = <int>[];
+          late List<DocumentNode> firstIndividualResults;
+          for (var run = 0; run < 3; run++) {
+            final stopwatch = Stopwatch()..start();
+            final individualResults = <DocumentNode>[];
 
-          for (final doc in documents) {
-            individualResults.add(
-              _processDocumentIndividually(doc, transformers),
+            for (final doc in documents) {
+              individualResults.add(
+                _processDocumentIndividually(doc, transformers),
+              );
+            }
+
+            stopwatch.stop();
+            individualTimes.add(stopwatch.elapsedMilliseconds);
+
+            // Validate results for first run
+            if (run == 0) {
+              expect(individualResults.length, equals(documents.length));
+              _validateAppendTypenameResults(individualResults, '__typename');
+              firstIndividualResults = individualResults;
+            }
+          }
+
+          // Clear caches to ensure fair comparison
+          batchedProcessor.clearCaches();
+
+          // Measure batched processing time
+          final batchedTimes = <int>[];
+          final batchedRuns = <List<DocumentNode>>[];
+          for (var run = 0; run < 3; run++) {
+            final stopwatch = Stopwatch()..start();
+            final batchedResults = await batchedProcessor.processBatch(
+              documents,
+              transformers,
             );
+            stopwatch.stop();
+            batchedTimes.add(stopwatch.elapsedMilliseconds);
+            batchedRuns.add(batchedResults);
+
+            // Validate results for first run
+            if (run == 0) {
+              expect(batchedResults.length, equals(documents.length));
+              _validateAppendTypenameResults(batchedResults, '__typename');
+            }
           }
 
-          stopwatch.stop();
-          individualTimes.add(stopwatch.elapsedMilliseconds);
+          // Calculate performance metrics
+          final avgIndividualTime =
+              individualTimes.reduce((a, b) => a + b) / individualTimes.length;
+          final avgBatchedTime =
+              batchedTimes.reduce((a, b) => a + b) / batchedTimes.length;
+          final performanceImprovement =
+              (avgIndividualTime - avgBatchedTime) / avgIndividualTime * 100;
 
-          // Validate results for first run
-          if (run == 0) {
-            expect(individualResults.length, equals(documents.length));
-            _validateAppendTypenameResults(individualResults, '__typename');
-          }
-        }
-
-        // Clear caches to ensure fair comparison
-        batchedProcessor.clearCaches();
-
-        // Measure batched processing time
-        final batchedTimes = <int>[];
-        for (var run = 0; run < 3; run++) {
-          final stopwatch = Stopwatch()..start();
-          final batchedResults = await batchedProcessor.processBatch(
-            documents,
-            transformers,
+          developer.log(
+            'AppendTypename Processing Time Benchmark:',
+            level: Level.INFO.value,
+            name: 'BENCHMARK',
           );
-          stopwatch.stop();
-          batchedTimes.add(stopwatch.elapsedMilliseconds);
+          developer.log(
+            '  Documents processed: ${documents.length}',
+            level: Level.INFO.value,
+            name: 'BENCHMARK',
+          );
+          developer.log(
+            '  Individual processing: ${avgIndividualTime.toStringAsFixed(2)}ms (avg)',
+            level: Level.INFO.value,
+            name: 'BENCHMARK',
+          );
+          developer.log(
+            '  Batched processing: ${avgBatchedTime.toStringAsFixed(2)}ms (avg)',
+            level: Level.INFO.value,
+            name: 'BENCHMARK',
+          );
+          developer.log(
+            '  Performance improvement: ${performanceImprovement.toStringAsFixed(1)}%',
+            level: Level.INFO.value,
+            name: 'BENCHMARK',
+          );
 
-          // Validate results for first run
-          if (run == 0) {
-            expect(batchedResults.length, equals(documents.length));
-            _validateAppendTypenameResults(batchedResults, '__typename');
-          }
-        }
-
-        // Calculate performance metrics
-        final avgIndividualTime =
-            individualTimes.reduce((a, b) => a + b) / individualTimes.length;
-        final avgBatchedTime =
-            batchedTimes.reduce((a, b) => a + b) / batchedTimes.length;
-        final performanceImprovement =
-            (avgIndividualTime - avgBatchedTime) / avgIndividualTime * 100;
-
-        developer.log(
-          'AppendTypename Processing Time Benchmark:',
-          level: Level.INFO.value,
-          name: 'BENCHMARK',
-        );
-        developer.log(
-          '  Documents processed: ${documents.length}',
-          level: Level.INFO.value,
-          name: 'BENCHMARK',
-        );
-        developer.log(
-          '  Individual processing: ${avgIndividualTime.toStringAsFixed(2)}ms (avg)',
-          level: Level.INFO.value,
-          name: 'BENCHMARK',
-        );
-        developer.log(
-          '  Batched processing: ${avgBatchedTime.toStringAsFixed(2)}ms (avg)',
-          level: Level.INFO.value,
-          name: 'BENCHMARK',
-        );
-        developer.log(
-          '  Performance improvement: ${performanceImprovement.toStringAsFixed(1)}%',
-          level: Level.INFO.value,
-          name: 'BENCHMARK',
-        );
-
-        // Performance assertions - batched should be at least as fast or better
-        if (avgIndividualTime > 0) {
-          // Add small epsilon to avoid floating-point precision failures
-          expect(
-            avgBatchedTime,
-            lessThanOrEqualTo(avgIndividualTime * 10.0 + 1.0),
-          ); // Allow 900% tolerance for benchmark (+ 1ms epsilon)
-
-          // For large document sets, batched processing should show improvement
-          // Note: With small absolute times (few ms), percentage differences
-          // can swing wildly due to OS scheduling jitter, so use a very
-          // generous threshold to avoid flaky failures.
-          if (documents.length >= 300) {
-            expect(
-              performanceImprovement,
-              greaterThanOrEqualTo(-10000.0),
-            ); // Should not be more than 10000% slower (very generous for noisy ms-level timings)
-          }
-        } else {
-          // If individual processing is too fast to measure, just ensure batched completes
-          expect(
-            avgBatchedTime,
-            lessThan(1000),
-          ); // Should complete within 1 second
-        }
-      });
+          // Times of a few milliseconds vary by chance and could stop a release
+          // on main, so they are only logged. This checks what they rest on.
+          expect(batchedRuns.first, firstIndividualResults);
+          expect(batchedRuns[1], same(batchedRuns.first));
+          expect(batchedRuns[2], same(batchedRuns.first));
+        },
+      );
 
       test(
         'should benchmark AppendTypename with complex nested structures',

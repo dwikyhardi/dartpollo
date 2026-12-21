@@ -6,7 +6,22 @@ import 'package:dartpollo_generator/services/generation_service.dart';
 import 'package:dartpollo_generator/services/schema_service.dart';
 import 'package:dartpollo_generator/visitor/canonical_visitor.dart';
 import 'package:gql/ast.dart';
+import 'package:gql/language.dart';
 import 'package:test/test.dart';
+
+/// A schema that counts how often all of it is walked.
+// ignore: must_be_immutable
+class _CountedSchema extends DocumentNode {
+  _CountedSchema(DocumentNode schema) : super(definitions: schema.definitions);
+
+  int walks = 0;
+
+  @override
+  R accept<R>(Visitor<R> v) {
+    walks++;
+    return super.accept(v);
+  }
+}
 
 void main() {
   group('GenerationService', () {
@@ -290,6 +305,32 @@ void main() {
 
         expect(result.basename, equals('integration_test.graphql'));
         expect(result.customImports, isA<List<String>>());
+      });
+
+      test('should not walk the schema again for every operation', () {
+        int walks(int operations) {
+          final schema = _CountedSchema(basicSchema);
+          GenerationService(
+            schemaService: SchemaService(schema),
+            fileService: FileService.instance,
+          ).generateLibrary(
+            'many.graphql.dart',
+            [
+              parseString(
+                [
+                  for (var i = 0; i < operations; i++)
+                    'query Q$i { user(id: 1) { id } }',
+                ].join(),
+              ),
+            ],
+            basicOptions,
+            basicSchemaMap,
+            [],
+          );
+          return schema.walks;
+        }
+
+        expect(walks(20), walks(1));
       });
     });
   });
