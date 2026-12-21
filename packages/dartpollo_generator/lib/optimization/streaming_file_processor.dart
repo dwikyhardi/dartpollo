@@ -38,7 +38,7 @@ class StreamingFileProcessor {
 
     // Use streaming for files larger than 1MB
     if (fileSize > 1024 * 1024) {
-      return _processFileStreaming(
+      return await _processFileStreaming(
         buildStep,
         assetId,
         chunkSize: chunkSize,
@@ -46,7 +46,7 @@ class StreamingFileProcessor {
       );
     } else {
       // Use regular processing for smaller files
-      return _processFileRegular(buildStep, assetId);
+      return await _processFileRegular(buildStep, assetId);
     }
   }
 

@@ -37,5 +37,5 @@ jobs:
     uses: dart-lang/setup-dart/.github/workflows/publish.yml@v1
     with:
       working-directory: packages/dartpollo_annotation
-      sdk: 3.12.1
+      sdk: 3.14.0
       use-flutter: false
