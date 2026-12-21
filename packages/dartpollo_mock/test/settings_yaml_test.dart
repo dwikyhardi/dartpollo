@@ -52,6 +52,7 @@ server:
   port: 4100
   path: /api
   origins: ["https://app.example.com"]
+  allowedHosts: [shop.test, .dev.example.test]
   lan: true
   stateFile: state.json
   logVariables: true
@@ -80,6 +81,7 @@ server:
     expect(server.schema, ['a.graphql', 'b.graphql']);
     expect((server.port, server.path), (4100, '/api'));
     expect(server.origins, ['https://app.example.com']);
+    expect(server.allowedHosts, ['shop.test', '.dev.example.test']);
     expect((server.lan, server.stateFile), (true, 'state.json'));
     expect(server.logVariables, isTrue);
 
@@ -155,6 +157,11 @@ server:
         contains('"https://a.example.com/x" is not an origin'),
       ],
     );
+    expect(problems('server: {allowedHosts: ["*", "", .com]}'), [
+      startsWith('mock.yaml:1:'),
+      contains('""'),
+      contains('".com"'),
+    ]);
     expect(problems('types: [User'), [startsWith('mock.yaml:1:')]);
     expect(problems('- a'), [contains('Expected names with values')]);
   });

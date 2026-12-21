@@ -10,6 +10,7 @@ import '../engine/execute.dart' show ExecutionResult;
 import '../file.dart';
 import '../link.dart';
 import '../settings.dart';
+import '../settings_check.dart' show allowedHostProblem;
 import 'control_api.dart';
 import 'guard.dart';
 import 'multipart.dart';
@@ -82,6 +83,11 @@ class MockServer {
     String Function(String fileName, String text)? saveSchema,
     String? Function()? whyCannotSave,
   ) async {
+    for (final name in settings.allowedHosts) {
+      if (allowedHostProblem(name) case final problem?) {
+        throw MockServerException(problem);
+      }
+    }
     final addresses = settings.lan
         ? await _readAddresses()
         : const <InternetAddress>[];
@@ -502,7 +508,8 @@ class MockServer {
     }
     await _checkHost(
       request,
-      (name) => '$open The control page does not open with the name "$name".',
+      (name) =>
+          '$open The control page does not open with the name "$name". $_allowHint',
     );
     checkOrigin(request);
   }
@@ -514,11 +521,16 @@ class MockServer {
     String Function(String name) message,
   ) async {
     final name = hostName(request);
-    if (name == null || isLocalName(name)) return;
+    if (name == null ||
+        isLocalName(name) ||
+        allowsHost(_settings.allowedHosts, name)) {
+      return;
+    }
     if (_settings.lan && await _isNetworkName(name)) return;
     final shown = _shown(name);
     _log(
-      'Refused a request for the name "$shown". Use 127.0.0.1 or localhost.',
+      'Refused a request for the name "$shown". Use 127.0.0.1 or localhost, '
+      'or --allow-host for a name of your own that points to this computer.',
     );
     throw Refusal(403, message(shown));
   }
@@ -538,6 +550,10 @@ class MockServer {
     _addresses = await _readAddresses();
     return isKnown();
   }
+
+  static const _allowHint =
+      'If the name is your own and points to this computer, start the mock '
+      'server with --allow-host and the name.';
 
   /// [text] from outside, as harmless characters for messages and the log.
   static String _shown(String text) {
@@ -572,7 +588,7 @@ class MockServer {
         return 'The mock server does not answer to the name "$name". On this '
             'computer, use http://127.0.0.1:$port$path or '
             'http://localhost:$port$path, and in the Android emulator '
-            'http://10.0.2.2:$port$path. $phone';
+            'http://10.0.2.2:$port$path. $phone $_allowHint';
       });
       await _answer(request, headers);
     } on Refusal catch (e) {

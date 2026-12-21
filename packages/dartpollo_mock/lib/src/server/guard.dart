@@ -38,16 +38,30 @@ String? hostName(HttpRequest request) {
 }
 
 /// Whether [name], a host name in lower case, always means this computer:
-/// for apps on it, in the Android emulator (10.0.2.2) and in Docker
-/// containers (host.docker.internal). A website cannot point these names at
-/// this computer, unlike its own names (DNS rebinding).
+/// for apps on it, in the Android emulator (10.0.2.2), in the Genymotion
+/// emulator (10.0.3.2) and in Docker containers (host.docker.internal). A
+/// website cannot point these names at this computer, unlike its own names
+/// (DNS rebinding).
 bool isLocalName(String name) {
   if (InternetAddress.tryParse(name) case final address?) {
-    return isLoopback(address) || name == '10.0.2.2';
+    return isLoopback(address) || name == '10.0.2.2' || name == '10.0.3.2';
   }
   return name == 'localhost' ||
       name.endsWith('.localhost') ||
       name == 'host.docker.internal';
+}
+
+/// Whether [name], a host name in lower case, is one of [allowed]. An entry
+/// with a leading dot also allows every name under it.
+bool allowsHost(Iterable<String> allowed, String name) {
+  for (final entry in allowed.map((entry) => entry.toLowerCase())) {
+    if (name == entry ||
+        entry.startsWith('.') &&
+            (name == entry.substring(1) || name.endsWith(entry))) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /// Refuses other websites.

@@ -82,6 +82,24 @@ void main() {
     await taken.close();
     expect(await run([good], env: {'DARTPOLLO_MOCK_LAN': 'maybe'}), 1);
     expect(lines.last, contains('must be true or false'));
+    // A list of names that allows every name, or an empty one.
+    expect(await run([good, '--allow-host', '*']), 1);
+    expect(lines.join('\n'), contains('"*" cannot be in "allowedHosts"'));
+    expect(
+      await run([good], env: {'DARTPOLLO_MOCK_ALLOW_HOSTS': 'shop.test,'}),
+      1,
+    );
+    expect(lines.last, contains('"" cannot be in "allowedHosts"'));
+    // Also while the server waits for a schema.
+    final waiting = await runCommand(
+      ['--allow-host', '', '--no-open', '--port', '0'],
+      environment: const {},
+      out: lines.add,
+      interactive: true,
+      folder: folder.path,
+    );
+    expect(waiting, 1);
+    expect(lines.last, contains('"" cannot be in "allowedHosts"'));
     // Without a person to add one, no schema stops the command.
     expect(await runCommand([], out: lines.add, folder: folder.path), 1);
     expect(lines.last, startsWith('Which schema?'));
@@ -106,6 +124,7 @@ void main() {
     expect(examples.failures, hasLength(4));
     expect(examples.mutations, contains('likePost'));
     expect(examples.server.origins, contains('https://app.example.com'));
+    expect(examples.server.allowedHosts, ['shop.test']);
     MockApi(shopSchema, settings: examples);
 
     expect(await run(['init', schema, '--settings', settings]), 1);
@@ -167,6 +186,7 @@ types: {Query: {fields: {name: One}}}
         'DARTPOLLO_MOCK_SEED': '5',
         'DARTPOLLO_MOCK_LAN': 'true',
         'DARTPOLLO_MOCK_ORIGINS': 'https://app.example.com',
+        'DARTPOLLO_MOCK_ALLOW_HOSTS': 'shop.test, .dev.example.test',
       },
       out: lines.add,
       stop: stop.future,
@@ -175,6 +195,10 @@ types: {Query: {fields: {name: One}}}
         expect(settings.seed, 5);
         expect(settings.server.lan, isTrue);
         expect(settings.server.origins, ['https://app.example.com']);
+        expect(settings.server.allowedHosts, [
+          'shop.test',
+          '.dev.example.test',
+        ]);
         stop.complete();
       },
     );

@@ -293,6 +293,7 @@ class MockServerSettings {
     this.port,
     this.path = '/graphql',
     this.origins = const [],
+    this.allowedHosts = const [],
     this.lan = false,
     this.stateFile,
     this.logVariables = false,
@@ -316,6 +317,14 @@ class MockServerSettings {
   /// never allows other websites.
   final List<String> origins;
 
+  /// More host names the server answers to, such as a name in `/etc/hosts`
+  /// or of a development server that passes requests on. Only add names that
+  /// point to this computer. A name with a leading dot, such as
+  /// `.shop.test`, also allows every name under it. Names of this computer,
+  /// such as `localhost`, are always allowed. `*` and empty names are
+  /// refused.
+  final List<String> allowedHosts;
+
   /// Whether phones and other computers on the same network can reach the
   /// GraphQL address. Off by default, so only this computer can. The control
   /// page always works only on this computer.
@@ -331,6 +340,7 @@ class MockServerSettings {
     List<String>? schema,
     int? port,
     List<String>? origins,
+    List<String>? allowedHosts,
     bool? lan,
     String? stateFile,
   }) => MockServerSettings(
@@ -338,6 +348,7 @@ class MockServerSettings {
     port: port ?? this.port,
     path: path,
     origins: origins ?? this.origins,
+    allowedHosts: allowedHosts ?? this.allowedHosts,
     lan: lan ?? this.lan,
     stateFile: stateFile ?? this.stateFile,
     logVariables: logVariables,

@@ -99,6 +99,7 @@ scalars:
 # server:
 #   origins: [https://app.example.com]
 #   lan: true  # Lets a phone on the same Wi-Fi reach the server.
+#   allowedHosts: [shop.test]  # Names of your own for this computer.
 
 # Slow, wrong or empty answers. The control page can switch them too.
 # failures:

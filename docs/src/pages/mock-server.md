@@ -118,6 +118,7 @@ So CI and scripts never open a browser. A script can wait for `http://127.0.0.1:
 | `--settings`, `-s` | The settings file. Default `dartpollo_mock.yaml`. |
 | `--port`, `-p` | Default `4000`. `0` picks any free port. |
 | `--lan` | Let phones on the same network reach the server. See [Phones on the same Wi-Fi](#phones-on-the-same-wi-fi). |
+| `--allow-host` | Also answer to this host name. Repeat it for more names. See [Host names](#host-names). |
 | `--no-open` | Do not open the browser |
 | `--seed` | A number that gives other data |
 | `--version`, `--help` | Show the version or the help |
@@ -282,6 +283,7 @@ failures:
 | `path` | | Default `/graphql` |
 | `lan` | `DARTPOLLO_MOCK_LAN` | `true` lets phones on the same network reach the server. Default `false`. |
 | `origins` | `DARTPOLLO_MOCK_ORIGINS` | More websites that may call the GraphQL address. See [Web apps](#web-apps). |
+| `allowedHosts` | `DARTPOLLO_MOCK_ALLOW_HOSTS` | More host names the server answers to. See [Host names](#host-names). |
 | `stateFile` | `DARTPOLLO_MOCK_STATE_FILE` | Keeps changes over restarts |
 | `logVariables` | | Shows variables in the request list |
 | | `DARTPOLLO_MOCK_OPEN` | `false` does not open the browser, like `--no-open` |
@@ -490,6 +492,8 @@ server:
   origins: [http://shop.test:8080]
 ```
 
+If the app calls the server by that name too, such as `http://shop.test:4000/graphql`, also add the name to `allowedHosts`: see [Host names](#host-names).
+
 An entry with `http://` or `https://` allows only that scheme, and a port in it allows only that port. An entry without them, such as `shop.test`, allows both schemes on any port. `"*"` allows every website. Other websites get the status 403, before the server does any work for them.
 
 ### Host names
@@ -498,13 +502,28 @@ The server only answers to names that mean this computer, on any port:
 
 - `localhost`, and names that end in `.localhost`, such as `shop.localhost`
 - `127.0.0.1` and `[::1]`
-- `10.0.2.2`, which the Android emulator uses
+- `10.0.2.2`, which the Android emulator uses, and `10.0.3.2`, which the Genymotion emulator uses
 - `host.docker.internal`, which Docker containers use
 - with `--lan`, the network addresses of the computer, its host name, and its host name with `.local`, such as `my-mac.local`
 
 Other names get the status 403, with a message that says which address to use. Without this check, a website could point one of its own names at your computer and use the server from your browser (DNS rebinding).
 
-So a name for your computer in `/etc/hosts`, or a development server that passes requests on with the name of the page, gets 403. Use `127.0.0.1` or `localhost` instead, or let the development server change the name, such as with `changeOrigin: true` in Vite or webpack. A changed network address works without a restart.
+A changed network address works without a restart.
+
+A name of your own gets 403 too, such as a name for your computer in `/etc/hosts`, or the name of the page that a development server passes on. Use `127.0.0.1` or `localhost` instead, let the development server change the name (such as with `changeOrigin: true` in Vite or webpack), or add the name:
+
+```bash
+dart run dartpollo_mock --allow-host shop.test --allow-host .dev.shop.test
+```
+
+<span class="filename">dartpollo_mock.yaml</span>
+
+```yaml
+server:
+  allowedHosts: [shop.test, .dev.shop.test]
+```
+
+Only add names that point to this computer. A name is matched without regard to case, on any port. A name with a leading dot, such as `.dev.shop.test`, also allows every name under it, such as `api.dev.shop.test`. `*`, empty names and a leading dot before a single part, such as `.test`, stop the server with a message. `MockServerSettings(allowedHosts: [...])` and `DARTPOLLO_MOCK_ALLOW_HOSTS`, with names separated by commas, do the same. The list applies to GraphQL and to the control page, and the control page still opens only on this computer. A web app on such a name, such as `http://shop.test:3000`, also needs the name in `origins`: see [Web apps](#web-apps).
 
 ## Emulators and phones
 

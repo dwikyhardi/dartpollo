@@ -58,6 +58,15 @@ final ArgParser _options = ArgParser()
         'network can, so never use it on a public network.',
     negatable: false,
   )
+  ..addMultiOption(
+    'allow-host',
+    help:
+        'Also answers to this host name, such as a name in /etc/hosts. Only '
+        'for names that point to this computer. ".shop.test" also allows '
+        'every name under it. Repeat it for more names.',
+    valueHelp: 'name',
+    splitCommas: false,
+  )
   ..addFlag(
     'open',
     help:
@@ -303,6 +312,14 @@ class _Command {
       .where((part) => part.isNotEmpty)
       .toList();
 
+  /// The names of --allow-host, else of DARTPOLLO_MOCK_ALLOW_HOSTS. Empty
+  /// names are kept, so that they are refused.
+  List<String>? get _allowedHosts {
+    final given = args.multiOption('allow-host');
+    if (given.isNotEmpty) return given;
+    return _env('ALLOW_HOSTS')?.split(',').map((name) => name.trim()).toList();
+  }
+
   int? _number(String name) {
     final text = _option(name);
     if (text == null) return null;
@@ -338,6 +355,7 @@ class _Command {
       port: _number('port'),
       lan: args.flag('lan') || (_flag('LAN') ?? false) ? true : null,
       origins: _list('ORIGINS'),
+      allowedHosts: _allowedHosts,
       stateFile:
           _env('STATE_FILE') ??
           (stateFile == null ? null : fromSettings(stateFile)),

@@ -382,6 +382,77 @@ void main() {
       );
     });
 
+    test('allowedHosts adds names of your own', () async {
+      final server = await start(
+        server: const MockServerSettings(
+          allowedHosts: ['Shop.test', '.dev.example.test'],
+        ),
+      );
+      final port = server.port;
+      Future<Reply> named(String name, [String path = '/graphql']) => send(
+        server,
+        path == '/graphql' ? 'POST' : 'GET',
+        path,
+        body: path == '/graphql' ? {'query': '{ __typename }'} : null,
+        headers: {'host': '$name:$port'},
+      );
+
+      for (final name in [
+        'shop.test',
+        'SHOP.TEST',
+        'dev.example.test',
+        'api.dev.example.test',
+        // The Genymotion emulator.
+        '10.0.3.2',
+      ]) {
+        expect((await named(name)).status, 200, reason: name);
+      }
+      // Without a leading dot, names under it are not allowed.
+      final under = await named('api.shop.test');
+      expect(under.status, 403);
+      expect(under.error, contains('--allow-host'));
+      expect((await named('xdev.example.test')).status, 403);
+      // Other names are still refused, also on the control page.
+      expect((await named('rebind.test')).status, 403);
+      expect((await named('rebind.test', '/control/api/state')).status, 403);
+      expect((await named('shop.test', '/control/api/state')).status, 200);
+    });
+
+    test('allowedHosts never allows every name', () async {
+      for (final names in [
+        ['*'],
+        [''],
+        ['.com'],
+        ['shop.test:8080'],
+      ]) {
+        await expectLater(
+          MockServer.startWithoutSchema(
+            MockServerSettings(port: 0, allowedHosts: names),
+            folder: '.',
+            saveSchema: (_, _) => '',
+          ),
+          throwsA(
+            isA<MockServerException>().having(
+              (e) => e.message,
+              'message',
+              contains('cannot be in "allowedHosts"'),
+            ),
+          ),
+          reason: '$names',
+        );
+        expect(
+          () => MockApi(
+            shopSchema,
+            settings: MockSettings(
+              server: MockServerSettings(allowedHosts: names),
+            ),
+          ),
+          throwsA(isA<MockSettingsException>()),
+          reason: '$names',
+        );
+      }
+    });
+
     test('failures reach the network', () async {
       final server = await start(
         failures: const [

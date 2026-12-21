@@ -14,6 +14,20 @@ typedef Problem = (List<String> path, String message);
 
 String spanKey(List<Object> path) => path.join('\u0000');
 
+/// Why [name] cannot be in [MockServerSettings.allowedHosts], or null.
+String? allowedHostProblem(String name) {
+  // A name with a leading dot needs two parts, so that it cannot allow a whole
+  // top-level domain such as ".com".
+  final isName = RegExp(
+    r'^\.?[a-z0-9-]+(\.[a-z0-9-]+)*$',
+    caseSensitive: false,
+  ).hasMatch(name);
+  if (isName && !RegExp(r'^\.[^.]+$').hasMatch(name)) return null;
+  return '"$name" cannot be in "allowedHosts". Write a host name that points '
+      'to this computer, such as "shop.test", or ".shop.test" for every name '
+      'under it. "*" and empty names are not allowed.';
+}
+
 /// Everything in [settings] that does not fit [schema].
 List<String> checkSettings(MockSettings settings, Schema schema) {
   final check = _Check(settings, schema)..run();
@@ -172,6 +186,11 @@ class _Check {
           'such as "https://app.example.com", or a host name, such as '
           '"localhost".',
         );
+      }
+    }
+    for (final name in server.allowedHosts) {
+      if (allowedHostProblem(name) case final problem?) {
+        _add(['server', 'allowedHosts'], problem);
       }
     }
   }
