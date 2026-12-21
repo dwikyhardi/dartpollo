@@ -1014,7 +1014,10 @@ void main() {
       ]) {
         expect(isLocalName(name), isFalse, reason: name);
       }
-      // A port in an origin entry allows only that port, also a default one.
+    });
+
+    test('an origins entry with a port allows only that port', () {
+      // Also a default port, which Uri drops.
       expect(allowsOrigin(['http://shop.test:80'], 'http://shop.test'), isTrue);
       expect(
         allowsOrigin(['http://shop.test:80'], 'http://shop.test:8080'),
