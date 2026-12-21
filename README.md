@@ -49,7 +49,7 @@ Choose [package:graphql](https://dwikyhardi.github.io/dartpollo/graphql-client/)
 
 ## Development
 
-The root workspace and CI require Dart `^3.12.1`. The consumer packages declare `^3.10.0`; pub selects dependencies compatible with the installed SDK.
+The root workspace requires Dart `^3.12.1`, and CI uses Dart 3.14.0. The consumer packages declare `^3.10.0`; pub selects dependencies compatible with the installed SDK.
 
 ```bash
 dart pub get
