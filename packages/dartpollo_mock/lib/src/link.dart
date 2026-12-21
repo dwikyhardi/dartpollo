@@ -102,6 +102,7 @@ class MockLink extends Link {
 
   static const _maxKeptVariables = 100000;
   static const _keptErrors = 20;
+  static const _keptFields = 20;
 
   /// Marks the place of a file while the variables are JSON.
   static const _fileKey = '\u0000file';
@@ -334,11 +335,13 @@ class MockLink extends Link {
         time: DateTime.now(),
         operationName: operation?.name?.value ?? operationName,
         type: operation?.type.name,
-        fields: [
+        // An operation can have thousands of fields, and 200 requests are
+        // kept.
+        fields: {
           for (final node
               in operation?.selectionSet.selections ?? const <SelectionNode>[])
             if (node is FieldNode) node.name.value,
-        ],
+        }.take(_keptFields).toList(),
         variables: keepVariables ? _kept(variables) : null,
         status: reply.status,
         errorCount: reply.result.errors.length,

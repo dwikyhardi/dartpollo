@@ -1,13 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' hide BytesBuilder;
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:gql_exec/gql_exec.dart' show GraphQLError;
 
 import '../api.dart';
 import '../data/store.dart';
-import '../engine/execute.dart' show ExecutionResult;
+import '../engine/execute.dart' show ExecutionResult, TooExpensive;
 import '../engine/source.dart';
 import '../file.dart';
 import '../link.dart';
@@ -76,9 +77,23 @@ class MockServer {
   /// cannot hold every place of [MockLimits.openRequests].
   static const _bodyTimeout = Duration(seconds: 15);
   static const _uploadTimeout = Duration(minutes: 2);
+
+  /// How long a client may take to read an answer, so that answers that
+  /// nobody reads do not stay in memory.
+  static const _answerTimeout = Duration(seconds: 30);
+
+  /// How many bytes of answers may wait for their clients at the same time.
+  static const _unsentBudget = 50000000;
+  static const _smallAnswer = 10000;
   static const _maxVisitors = 200;
   static const _visitorBytes = 100000;
   static const _keptRequests = 200;
+
+  /// Requests whose body is read or was read.
+  final Expando<bool> _isRead = Expando();
+
+  /// Bytes of answers that are not sent yet.
+  int _unsent = 0;
 
   final HttpServer _server;
   final Guard _guard;
@@ -237,6 +252,7 @@ class MockServer {
   Future<void> _route(HttpRequest request) async {
     final path = request.uri.path;
     if (path == '/healthz') {
+      _answering(request);
       request.response.headers.contentType = ContentType.text;
       request.response.write('ok');
       await request.response.close();
@@ -250,6 +266,7 @@ class MockServer {
     }
     if (path == '/' || path == '/control') {
       _guard.checkHost(request);
+      _answering(request);
       await request.response.redirect(Uri(path: '/control/'));
       return;
     }
@@ -274,6 +291,7 @@ class MockServer {
     }
     final (type, text) = file;
     final bytes = utf8.encode(text);
+    _answering(request);
     request.response.headers
       ..set('content-type', type)
       ..set('cache-control', 'no-store')
@@ -309,7 +327,7 @@ class MockServer {
     _checkWebsite(request);
     final headers = _corsHeaders(request);
     if (request.method == 'OPTIONS') {
-      await request.drain<void>();
+      _answering(request);
       headers.forEach(request.response.headers.set);
       request.response.statusCode = 204;
       await request.response.close();
@@ -414,9 +432,8 @@ class MockServer {
   /// The result as JSON. A custom function can return values JSON has no form
   /// for, which is reported like an error of the operation.
   Object _encodable(ExecutionResult result) {
-    final json = result.toJson();
     try {
-      return utf8.encode(jsonEncode(json));
+      return _encode(result.toJson());
       // ignore: avoid_catching_errors, it is how jsonEncode reports bad input
     } on JsonUnsupportedObjectError catch (e) {
       return ExecutionResult.failed([
@@ -532,6 +549,7 @@ class MockServer {
     final end = limit * 4;
     if (request.contentLength > end) throw tooLarge;
     var length = 0;
+    _isRead[request] = true;
     final chunks = StreamIterator(request);
     // One deadline for the whole body. A client that sends a byte now and
     // then must not keep its place.
@@ -735,15 +753,96 @@ class MockServer {
     String type = 'application/json; charset=utf-8',
   }) async {
     if (_isClosed) return;
-    final bytes = body is List<int> ? body : utf8.encode(jsonEncode(body));
-    final response = request.response..statusCode = status;
-    headers.forEach(response.headers.set);
+    var bytes = body is List<int> ? body : _encode(body);
+    var answer = (status, headers, type);
+    // An answer stays in memory until the client has read it, so large ones
+    // wait in a budget for the whole server. Small answers always go out.
+    final budget = max(_unsentBudget, _api.settings.limits.responseBytes);
+    if (bytes.length > _smallAnswer && _unsent + bytes.length > budget) {
+      answer = (
+        503,
+        {...headers, 'retry-after': '1'},
+        'application/json; charset=utf-8',
+      );
+      bytes = utf8.encode(
+        jsonEncode({
+          'errors': [
+            {'message': 'The mock server is busy. Try again in a moment.'},
+          ],
+        }),
+      );
+    }
+    _answering(request);
+    final response = request.response..statusCode = answer.$1;
+    answer.$2.forEach(response.headers.set);
     response.headers
-      ..set('content-type', type)
+      ..set('content-type', answer.$3)
       ..set('cache-control', 'no-store')
       ..set('x-content-type-options', 'nosniff')
       ..contentLength = bytes.length;
-    response.add(bytes);
-    await response.close();
+    final size = bytes.length;
+    _unsent += size;
+    try {
+      response.add(bytes);
+      await response.close();
+    } finally {
+      _unsent -= size;
+    }
   }
+
+  /// Call before answering. dart:io would otherwise read the rest of the body
+  /// first, for as long as the client sends it. A body that was not read is
+  /// left unread, and dart:io closes the connection after the answer.
+  void _answering(HttpRequest request) {
+    request.response.deadline = _answerTimeout;
+    if (_isRead[request] == null) request.listen(null).pause();
+  }
+
+  /// [body] as JSON, or an error when it is larger than the size limit. The
+  /// executor counts the size too, but this counts every byte that is written,
+  /// and stops as soon as the limit is passed.
+  Uint8List _encode(Object body) {
+    final limit = _api.settings.limits.responseBytes;
+    final bytes = BytesBuilder();
+    final json = JsonUtf8Encoder(
+      null,
+      null,
+      1 << 16,
+    ).startChunkedConversion(_LimitedSink(bytes, limit));
+    try {
+      json
+        ..add(body)
+        ..close();
+    } on _TooLarge {
+      return utf8.encode(
+        jsonEncode({
+          'errors': [
+            {'message': TooExpensive.bytes(limit).message},
+          ],
+        }),
+      );
+    }
+    return bytes.takeBytes();
+  }
+}
+
+class _TooLarge implements Exception {
+  const _TooLarge();
+}
+
+/// Collects bytes up to [limit], then throws [_TooLarge].
+class _LimitedSink implements Sink<List<int>> {
+  _LimitedSink(this.bytes, this.limit);
+
+  final BytesBuilder bytes;
+  final int limit;
+
+  @override
+  void add(List<int> chunk) {
+    if (bytes.length + chunk.length > limit) throw const _TooLarge();
+    bytes.add(chunk);
+  }
+
+  @override
+  void close() {}
 }

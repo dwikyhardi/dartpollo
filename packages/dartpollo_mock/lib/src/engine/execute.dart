@@ -448,7 +448,10 @@ class _Execution {
     Map<String, List<FieldNode>> fields,
   ) {
     final result = <String, Object?>{};
+    _spend(2);
     for (final MapEntry(:key, value: nodes) in fields.entries) {
+      // A key is an alias, which the answer repeats for every object.
+      _spend(key.length + 4);
       result[key] = _executeField(type, source, nodes, _Path(path, key));
     }
     return result;
@@ -470,7 +473,10 @@ class _Execution {
     } else if (++_fields > maxFields) {
       throw TooExpensive.fields(maxFields);
     }
-    if (name == '__typename') return type.name;
+    if (name == '__typename') {
+      _spend(type.name.length + 2);
+      return type.name;
+    }
     final field = schema.fieldOf(type, name)!;
     try {
       final args = _arguments(node.arguments, field.args, '$type.$name');
@@ -509,7 +515,16 @@ class _Execution {
       final message = e is FieldFailure || e is OutputError
           ? '$e'
           : 'Unexpected error: $e';
-      _spend(message.length + 100);
+      // The path repeats the aliases above the field, and every node of the
+      // field adds a location.
+      var size = message.length + 100 + nodes.length * 30;
+      for (_Path? at = path; at != null; at = at.previous) {
+        size += switch (at.key) {
+          final String key => key.length + 3,
+          _ => 8,
+        };
+      }
+      _spend(size);
       error = GraphQLError(
         message: message.length > _maxMessage
             ? '${message.substring(0, _maxMessage)}...'
@@ -541,7 +556,10 @@ class _Execution {
       }
       return completed;
     }
-    if (value == null) return null;
+    if (value == null) {
+      _spend(4);
+      return null;
+    }
     if (type is ListRef) {
       if (value is! Iterable) {
         throw FieldFailure(
@@ -550,7 +568,9 @@ class _Execution {
         );
       }
       final items = <Object?>[];
+      _spend(2);
       for (final item in value) {
+        _spend(1);
         final itemPath = _Path(path, items.length);
         try {
           items.add(

@@ -148,6 +148,28 @@ void main() {
     expect(answer.length, lessThan(100000));
   });
 
+  test('a long alias in many objects', () async {
+    final copies = [
+      for (var i = 0; i < 1000; i++) 'c$i: users { ...F }',
+    ].join(' ');
+    final (answer, time) = await send(
+      '{ $copies } fragment F on User { ${'a' * 128000}: id }',
+    );
+    expect(time, lessThan(fast));
+    expect(messages(answer).single, contains('larger than 10000000 bytes'));
+  });
+
+  test('a long alias in the path of many errors', () async {
+    mock.fail(const MockFailure(field: 'User.phone', error: 'No phone'));
+    // Each of 10 users has 1000 errors, and each error repeats the alias.
+    final phones = [for (var i = 0; i < 1000; i++) 'p$i: phone'].join(' ');
+    final (answer, time) = await send(
+      '{ ${'a' * 200000}: users { $phones } }',
+    );
+    expect(time, lessThan(fast));
+    expect(messages(answer).single, contains('larger than 10000000 bytes'));
+  });
+
   test('a long chain of fragments', () async {
     const count = 6500;
     final fragments = [

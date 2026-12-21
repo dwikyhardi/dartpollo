@@ -497,7 +497,7 @@ These protect a shared server. Change them under `limits:`.
 | `uploadBytes` | 10000000 | Size of a request with files |
 | `depth` | 20 | Levels of fields in an operation |
 | `fields` | 50000 | Fields in one response, and other work for it |
-| `responseBytes` | 10000000 | Size of one response |
+| `responseBytes` | 10000000 | Size of one response, counting every byte |
 | `listLength` | 1000 | Items in one list |
 | `storedObjects` | 5000 | Objects with remembered changes |
 | `storedBytes` | 5000000 | Size of the remembered changes |
@@ -507,6 +507,7 @@ These protect a shared server. Change them under `limits:`.
 Some limits are fixed:
 
 - A request must arrive within 15 seconds, or within 2 minutes when it has files. Otherwise the answer is 408.
+- A client must read its answer within 30 seconds. Answers that wait for their clients may use 50 MB together, or `responseBytes` if that is more. Past that, large answers get 503.
 - An address longer than `bodyBytes` gets 414. Send long operations with POST.
 - An operation may nest at most 200 levels deep, counting the fragments it uses.
 - Like `graphql-js`, the server stops after 50 errors in variables and after 100 errors in an operation.

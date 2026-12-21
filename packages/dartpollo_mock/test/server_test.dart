@@ -442,6 +442,117 @@ void main() {
       },
     );
 
+    test('a refusal before the body is read does not wait for it', () async {
+      final server = await start();
+      List<int> chunk() => ascii.encode('400\r\n${'x' * 1024}\r\n');
+      for (final (head, status) in [
+        // Refused for its type, before the body is read.
+        ('POST /graphql HTTP/1.1\r\nContent-Type: text/plain\r\n', 415),
+        ('POST /healthz HTTP/1.1\r\n', 200),
+        ('OPTIONS /graphql HTTP/1.1\r\n', 204),
+        ('POST /nothing HTTP/1.1\r\n', 404),
+      ]) {
+        final (answer, time) = await sendOn(
+          server,
+          '${head}Host: 127.0.0.1\r\nTransfer-Encoding: chunked\r\n\r\n',
+          chunk,
+          const Duration(milliseconds: 2),
+        );
+        expect(answer, startsWith('HTTP/1.1 $status'), reason: head);
+        expect(time, lessThan(const Duration(seconds: 5)), reason: head);
+      }
+      // Requests without a body still keep their connection.
+      final ports = <int?>{};
+      for (var i = 0; i < 3; i++) {
+        final request = await client.getUrl(
+          Uri.parse('http://127.0.0.1:${server.port}/healthz'),
+        );
+        final response = await request.close();
+        await response.drain<void>();
+        ports.add(response.connectionInfo?.localPort);
+      }
+      expect(ports, hasLength(1));
+    });
+
+    /// Makes the viewer's name 100 KB long, and returns an operation with
+    /// an answer of about 9 MB, more than the network buffers hold.
+    Future<String> largeAnswer(MockServer server) async {
+      await ask(
+        server,
+        r'mutation($n: String!) { updateViewer(name: $n) { id } }',
+        variables: {'n': 'x' * 100000},
+      );
+      return '{ ${[for (var i = 0; i < 90; i++) 'v$i: viewer { name }'].join(' ')} }';
+    }
+
+    /// Sends [query] on a connection that never reads the answer.
+    Future<Socket> sendUnread(MockServer server, String query) async {
+      final body = utf8.encode(jsonEncode({'query': query}));
+      final socket = await Socket.connect('127.0.0.1', server.port);
+      unawaited(socket.done.catchError((Object _) {}));
+      socket
+        ..write(
+          'POST /graphql HTTP/1.1\r\nHost: 127.0.0.1\r\n'
+          'Content-Type: application/json\r\n'
+          'Content-Length: ${body.length}\r\n\r\n',
+        )
+        ..add(body)
+        ..listen(null).pause();
+      return socket;
+    }
+
+    test(
+      'an answer that nobody reads loses its place',
+      () async {
+        final server = await start(limits: const MockLimits(openRequests: 1));
+        final socket = await sendUnread(server, await largeAnswer(server));
+        await Future<void>.delayed(const Duration(seconds: 1));
+        expect((await ask(server, '{ viewer { id } }')).status, 503);
+        final watch = Stopwatch()..start();
+        while ((await ask(server, '{ viewer { id } }')).status == 503) {
+          expect(watch.elapsed, lessThan(const Duration(seconds: 40)));
+          await Future<void>.delayed(const Duration(seconds: 1));
+        }
+        socket.destroy();
+      },
+      timeout: const Timeout(Duration(seconds: 60)),
+    );
+
+    test('answers that wait for their clients have a budget', () async {
+      final server = await start();
+      final query = await largeAnswer(server);
+      final sockets = [
+        for (var i = 0; i < 5; i++) await sendUnread(server, query),
+      ];
+      await Future<void>.delayed(const Duration(seconds: 1));
+      final busy = await ask(server, query);
+      expect(busy.status, 503);
+      expect(busy.error, contains('busy'));
+      expect((await ask(server, '{ viewer { id } }')).status, 200);
+      for (final socket in sockets) {
+        socket.destroy();
+      }
+      final watch = Stopwatch()..start();
+      while ((await ask(server, query)).status == 503) {
+        expect(watch.elapsed, lessThan(const Duration(seconds: 10)));
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      }
+    });
+
+    test('an answer is never larger than responseBytes', () async {
+      final server = await start(
+        limits: const MockLimits(responseBytes: 2500),
+      );
+      // The executor counts characters, but each of these is 3 bytes in
+      // UTF-8. The request escapes them, because the client sends Latin-1.
+      final reply = await ask(
+        server,
+        'mutation { updateViewer(name: "${r'\u6f22' * 1000}") { name } }',
+      );
+      expect(reply.error, contains('larger than 2500 bytes'));
+      expect((await ask(server, '{ viewer { id } }')).status, 200);
+    });
+
     test('refuse addresses that are too long or not UTF-8', () async {
       final server = await start(limits: const MockLimits(bodyBytes: 2000));
       final long = await send(server, 'GET', '/graphql?query=${'x' * 3000}');
