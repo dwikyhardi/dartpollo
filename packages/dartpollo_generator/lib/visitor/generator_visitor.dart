@@ -171,8 +171,9 @@ class GeneratorVisitor extends RecursiveVisitor {
   @override
   void visitVariableDefinitionNode(VariableDefinitionNode node) {
     // Per the GraphQL spec, a variable with a default value may be left out,
-    // even when its type is non-null.
-    final hasDefault = node.defaultValue?.value != null;
+    // even when its type is non-null. A default of null changes nothing.
+    final defaultValue = node.defaultValue?.value;
+    final hasDefault = defaultValue != null && defaultValue is! NullValueNode;
     final type = hasDefault ? _nullable(node.type) : node.type;
 
     final leafType = gql.getTypeByName(
@@ -197,8 +198,9 @@ class GeneratorVisitor extends RecursiveVisitor {
     );
 
     final jsonKeyAnnotation = <String, String>{
-      // Null is not a value of a non-null variable: leave it out instead.
-      if (hasDefault && node.type.isNonNull) 'includeIfNull': 'false',
+      // Leave out an unset variable, so the server uses the default instead
+      // of null. Null is not even a value of a non-null variable.
+      if (hasDefault) 'includeIfNull': 'false',
     };
 
     if (leafType is EnumTypeDefinitionNode) {

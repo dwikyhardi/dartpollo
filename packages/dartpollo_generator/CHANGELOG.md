@@ -1,6 +1,7 @@
 ## 0.1.0-alpha.9
 
 - A non-null variable with a default value, such as `$x: Int! = 1`, is now optional in the generated arguments, as the GraphQL spec says. Its field is nullable and left out of the variables when it is null, so the server uses the default
+- **Behavior change:** a nullable variable with a default value, such as `$first: Int = 20`, is now left out of the request when the caller leaves it unset, so the server uses the default of the query instead of null. Its type and constructor do not change, and it cannot be sent as an explicit null. Variables declared `= null`, and variables without a default, behave as before
 - Text in a schema or an operation now has the value the GraphQL spec gives it. `gql` 1.0.1 read an escaped backslash before `u0041`, as in `"\\u0041"`, as `A`, and removed the indentation of a block string from its first line too
 
 ## 0.1.0-alpha.8

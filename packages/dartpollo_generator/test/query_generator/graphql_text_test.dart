@@ -121,7 +121,7 @@ void main() {
       generated,
       contains('@JsonKey(includeIfNull: false) final List<int>? c;'),
     );
-    expect(generated, contains('\nfinal int? d;'));
+    expect(generated, contains('@JsonKey(includeIfNull: false) final int? d;'));
     // The document still declares the variables as non-null.
     expect(
       generated,
