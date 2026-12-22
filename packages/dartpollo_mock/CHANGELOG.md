@@ -1,3 +1,7 @@
+## 0.1.0-alpha.2
+
+- Text in a schema or an operation now has the value the GraphQL spec gives it. `gql` 1.0.1 read an escaped backslash before `u0041`, as in `"\\u0041"`, as `A` instead of `\u0041`. This also applies to default values in a schema fetched from a GraphQL server
+
 ## 0.1.0-alpha.1
 
 The mock server is a tool for local development. Never expose it to the internet: it has no password, and anyone who can reach it can use it.

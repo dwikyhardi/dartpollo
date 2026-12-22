@@ -234,7 +234,7 @@ class Schema {
       if (source.trim().isEmpty) throw SchemaException('$name is empty.');
       try {
         definitions.addAll(
-          lang.parseString(repairBlockStrings(source), url: name).definitions,
+          lang.parseString(repairStrings(source), url: name).definitions,
         );
       } on SourceSpanException catch (e) {
         throw SchemaException(describeSpanError(e, name));
