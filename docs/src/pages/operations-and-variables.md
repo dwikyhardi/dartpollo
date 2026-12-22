@@ -70,9 +70,11 @@ UsersArguments().toJson();          // {}: the server uses 10 and 5
 UsersArguments(limit: 20).toJson(); // {'limit': 20}
 ```
 
-GraphQL defaults do not become Dart constructor defaults: `limit` is null in Dart until you set it. A variable with a default cannot be sent as an explicit null. A nullable variable without a default still becomes JSON `null` when you omit it, with the default serializer settings.
+GraphQL defaults do not become Dart constructor defaults: `limit` is null in Dart until you set it. A variable with a default cannot be sent as an explicit null through the generated arguments. When you pass a variables map yourself, for example to `QueryOptions.variables` of `package:graphql`, you can still add the key with a null value. A nullable variable without a default still becomes JSON `null` when you omit it, with the default serializer settings.
 
 Nullable input fields are different: an omitted field becomes JSON `null`, even when the schema declares a default. For `bio: String = "Hello"`, `ProfileInput(displayName: 'Ada').toJson()` includes `'bio': null`. Remove `bio` from that nested map to use the schema default. Setting `include_if_null: false` changes serialization globally and prevents you from distinguishing omission from an intentional null.
+
+> **Changed in alpha.9:** earlier versions sent `null` for an unset variable with a default, so the server ignored the default. If you removed the key by hand, you can stop.
 
 ## Construct a nested mutation input
 

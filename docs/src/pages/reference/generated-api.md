@@ -61,7 +61,7 @@ final variables = SearchRepositoriesArguments(query: 'flutter');
 final json = variables.toJson();
 ```
 
-A non-null variable is required unless the operation declares a default for it. A variable with a default is optional and left out of the variables when unset, so the server applies the default. Other nullable constructor parameters, and non-null input fields with a schema default, behave as before: the parameters serialize as explicit null when omitted under default serializer settings, and the input fields are required. See [variables and defaults](../../operations-and-variables/#omission-null-and-defaults). Input objects and enums reached by those variables are emitted alongside the operation. Response and argument classes provide `fromJson`, `toJson`, and equality props.
+A non-null variable is required unless the operation gives it a default. A variable with a default is optional, and `toJson` leaves it out when unset, so the server applies the default. A nullable variable without a default serializes as explicit null when omitted, with the default serializer settings. Input fields keep their schema types: a non-null input field is required even when the schema gives it a default. See [variables and defaults](../../operations-and-variables/#omission-null-and-defaults). Input objects and enums reached by those variables are emitted alongside the operation. Response and argument classes provide `fromJson`, `toJson`, and equality props.
 
 ## Documents and names
 
