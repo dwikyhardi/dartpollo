@@ -14,13 +14,13 @@ Find the error or symptom below and follow its fix.
 
 ## Package version cannot be resolved
 
-Use `0.1.0-alpha.6` as shown in [Getting started](../getting-started/). A version listed in the repository may not yet be published on pub.dev. For unreleased code, use the [local package setup](../configuration/#test-an-unreleased-checkout).
+Use `0.1.0-alpha.8` as shown in [Getting started](../getting-started/). A version listed in the repository may not yet be published on pub.dev. For unreleased code, use the [local package setup](../configuration/#test-an-unreleased-checkout).
 
-If `graphql` and `dartpollo` conflict on `gql_dedupe_link`, remove the unused runtime. `graphql` 5.2.x and Dartpollo `alpha.6` are alternative integrations with incompatible link constraints. Do not force a dependency override to combine them.
+If `graphql` and `dartpollo` conflict on `gql_dedupe_link`, remove the unused runtime. `graphql` 5.2.x and Dartpollo `alpha.7` are alternative integrations with incompatible link constraints. Do not force a dependency override to combine them.
 
 ## Generated-code analyzer warnings
 
-In `alpha.6`, generated mutable models using `Equatable` can trigger `must_be_immutable`. A global custom-scalar mapping also imports its converters into libraries that do not use them, triggering `unused_import`. Add these codes to the generator’s `ignore_for_file` option, as in the [example project](../examples/#offline-developer-recipes). This suppresses them in generated files while keeping application diagnostics enabled.
+In `alpha.8`, generated mutable models using `Equatable` can trigger `must_be_immutable`. A global custom-scalar mapping also imports its converters into libraries that do not use them, triggering `unused_import`. Add these codes to the generator’s `ignore_for_file` option, as in the [example project](../examples/#offline-developer-recipes). This suppresses them in generated files while keeping application diagnostics enabled.
 
 ## GraphQL defaults do not apply
 
@@ -145,7 +145,7 @@ options:
 
 **Symptom:** Output references `DocumentNodeHelpers` without the import that defines it.
 
-This is an `alpha.6` limitation when `optimize_document_nodes: true` is combined with `generate_helpers: false`. Keep optimization false. It can also turn inline enum literals into null and drop selection directives, even with helpers enabled. See [document limitations](../reference/generated-api/#documents-and-names).
+This is an `alpha.8` limitation when `optimize_document_nodes: true` is combined with `generate_helpers: false`. Keep optimization false. It can also turn inline enum literals into null and drop selection directives, even with helpers enabled. See [document limitations](../reference/generated-api/#documents-and-names).
 
 ## `cacheOnly` execution miss
 

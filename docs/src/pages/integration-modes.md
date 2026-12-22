@@ -70,7 +70,7 @@ final VIEWER_QUERY_DOCUMENT_OPERATION_NAME = 'Viewer';
 final VIEWER_QUERY_DOCUMENT = DocumentNode(/* generated AST */);
 ```
 
-Keep optimization false in `alpha.6`; see [document limitations](../reference/generated-api/#documents-and-names).
+Keep optimization false in `alpha.8`; see [document limitations](../reference/generated-api/#documents-and-names).
 
 Follow the complete [`package:graphql` guide](../graphql-client/) for `document`, `operationName`, `parserFn`, and typed variables.
 
@@ -97,4 +97,4 @@ Follow the [Dartpollo client guide](../dartpollo-client/) to execute these helpe
 
 ## Client compatibility
 
-Choose one runtime per package: `graphql` 5.2.x requires `gql_dedupe_link` 2.x, while Dartpollo `alpha.6` requires 4.x. These versions cannot be installed together. The generator works with either client.
+Choose one runtime per package: `graphql` 5.2.x requires `gql_dedupe_link` 2.x, while Dartpollo `alpha.7` requires 4.x. These versions cannot be installed together. The generator works with either client.

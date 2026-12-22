@@ -1,0 +1,10 @@
+tags:
+  # Checks of wall-clock time and memory, which change from one machine or run
+  # to the next. Run them with `dart test -P benchmark`.
+  benchmark:
+
+exclude_tags: benchmark
+
+presets:
+  benchmark:
+    include_tags: benchmark

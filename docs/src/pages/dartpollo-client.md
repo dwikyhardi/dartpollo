@@ -20,14 +20,14 @@ Start with [Getting started](../getting-started/), then add `dartpollo` as shown
 
 ```yaml
 dependencies:
-  dartpollo: 0.1.0-alpha.6
+  dartpollo: 0.1.0-alpha.7
   equatable: ^2.0.8
   gql: ^1.0.1
   json_annotation: ^4.12.0
 
 dev_dependencies:
   build_runner: ^2.10.0
-  dartpollo_generator: 0.1.0-alpha.6
+  dartpollo_generator: 0.1.0-alpha.8
   json_serializable: ^6.11.0
 ```
 

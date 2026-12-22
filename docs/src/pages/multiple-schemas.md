@@ -56,7 +56,7 @@ lib/__generated__/viewer.graphql.g.dart
 
 ## Organize several operations
 
-Each mapping combines its matched operations into one library. Use exact file paths for separate outputs: `lib/graphql/*.graphql` produces a literal `*.graphql.dart` basename in `alpha.6`.
+Each mapping combines its matched operations into one library. Use exact file paths for separate outputs: `lib/graphql/*.graphql` produces a literal `*.graphql.dart` basename in `alpha.8`.
 
 For example, two operations can share a fragment and generate separate libraries:
 
