@@ -6,6 +6,7 @@ import 'package:source_span/source_span.dart';
 
 import 'literals.dart';
 import 'schema.dart';
+import 'source.dart';
 
 /// Resolves the fields of `__schema`, `__type` and the types below them.
 Object? resolveIntrospection(
@@ -249,7 +250,9 @@ class _Reader {
     if (text == null) return null;
     return _literals.putIfAbsent(text, () {
       try {
-        final document = lang.parseString('query(\$v: T = $text) { f }');
+        final document = lang.parseString(
+          repairStrings('query(\$v: T = $text) { f }'),
+        );
         final operation =
             document.definitions.single as OperationDefinitionNode;
         return withoutSpans(

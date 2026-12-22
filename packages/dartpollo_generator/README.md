@@ -70,7 +70,7 @@ The generator is configured via `build.yaml` under the `dartpollo_generator|dart
 | `schema_mapping` | `List<SchemaMap>` | `[]` | List of schema-to-query mappings (see [Schema Mapping](#schema-mapping)) |
 | `ignore_for_file` | `List<String>` | `[]` | Linter rules to ignore in generated files (added as `// ignore_for_file:` comments) |
 | `convert_enum_to_string` | `bool` | `false` | Convert GraphQL enums to plain `String` types instead of Dart enums |
-| `optimize_document_nodes` | `bool` | `false` | Keep false in alpha.7: optimized output drops selection directives and converts inline enum literals to null; generator-only output also lacks a helper import |
+| `optimize_document_nodes` | `bool` | `false` | Keep false in alpha.8: optimized output drops selection directives and converts inline enum literals to null; generator-only output also lacks a helper import |
 
 ### Schema Mapping (`SchemaMap`)
 

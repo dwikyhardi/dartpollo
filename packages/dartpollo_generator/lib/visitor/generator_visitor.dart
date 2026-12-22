@@ -170,9 +170,15 @@ class GeneratorVisitor extends RecursiveVisitor {
 
   @override
   void visitVariableDefinitionNode(VariableDefinitionNode node) {
+    // Per the GraphQL spec, a variable with a default value may be left out,
+    // even when its type is non-null. A default of null changes nothing.
+    final defaultValue = node.defaultValue?.value;
+    final hasDefault = defaultValue != null && defaultValue is! NullValueNode;
+    final type = hasDefault ? _nullable(node.type) : node.type;
+
     final leafType = gql.getTypeByName(
       context.typeDefinitionNodeVisitor,
-      node.type,
+      type,
     );
 
     final nextClassName = context
@@ -185,13 +191,17 @@ class GeneratorVisitor extends RecursiveVisitor {
         .fullPathName();
 
     var dartTypeName = gql.buildTypeName(
-      node.type,
+      type,
       context.options,
       replaceLeafWith: ClassName.fromPath(path: nextClassName),
       typeDefinitionNodeVisitor: context.typeDefinitionNodeVisitor,
     );
 
-    final jsonKeyAnnotation = <String, String>{};
+    final jsonKeyAnnotation = <String, String>{
+      // Leave out an unset variable, so the server uses the default instead
+      // of null. Null is not even a value of a non-null variable.
+      if (hasDefault) 'includeIfNull': 'false',
+    };
 
     if (leafType is EnumTypeDefinitionNode) {
       context.usedEnums.add(EnumName(name: leafType.name.value));
@@ -199,7 +209,7 @@ class GeneratorVisitor extends RecursiveVisitor {
       // Check if convertEnumToString is enabled
       if (context.schemaMap.convertEnumToString) {
         // Convert enum to String
-        if (node.type is ListTypeNode) {
+        if (type is ListTypeNode) {
           // For lists of enums, modify the type to be List<String>
           dartTypeName = ListOfTypeName(
             typeName: TypeName(name: 'String'),
@@ -214,7 +224,7 @@ class GeneratorVisitor extends RecursiveVisitor {
         }
       } else {
         // Original behavior when convertEnumToString is false
-        final variableNodeType = node.type;
+        final variableNodeType = type;
         if (variableNodeType is ListTypeNode) {
           final innerDartTypeName = gql.buildTypeName(
             variableNodeType.type,
@@ -240,7 +250,7 @@ class GeneratorVisitor extends RecursiveVisitor {
       if (scalar?.customParserImport != null &&
           leafType.name.value == scalar?.graphQLType) {
         final graphqlTypeName = gql.buildTypeName(
-          node.type,
+          type,
           context.options,
           dartType: false,
           typeDefinitionNodeVisitor: context.typeDefinitionNodeVisitor,
@@ -398,3 +408,9 @@ class GeneratorVisitor extends RecursiveVisitor {
     );
   }
 }
+
+TypeNode _nullable(TypeNode type) => switch (type) {
+  NamedTypeNode() => NamedTypeNode(name: type.name),
+  ListTypeNode() => ListTypeNode(type: type.type, isNonNull: false),
+  _ => type,
+};

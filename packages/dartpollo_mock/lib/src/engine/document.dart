@@ -27,7 +27,7 @@ class CheckedDocument {
 /// Parses and checks [source].
 CheckedDocument checkSource(Schema schema, String source) {
   try {
-    final document = lang.parseString(repairBlockStrings(source));
+    final document = lang.parseString(repairStrings(source));
     if (document.definitions.isEmpty) {
       return CheckedDocument(document, const [
         GraphQLError(message: 'Syntax Error: Unexpected <EOF>.'),
