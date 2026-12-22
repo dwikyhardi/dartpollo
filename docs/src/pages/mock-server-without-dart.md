@@ -16,7 +16,7 @@ Download the [mock server](../mock-server/) as one file, open it, and use the co
 
 ## Download
 
-1. Open the [releases](https://github.com/dwikyhardi/dartpollo/releases). Choose the newest one with a name that starts with `dartpollo_mock-v`, such as `dartpollo_mock-v0.1.0-alpha.1`.
+1. Open the [releases](https://github.com/dwikyhardi/dartpollo/releases). Choose the newest one with a name that starts with `dartpollo_mock-v`, such as `dartpollo_mock-v0.1.0-alpha.2`.
 2. Download the zip file for your computer:
 
    | Computer | File |

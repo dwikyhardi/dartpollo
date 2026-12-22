@@ -6,7 +6,7 @@ Generate Dart response/input types and operation documents from local GraphQL SD
 
 ## Installation
 
-Consumer instructions target published `0.1.0-alpha.8`, requiring Dart `^3.10.0`. Follow the [runnable quickstart](https://dwikyhardi.github.io/dartpollo/getting-started/) for every file and expected output.
+Consumer instructions target published `0.1.0-alpha.9`, requiring Dart `^3.10.0`. Follow the [runnable quickstart](https://dwikyhardi.github.io/dartpollo/getting-started/) for every file and expected output.
 
 ```yaml
 dependencies:
@@ -16,7 +16,7 @@ dependencies:
 
 dev_dependencies:
   build_runner: ^2.10.0
-  dartpollo_generator: 0.1.0-alpha.8
+  dartpollo_generator: 0.1.0-alpha.9
   json_serializable: ^6.11.0
 ```
 
@@ -70,7 +70,7 @@ The generator is configured via `build.yaml` under the `dartpollo_generator|dart
 | `schema_mapping` | `List<SchemaMap>` | `[]` | List of schema-to-query mappings (see [Schema Mapping](#schema-mapping)) |
 | `ignore_for_file` | `List<String>` | `[]` | Linter rules to ignore in generated files (added as `// ignore_for_file:` comments) |
 | `convert_enum_to_string` | `bool` | `false` | Convert GraphQL enums to plain `String` types instead of Dart enums |
-| `optimize_document_nodes` | `bool` | `false` | Keep false in alpha.8: optimized output drops selection directives and converts inline enum literals to null; generator-only output also lacks a helper import |
+| `optimize_document_nodes` | `bool` | `false` | Keep false in alpha.9: optimized output drops selection directives and converts inline enum literals to null; generator-only output also lacks a helper import |
 
 ### Schema Mapping (`SchemaMap`)
 

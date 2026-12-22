@@ -20,7 +20,7 @@ It is a tool for your own computer while you develop. Never put it on the intern
 
 ```yaml
 dev_dependencies:
-  dartpollo_mock: ^0.1.0-alpha.1
+  dartpollo_mock: ^0.1.0-alpha.2
 ```
 
 ```bash

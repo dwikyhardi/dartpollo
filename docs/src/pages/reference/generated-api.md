@@ -61,13 +61,13 @@ final variables = SearchRepositoriesArguments(query: 'flutter');
 final json = variables.toJson();
 ```
 
-GraphQL non-null inputs are required even when GraphQL declares a default. Nullable constructor parameters serialize as explicit null when omitted under default serializer settings; they do not represent an absent variable. See [variables and defaults](../../operations-and-variables/#omission-null-and-defaults). Input objects and enums reached by those variables are emitted alongside the operation. Response and argument classes provide `fromJson`, `toJson`, and equality props.
+A non-null variable is required unless the operation declares a default for it. A variable with a default is optional and left out of the variables when unset, so the server applies the default. Other nullable constructor parameters, and non-null input fields with a schema default, behave as before: the parameters serialize as explicit null when omitted under default serializer settings, and the input fields are required. See [variables and defaults](../../operations-and-variables/#omission-null-and-defaults). Input objects and enums reached by those variables are emitted alongside the operation. Response and argument classes provide `fromJson`, `toJson`, and equality props.
 
 ## Documents and names
 
 `VIEWER_QUERY_DOCUMENT` is already a `DocumentNode`. Pass it directly to an AST-compatible client; do not call `gql()` around it. The matching operation-name constant is the exact generated selection name to pass when a document contains or may contain multiple operations.
 
-Keep `optimize_document_nodes: false` in `alpha.8`. Enabling it can:
+Keep `optimize_document_nodes: false` in `alpha.9`. Enabling it can:
 
 - Replace inline enum arguments such as `status: ACTIVE` with `status: null`.
 - Drop selection directives such as `@include` and `@skip`.

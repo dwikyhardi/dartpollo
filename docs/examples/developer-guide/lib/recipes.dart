@@ -2,7 +2,6 @@ import 'package:graphql/client.dart';
 
 import '__generated__/search.graphql.dart';
 import '__generated__/update_viewer.graphql.dart';
-import '__generated__/users.graphql.dart';
 
 UpdateViewerArguments profileUpdate() => UpdateViewerArguments(
   input: UpdateViewerInput(
@@ -31,10 +30,3 @@ List<String> repositoryNames(Search$Query data) => (data.search ?? [])
     .whereType<Search$Query$SearchResult$Repository>()
     .map((repository) => repository.name)
     .toList();
-
-Map<String, dynamic> usersWithServerDefault() {
-  final variables = UsersArguments(size: 5).toJson();
-  // Omit only this variable; null values for other variables remain intentional.
-  variables.remove('limit');
-  return variables;
-}
