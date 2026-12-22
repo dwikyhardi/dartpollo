@@ -70,7 +70,7 @@ final VIEWER_QUERY_DOCUMENT_OPERATION_NAME = 'Viewer';
 final VIEWER_QUERY_DOCUMENT = DocumentNode(/* generated AST */);
 ```
 
-Keep optimization false in `alpha.8`; see [document limitations](../reference/generated-api/#documents-and-names).
+Keep optimization false in `alpha.9`; see [document limitations](../reference/generated-api/#documents-and-names).
 
 Follow the complete [`package:graphql` guide](../graphql-client/) for `document`, `operationName`, `parserFn`, and typed variables.
 

@@ -2,7 +2,7 @@
 
 [Documentation](https://dwikyhardi.github.io/dartpollo/) · [Getting started](https://dwikyhardi.github.io/dartpollo/getting-started/)
 
-This independent Dart package verifies the website against published `dartpollo_generator` `0.1.0-alpha.8`. It is outside the root pub workspace and has no path dependencies or overrides. The runtime alternative is compiled separately because `graphql` 5.2.x and `dartpollo` alpha.7 require incompatible dedupe-link versions.
+This independent Dart package verifies the website against published `dartpollo_generator` `0.1.0-alpha.9`. It is outside the root pub workspace and has no path dependencies or overrides. The runtime alternative is compiled separately because `graphql` 5.2.x and `dartpollo` alpha.7 require incompatible dedupe-link versions.
 
 From this directory:
 

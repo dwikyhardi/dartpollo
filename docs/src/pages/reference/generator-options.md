@@ -25,7 +25,7 @@ Use top-level options for behavior shared by the builder or all schema mappings.
 | `schema_mapping` | list | `[]` | Builder | Associates schemas and operations. Configure at least one mapping. |
 | `ignore_for_file` | list of `String` | `[]` | Generated files | Adds lint identifiers to generated file headers. |
 | `convert_enum_to_string` | `bool` | `false` | All mappings | Generates strings instead of enums. Applies to every mapping. |
-| `optimize_document_nodes` | `bool` | `false` | Documents | Keep false in `alpha.8` because of [document generation bugs](../generated-api/#documents-and-names). |
+| `optimize_document_nodes` | `bool` | `false` | Documents | Keep false in `alpha.9` because of [document generation bugs](../generated-api/#documents-and-names). |
 
 <span class="filename">build.yaml</span>
 

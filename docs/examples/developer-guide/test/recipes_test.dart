@@ -18,16 +18,19 @@ void main() {
     });
   });
 
-  test('nullable variables and input fields serialize null, not defaults', () {
-    expect(UsersArguments(size: 5).toJson(), {'limit': null, 'size': 5});
-    expect(ProfileInput(displayName: 'Ada').toJson(), {
-      'displayName': 'Ada',
-      'bio': null,
-    });
-    expect(usersWithServerDefault(), {'size': 5});
-    expect(printNode(USERS_QUERY_DOCUMENT), contains(r'$limit: Int = 10'));
-    expect(printNode(USERS_QUERY_DOCUMENT), contains(r'$size: Int! = 5'));
-  });
+  test(
+    'unset variables with a default are left out, input fields are null',
+    () {
+      expect(UsersArguments().toJson(), isEmpty);
+      expect(UsersArguments(limit: 20).toJson(), {'limit': 20});
+      expect(ProfileInput(displayName: 'Ada').toJson(), {
+        'displayName': 'Ada',
+        'bio': null,
+      });
+      expect(printNode(USERS_QUERY_DOCUMENT), contains(r'$limit: Int = 10'));
+      expect(printNode(USERS_QUERY_DOCUMENT), contains(r'$size: Int! = 5'));
+    },
+  );
 
   test('union results expose concrete fields and handle null items', () {
     final data = Search$Query.fromJson({

@@ -57,7 +57,7 @@ Pass `json` to your client’s variables parameter, or pass the typed `variables
 
 ## Omission, null and defaults
 
-With the default serializer settings, an omitted nullable Dart argument becomes JSON `null`. For this operation:
+A variable with a GraphQL default is optional in Dart, even when its type is non-null. When you leave it unset, `toJson` leaves its key out, so the server applies the default. For this operation:
 
 ```graphql
 query Users($limit: Int = 10, $size: Int! = 5) {
@@ -66,23 +66,15 @@ query Users($limit: Int = 10, $size: Int! = 5) {
 ```
 
 ```dart
-final variables = UsersArguments(size: 5).toJson();
-// {'limit': null, 'size': 5}
+UsersArguments().toJson();          // {}: the server uses 10 and 5
+UsersArguments(limit: 20).toJson(); // {'limit': 20}
 ```
 
-Sending `limit: null` prevents GraphQL from using the default `10`. The Dart constructor also requires `size`, despite its GraphQL default. GraphQL defaults do not become Dart constructor defaults.
+GraphQL defaults do not become Dart constructor defaults: `limit` is null in Dart until you set it. A variable with a default cannot be sent as an explicit null through the generated arguments. When you pass a variables map yourself, for example to `QueryOptions.variables` of `package:graphql`, you can still add the key with a null value. A nullable variable without a default still becomes JSON `null` when you omit it, with the default serializer settings.
 
-To use the server default with `package:graphql`, remove that variable from the map:
+Nullable input fields are different: an omitted field becomes JSON `null`, even when the schema declares a default. For `bio: String = "Hello"`, `ProfileInput(displayName: 'Ada').toJson()` includes `'bio': null`. Remove `bio` from that nested map to use the schema default. Setting `include_if_null: false` changes serialization globally and prevents you from distinguishing omission from an intentional null.
 
-```dart
-final variables = UsersArguments(size: 5).toJson();
-variables.remove('limit');
-// Pass variables to QueryOptions.variables: {'size': 5}.
-```
-
-Remove only keys you intend to omit: an explicit null may be needed to clear a value. This technique works when you supply the variables map directly. Generated Dartpollo helpers accept typed arguments and serialize them internally.
-
-Nullable input fields behave the same way. For `bio: String = "Hello"`, `ProfileInput(displayName: 'Ada').toJson()` includes `'bio': null`. Remove `bio` from that nested map to use the schema default. Setting `include_if_null: false` changes serialization globally and prevents you from distinguishing omission from an intentional null.
+> **Changed in alpha.9:** earlier versions sent `null` for an unset variable with a default, so the server ignored the default. If you removed the key by hand, you can stop.
 
 ## Construct a nested mutation input
 

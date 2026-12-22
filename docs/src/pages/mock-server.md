@@ -24,7 +24,7 @@ Add the package to a Dart or Flutter project:
 
 ```yaml
 dev_dependencies:
-  dartpollo_mock: ^0.1.0-alpha.1
+  dartpollo_mock: ^0.1.0-alpha.2
 ```
 
 Save a schema in the project folder. An SDL file or an introspection JSON file both work:

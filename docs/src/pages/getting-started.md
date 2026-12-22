@@ -22,7 +22,7 @@ cd dartpollo_quickstart
 mkdir -p lib/graphql
 ```
 
-Create the following five files. This example uses `0.1.0-alpha.8`.
+Create the following five files. This example uses `0.1.0-alpha.9`.
 
 ## Add generator dependencies
 
@@ -42,7 +42,7 @@ dependencies:
 
 dev_dependencies:
   build_runner: ^2.10.0
-  dartpollo_generator: 0.1.0-alpha.8
+  dartpollo_generator: 0.1.0-alpha.9
   json_serializable: ^6.11.0
 ```
 
