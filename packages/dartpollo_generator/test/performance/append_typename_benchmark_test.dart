@@ -227,6 +227,7 @@ void main() {
             ); // Should complete within 1 second
           }
         },
+        tags: 'benchmark',
       );
 
       test(
@@ -327,6 +328,7 @@ void main() {
             }
           }
         },
+        tags: 'benchmark',
       );
     });
 
@@ -484,7 +486,7 @@ void main() {
         // Should have cached results
         expect(cacheStats['appendTypenameCacheSize'], greaterThan(0));
       });
-    });
+    }, tags: 'benchmark');
 
     group('Cache Hit Rate Analysis', () {
       test(
@@ -663,7 +665,7 @@ void main() {
           }
         },
       );
-    });
+    }, tags: 'benchmark');
 
     group('Large Scale Performance Tests', () {
       test('should handle large numbers of documents efficiently', () async {
@@ -873,7 +875,7 @@ void main() {
           ); // At least 10 docs/sec for complex schemas if measurable
         }
       });
-    });
+    }, tags: 'benchmark');
   });
 }
 

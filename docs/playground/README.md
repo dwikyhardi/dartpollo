@@ -39,7 +39,7 @@ Run `npm run build:generator` again after changing this package or the generator
 
 ## Dependencies
 
-`build:generator` runs `dart pub get`, which keeps the versions in `pubspec.lock`, so a release of a dependency cannot change the page. The generator and the annotations are path packages, so they always come from the checkout. When their version changes, pub writes the new version into the lockfile during the build, and the build does not fail. The lockfile must work with the Dart version CI pins. Refresh it with that version:
+`build:generator` uses `pubspec.lock` as it is, so a release of a dependency cannot change the page. The generator and the annotations are path packages, so a change of their version fails the build until the lockfile is refreshed in the same change. The lockfile must work with the Dart version CI pins. Refresh it with that version:
 
 ```sh
 dart pub upgrade

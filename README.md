@@ -17,7 +17,7 @@ Generate typed Dart models and operation documents from local GraphQL SDL and op
 
 The [complete quickstart](https://dwikyhardi.github.io/dartpollo/getting-started/) creates five files, generates the serializers and prints `octocat` without a token or GraphQL server.
 
-Consumer examples are verified against published `0.1.0-alpha.6` (Dart `^3.10.0`). The `0.1.0-alpha.7` release adds documentation links and updated READMEs without changing package APIs.
+Consumer examples are verified against published `dartpollo_generator` `0.1.0-alpha.8` (Dart `^3.10.0`).
 
 ```yaml
 dependencies:
@@ -27,7 +27,7 @@ dependencies:
 
 dev_dependencies:
   build_runner: ^2.10.0
-  dartpollo_generator: 0.1.0-alpha.6
+  dartpollo_generator: 0.1.0-alpha.8
   json_serializable: ^6.11.0
 ```
 
