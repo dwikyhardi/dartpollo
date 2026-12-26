@@ -81,6 +81,10 @@ lib/__generated__/simple_query.graphql.dart
 lib/__generated__/simple_query.graphql.g.dart
 lib/__generated__/big_query.graphql.dart
 lib/__generated__/big_query.graphql.g.dart
+lib/__generated__/fragment_query.graphql.dart
+lib/__generated__/fragment_query.graphql.g.dart
+lib/__generated__/fragments_glob.graphql.dart
+lib/__generated__/fragments_glob.graphql.g.dart
 ```
 
 The first library contains `SimpleQuery$Query`, `SIMPLE_QUERY_QUERY_DOCUMENT`, and `SimpleQueryQuery`.
