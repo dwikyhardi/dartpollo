@@ -6,6 +6,29 @@ import 'package:gql/ast.dart';
 
 import 'data/data.dart';
 
+/// The definitions of all [documents] as one schema, in the order of the file
+/// paths. The first definition of a type counts.
+DocumentNode mergeSchemas(List<DocumentNode> documents) {
+  if (documents.length == 1) return documents.single;
+  // A document has no span of its own.
+  String pathOf(DocumentNode document) =>
+      '${document.definitions.whereType<TypeDefinitionNode>().firstOrNull?.name.span?.sourceUrl}';
+
+  final names = <String>{};
+  return DocumentNode(
+    definitions: [
+      for (final document in documents.sortedBy(pathOf))
+        for (final definition in document.definitions)
+          if (switch (definition) {
+            TypeDefinitionNode(:final name) => names.add(name.value),
+            SchemaDefinitionNode() => names.add('schema {'),
+            _ => true,
+          })
+            definition,
+    ],
+  );
+}
+
 /// The name of the type in [schema] that holds the operations of [type].
 String rootTypeName(DocumentNode schema, OperationType type) =>
     _declaredRootType(schema, type) ??
@@ -57,6 +80,124 @@ Make sure your query is correct and your schema is updated.''');
 
   return type;
 }
+
+/// [type] without its outer `!`.
+TypeNode nullableType(TypeNode type) => switch (type) {
+  NamedTypeNode() => NamedTypeNode(name: type.name),
+  ListTypeNode() => ListTypeNode(type: type.type, isNonNull: false),
+  _ => type,
+};
+
+/// Throws when [type] is only for results, but [place] is an input.
+void checkInputType(TypeDefinitionNode type, String place) {
+  if (type is ObjectTypeDefinitionNode ||
+      type is InterfaceTypeDefinitionNode ||
+      type is UnionTypeDefinitionNode) {
+    throw InvalidTypeUseException(
+      '$place has the type "${type.name.value}", which is not an input type.\n'
+      'Use a scalar, an enum or an input type.',
+    );
+  }
+}
+
+/// The name of the type of [field] on [type]. An unknown field gives an empty
+/// name: the visitor reports it.
+String fieldTypeName(
+  TypeDefinitionNodeVisitor types,
+  String type,
+  FieldNode field,
+) {
+  final fields = switch (types.getByName(type)) {
+    ObjectTypeDefinitionNode(:final fields) => fields,
+    InterfaceTypeDefinitionNode(:final fields) => fields,
+    _ => const <FieldDefinitionNode>[],
+  };
+  for (final definition in fields) {
+    if (definition.name.value == field.name.value) {
+      return getTypeByName(types, definition.type).name.value;
+    }
+  }
+  return '';
+}
+
+/// [definitions] with a type condition on each inline fragment. `printNode` of
+/// `package:gql` cannot print one without it.
+List<DefinitionNode> definitionsToSend(
+  List<DefinitionNode> definitions,
+  DocumentNode schema,
+  TypeDefinitionNodeVisitor types,
+) => [
+  for (final node in definitions)
+    switch (node) {
+      OperationDefinitionNode() => OperationDefinitionNode(
+        type: node.type,
+        name: node.name,
+        variableDefinitions: node.variableDefinitions,
+        directives: node.directives,
+        span: node.span,
+        selectionSet: _withTypeConditions(
+          node.selectionSet,
+          rootTypeName(schema, node.type),
+          types,
+        ),
+      ),
+      FragmentDefinitionNode() => FragmentDefinitionNode(
+        name: node.name,
+        typeCondition: node.typeCondition,
+        directives: node.directives,
+        span: node.span,
+        selectionSet: _withTypeConditions(
+          node.selectionSet,
+          node.typeCondition.on.name.value,
+          types,
+        ),
+      ),
+      _ => node,
+    },
+];
+
+SelectionSetNode _withTypeConditions(
+  SelectionSetNode selectionSet,
+  String type,
+  TypeDefinitionNodeVisitor types,
+) => SelectionSetNode(
+  span: selectionSet.span,
+  selections: [
+    for (final node in selectionSet.selections)
+      switch (node) {
+        FieldNode(:final selectionSet?) => FieldNode(
+          name: node.name,
+          alias: node.alias,
+          arguments: node.arguments,
+          directives: node.directives,
+          span: node.span,
+          selectionSet: _withTypeConditions(
+            selectionSet,
+            fieldTypeName(types, type, node),
+            types,
+          ),
+        ),
+        InlineFragmentNode(:final typeCondition) => InlineFragmentNode(
+          typeCondition:
+              typeCondition ??
+              // The type of an introspection field is not in the schema.
+              (type.isEmpty
+                  ? null
+                  : TypeConditionNode(
+                      on: NamedTypeNode(name: NameNode(value: type)),
+                    )),
+          directives: node.directives,
+          span: node.span,
+          selectionSet: _withTypeConditions(
+            node.selectionSet,
+            typeCondition?.on.name.value ?? type,
+            types,
+          ),
+        ),
+        _ => node,
+      },
+  ],
+);
 
 /// Build a string representing a Dart type, given a GraphQL type.
 TypeName buildTypeName(

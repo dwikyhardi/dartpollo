@@ -226,6 +226,26 @@ void main() {
 
         expect(definitions, isEmpty);
       });
+
+      test('should throw its own error for a field that does not exist', () {
+        expect(
+          () => generationService.generateDefinitions(
+            path: 'query.graphql.dart',
+            document: parseString('query A { missing }'),
+            options: basicOptions,
+            schemaMap: basicSchemaMap,
+            fragmentsCommon: [],
+            canonicalVisitor: canonicalVisitor,
+          ),
+          throwsA(
+            isA<GenerationProcessError>().having(
+              (e) => e.message,
+              'message',
+              contains('missing'),
+            ),
+          ),
+        );
+      });
     });
 
     group('error handling and recovery', () {

@@ -5,8 +5,10 @@ import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:dartpollo_generator/generator/data/nullable.dart';
 import 'package:dartpollo_generator/generator/enum_generator.dart';
 import 'package:dartpollo_generator/generator/ephemeral_data.dart';
+import 'package:dartpollo_generator/generator/errors.dart';
 import 'package:dartpollo_generator/generator/graphql_helpers.dart' as gql;
 import 'package:dartpollo_generator/generator/helpers.dart';
+import 'package:dartpollo_generator/visitor/typed_fragment_expander.dart';
 import 'package:gql/ast.dart';
 
 /// Visitor for types generation
@@ -26,7 +28,7 @@ class GeneratorVisitor extends RecursiveVisitor {
   final List<ClassProperty> _classProperties = [];
 
   /// Mixnis
-  final List<FragmentName> _mixins = [];
+  final Set<FragmentName> _mixins = {};
 
   @override
   void visitSelectionSetNode(SelectionSetNode node) {
@@ -45,18 +47,20 @@ class GeneratorVisitor extends RecursiveVisitor {
     if (nextContext.currentType is UnionTypeDefinitionNode ||
         nextContext.currentType is InterfaceTypeDefinitionNode) {
       // Filter by requested types
-      final keys = node.selections
-          .whereType<InlineFragmentNode>()
-          .map((n) => n.typeCondition?.on.name.value)
-          .whereType<String>();
-
-      final values = keys.map(
-        (t) => ClassName.fromPath(
-          path: nextContext.withAlias(alias: ClassName(name: t)).fullPathName(),
-        ),
-      );
-
-      possibleTypes.addAll(Map.fromIterables(keys, values));
+      for (final fragment in node.selections.whereType<InlineFragmentNode>()) {
+        final type = fragment.typeCondition!.on.name.value;
+        final className = ClassName.fromPath(
+          path: nextContext
+              .withAlias(alias: ClassName(name: type))
+              .fullPathName(),
+        );
+        final objects = fragment is SharedFragmentNode
+            ? fragment.objectTypes
+            : [type];
+        for (final object in objects) {
+          possibleTypes[object] = className;
+        }
+      }
     }
 
     final partOfUnion = nextContext.ofUnion != null;
@@ -77,13 +81,16 @@ class GeneratorVisitor extends RecursiveVisitor {
       ClassDefinition(
         name: name,
         properties: _classProperties,
-        mixins: _mixins,
+        mixins: _mixins.toList(),
         extension: partOfUnion
             ? ClassName.fromPath(
                 path: nextContext.rollbackPath().fullPathName(),
               )
             : null,
         factoryPossibilities: possibleTypes,
+        typeNameField: ClassPropertyName(
+          name: context.schemaMap.typeNameField,
+        ),
       ),
     );
   }
@@ -97,7 +104,15 @@ class GeneratorVisitor extends RecursiveVisitor {
       fieldName: ClassPropertyName(name: fieldName),
       fieldAlias: name != null ? ClassPropertyName(name: name) : null,
       context: context,
+      isOptional: node is OptionalFieldNode,
       onNewClassFound: (nextContext) {
+        if (node.selectionSet?.selections.isEmpty ?? true) {
+          throw InvalidTypeUseException(
+            'The field "$fieldName" has the type '
+            '"${nextContext.currentType!.name.value}", so it needs a selection.\n'
+            'Write the fields that you want, as in "$fieldName { ... }".',
+          );
+        }
         node.visitChildren(
           GeneratorVisitor(
             context: nextContext,
@@ -110,41 +125,29 @@ class GeneratorVisitor extends RecursiveVisitor {
 
   @override
   void visitInlineFragmentNode(InlineFragmentNode node) {
+    // [TypedFragmentExpander] leaves only inline fragments on one of the object
+    // types of a union or an interface, or one that several of them share.
+    final typeCondition = node.typeCondition!.on;
     logFn(
       context,
       context.align + 1,
-      '${context.path}: ... on ${node.typeCondition!.on.name.value}',
+      '${context.path}: ... on ${typeCondition.name.value}',
     );
     final nextType = gql.getTypeByName(
       context.typeDefinitionNodeVisitor,
-      node.typeCondition!.on,
+      typeCondition,
     );
-
-    if (nextType.name.value == context.currentType!.name.value) {
-      final visitor = GeneratorVisitor(
-        context: context.nextTypeWithSamePath(
-          nextType: nextType,
-          nextClassName: null,
-          nextFieldName: null,
-          ofUnion: Nullable<TypeDefinitionNode?>(context.currentType),
-          inputsClasses: [],
-          fragments: [],
-        ),
-      );
-      node.selectionSet.visitChildren(visitor);
-    } else {
-      final visitor = GeneratorVisitor(
-        context: context.next(
-          nextType: nextType,
-          nextClassName: ClassName(name: nextType.name.value),
-          nextFieldName: ClassPropertyName(name: nextType.name.value),
-          ofUnion: Nullable<TypeDefinitionNode?>(context.currentType),
-          inputsClasses: [],
-          fragments: [],
-        ),
-      );
-      node.visitChildren(visitor);
-    }
+    final visitor = GeneratorVisitor(
+      context: context.next(
+        nextType: nextType,
+        nextClassName: ClassName(name: nextType.name.value),
+        nextFieldName: ClassPropertyName(name: nextType.name.value),
+        ofUnion: Nullable<TypeDefinitionNode?>(context.currentType),
+        inputsClasses: [],
+        fragments: [],
+      ),
+    );
+    node.visitChildren(visitor);
   }
 
   ///
@@ -174,11 +177,15 @@ class GeneratorVisitor extends RecursiveVisitor {
     // even when its type is non-null. A default of null changes nothing.
     final defaultValue = node.defaultValue?.value;
     final hasDefault = defaultValue != null && defaultValue is! NullValueNode;
-    final type = hasDefault ? _nullable(node.type) : node.type;
+    final type = hasDefault ? gql.nullableType(node.type) : node.type;
 
     final leafType = gql.getTypeByName(
       context.typeDefinitionNodeVisitor,
       type,
+    );
+    gql.checkInputType(
+      leafType,
+      'The variable "\$${node.variable.name.value}"',
     );
 
     final nextClassName = context
@@ -208,23 +215,10 @@ class GeneratorVisitor extends RecursiveVisitor {
 
       // Check if convertEnumToString is enabled
       if (context.schemaMap.convertEnumToString) {
-        // Convert enum to String
-        if (type is ListTypeNode) {
-          // For lists of enums, modify the type to be List<String>
-          dartTypeName = ListOfTypeName(
-            typeName: TypeName(name: 'String'),
-            isNonNull: dartTypeName.isNonNull,
-          );
-        } else {
-          // For single enums, use String
-          dartTypeName = TypeName(
-            name: 'String',
-            isNonNull: dartTypeName.isNonNull,
-          );
-        }
+        dartTypeName = EnumGenerator.stringType(dartTypeName);
       } else {
         jsonKeyAnnotation['unknownEnumValue'] =
-            '${EnumName(name: dartTypeName.name).dartTypeSafe}.${EnumGenerator.unknownEnumValue.name.namePrintable}';
+            '${EnumName(name: dartTypeName.name).namePrintable}.${EnumGenerator.unknownEnumValue.name.namePrintable}';
       }
     } else if (leafType is InputObjectTypeDefinitionNode) {
       addUsedInputObjectsAndEnums(leafType);
@@ -365,9 +359,3 @@ class GeneratorVisitor extends RecursiveVisitor {
     );
   }
 }
-
-TypeNode _nullable(TypeNode type) => switch (type) {
-  NamedTypeNode() => NamedTypeNode(name: type.name),
-  ListTypeNode() => ListTypeNode(type: type.type, isNonNull: false),
-  _ => type,
-};

@@ -68,7 +68,7 @@ Problem describeProblem(Object error, Map<String, String> files) {
         'Nothing to generate from in $globPattern.',
         path: files.containsKey(globPattern) ? globPattern : null,
       );
-    case BatchValidationError():
+    case BatchValidationError() || MissingOperationException():
       return Problem('The operations need at least one query or mutation.');
     default:
       return _generatorProblem(error.toString(), files);

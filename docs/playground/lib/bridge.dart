@@ -11,7 +11,9 @@ import 'package:dartpollo_generator/generator/graphql_source.dart';
 import 'package:dartpollo_generator/generator/helpers.dart'
     show graphqlStringContent;
 import 'package:dartpollo_generator/optimization/batched_ast_processor.dart';
+import 'package:dartpollo_generator/services/generation_service.dart';
 import 'package:dartpollo_generator/transformer/add_typename_transformer.dart';
+import 'package:dartpollo_generator/visitor/type_definition_node_visitor.dart';
 import 'package:glob/glob.dart';
 import 'package:gql/ast.dart';
 import 'package:gql/language.dart';
@@ -105,7 +107,7 @@ Future<List<Map<String, Object?>>> _operations(
       for (final map in options.schemaMapping)
         ...await _mappingOperations(
           map,
-          parse(map.schema).first,
+          mergeSchemas(parse(map.schema)),
           parse(map.queriesGlob),
           [...parse(options.fragmentsGlob), ...parse(map.fragmentsGlob)],
         ),
@@ -139,14 +141,21 @@ Future<List<Map<String, Object?>>> _mappingOperations(
     prepared = await processor.processBatch(prepared, transformers);
     shared = await processor.processFragmentsBatch(shared, transformers);
   }
-  final definitions = prepared.expand((d) => d.definitions).toList();
+  final types = TypeDefinitionNodeVisitor();
+  schema.accept(types);
+  List<DefinitionNode> toSend(Iterable<DefinitionNode> definitions) =>
+      definitionsToSend(definitions.toList(), schema, types);
+  final definitions = toSend(prepared.expand((d) => d.definitions));
   final fragments = [
     ...definitions.whereType<FragmentDefinitionNode>(),
-    ...shared,
+    ...toSend(shared).cast<FragmentDefinitionNode>(),
   ];
 
   return [
-    for (final operation in definitions.whereType<OperationDefinitionNode>())
+    for (final operation
+        in definitions.whereType<OperationDefinitionNode>().map(
+          (operation) => GenerationService.named(operation, map.queriesGlob!),
+        ))
       {
         'name': operation.name?.value,
         'type': operation.type.name,

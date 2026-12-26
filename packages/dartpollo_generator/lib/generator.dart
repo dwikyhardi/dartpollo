@@ -4,6 +4,8 @@ import 'package:dartpollo_generator/generator/class_generator.dart';
 import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:dartpollo_generator/generator/errors.dart'
     show DuplicatedClassesException, MissingRootTypeException;
+import 'package:dartpollo_generator/generator/graphql_helpers.dart'
+    show nullableType;
 import 'package:dartpollo_generator/generator/input_generator.dart';
 import 'package:dartpollo_generator/services/file_service.dart';
 import 'package:dartpollo_generator/services/generation_service.dart';
@@ -149,6 +151,8 @@ Iterable<QueryDefinition> generateDefinitions({
 /// - [context] - The current generation context containing schema and type information
 /// - [onNewClassFound] - Optional callback for when new classes need to be generated
 /// - [markAsUsed] - Whether to mark related types as used (default: true)
+/// - [isOptional] - Whether the server can leave out the field, so that its
+///   property is nullable for a non-null type too
 ///
 /// **Returns:**
 /// A [ClassProperty] object representing the Dart property
@@ -176,25 +180,19 @@ ClassProperty createClassProperty({
   required Context context,
   OnNewClassFoundCallback? onNewClassFound,
   bool markAsUsed = true,
+  bool isOptional = false,
 }) {
   // Handle __typename field
   if (fieldName.name == context.schemaMap.typeNameField) {
-    // append_type_name adds the plain field beside an alias, so the alias
-    // needs its own property.
-    if (fieldAlias != null && context.schemaMap.appendTypeName) {
-      return ClassProperty(
-        type: TypeName(name: 'String'),
-        name: fieldAlias,
-        annotations: [
-          if (fieldAlias.namePrintable != fieldAlias.name)
-            "JsonKey(name: '${fieldAlias.name}')",
-        ],
-      );
-    }
+    // The server answers under the alias.
+    final name = fieldAlias ?? fieldName;
     return ClassProperty(
       type: TypeName(name: 'String'),
-      name: fieldName,
-      annotations: ['JsonKey(name: \'${context.schemaMap.typeNameField}\')'],
+      name: name,
+      annotations: [
+        if (fieldAlias == null || name.namePrintable != name.name)
+          "JsonKey(name: '${name.name}')",
+      ],
       isResolveType: true,
     );
   }
@@ -243,7 +241,7 @@ Make sure your query is correct and your schema is updated.''',
     return ClassGenerator.createClassProperty(
       fieldName: fieldName,
       fieldAlias: fieldAlias,
-      fieldType: fieldType,
+      fieldType: isOptional ? nullableType(fieldType) : fieldType,
       fieldDirectives: fieldDirectives,
       context: context,
       onNewClassFound: onNewClassFound ?? (_) {},

@@ -22,11 +22,12 @@ abstract class Name extends Equatable with DataPrinter {
   /// Name suitable for code printing
   String get namePrintable => normalize(name);
 
-  /// type name safe to use for dart
-  String get dartTypeSafe => namePrintable.replaceAll(RegExp(r'[<>?]'), '');
+  /// The name as a part of a longer name.
+  String get dartTypeSafe => normalize(name).replaceAll(RegExp(r'[<>?]'), '');
 
   /// type name safe to use for dart
   String get parserSafe {
+    final namePrintable = normalize(name);
     final reGeneric = RegExp(r'<([\S]*)>');
     final reNull = RegExp(r'[?]');
 

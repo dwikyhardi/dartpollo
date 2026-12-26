@@ -87,7 +87,7 @@ void main() {
       declaration(code, r'Q$Query$U$A$Owner'),
       allOf(contains('String? name;'), contains('String? email;')),
     );
-    expect(declaration(code, r'Q$Query$U$B'), contains('late String id;'));
+    expect(declaration(code, r'Q$Query$U$Node'), contains('late String id;'));
   });
 
   test('a field of one type gets only the fields for that type', () async {

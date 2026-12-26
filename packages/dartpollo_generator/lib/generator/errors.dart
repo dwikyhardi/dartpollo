@@ -139,3 +139,16 @@ class MissingOperationException implements Exception {
 Make sure your GraphQL files contain at least one operation definition.
 Files with only fragments or comments cannot be processed.''';
 }
+
+/// Thrown when an operation or the schema uses a type in a place where
+/// GraphQL does not allow it.
+class InvalidTypeUseException implements Exception {
+  /// Thrown for a wrong use of a type, which [message] explains.
+  const InvalidTypeUseException(this.message);
+
+  /// What is wrong, and what to do.
+  final String message;
+
+  @override
+  String toString() => message;
+}

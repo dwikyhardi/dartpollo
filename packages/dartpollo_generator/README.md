@@ -78,7 +78,7 @@ Each entry in `schema_mapping` configures how a GraphQL schema maps to query fil
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `schema` | `String?` | — | Path to the GraphQL schema file |
+| `schema` | `String?` | — | Path to the GraphQL schema file, or a glob for a schema in several files |
 | `queries_glob` | `String?` | — | Glob pattern for `.graphql` query files |
 | `fragments_glob` | `String?` | `null` | Glob pattern for fragment files specific to this schema |
 | `type_name_field` | `String` | `__typename` | The resolve type field used on this schema |

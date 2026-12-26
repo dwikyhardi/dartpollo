@@ -78,6 +78,6 @@ A spread must resolve from one of three places:
 
 The fragment file must also be included by the build target's `sources`. Otherwise generation raises `MissingFragmentException` with a message beginning `Can't find the "FragmentName" in "ClassName"`.
 
-Fragment-only files belong in `fragments_glob`, not `queries_glob`; a matched query file with no operation raises `MissingOperationException`.
+Fragment-only files belong in `fragments_glob`, not `queries_glob`; a `queries_glob` that matches no operation raises `MissingOperationException`.
 
 Continue with [GraphQL features](../graphql-features/) for abstract types and scalars, or consult [troubleshooting](../troubleshooting/) for exact failure recovery.

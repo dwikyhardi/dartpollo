@@ -45,7 +45,7 @@ Use a mapping to isolate one schema and operation set.
 
 | Option | Type | Default | Required | Effect and caveat |
 |---|---|---:|---:|---|
-| `schema` | `String` | — | yes | Local SDL file or glob. Normal builds do not fetch it from an endpoint. |
+| `schema` | `String` | — | yes | Local SDL file or glob. The files that a glob matches form one schema. Normal builds do not fetch it from an endpoint. |
 | `queries_glob` | `String` | — | yes | Operation file or glob. It must not include the schema or generated output. |
 | `fragments_glob` | `String?` | `null` | no | Adds fragments only for this mapping. |
 | `type_name_field` | `String` | `__typename` | no | Selects the field used to dispatch interfaces and unions. |

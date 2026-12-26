@@ -28,16 +28,16 @@ String _enumValueToSpec(EnumValueDefinition value) {
   return '$annotations${value.name.namePrintable}, ';
 }
 
-String _fromJsonBody(ClassDefinition definition) {
+String _fromJsonBody(
+  ClassDefinition definition,
+  ClassPropertyName typeNameField,
+) {
   final buffer = StringBuffer()
     ..writeln(
-      '''switch (json['${definition.typeNameField.name}'].toString()) {''',
+      '''switch (json['${typeNameField.name}'].toString()) {''',
     );
 
-  for (final p in definition.factoryPossibilities.entries) {
-    buffer.writeln('''      case r'${p.key}':
-        return ${p.value.namePrintable}.fromJson(json);''');
-  }
+  _writeCases(buffer, definition, (name) => '$name.fromJson(json)');
 
   buffer.writeln('''      default:
     }
@@ -45,20 +45,39 @@ String _fromJsonBody(ClassDefinition definition) {
   return buffer.toString();
 }
 
-String _toJsonBody(ClassDefinition definition) {
+String _toJsonBody(
+  ClassDefinition definition,
+  ClassPropertyName typeNameField,
+) {
   final buffer = StringBuffer();
-  final typeName = definition.typeNameField.namePrintable;
+  final typeName = typeNameField.namePrintable;
   buffer.writeln('''switch ($typeName) {''');
 
-  for (final p in definition.factoryPossibilities.entries) {
-    buffer.writeln('''      case r'${p.key}':
-        return (this as ${p.value.namePrintable}).toJson();''');
-  }
+  _writeCases(buffer, definition, (name) => '(this as $name).toJson()');
 
   buffer.writeln('''      default:
     }
     return _\$${definition.name.namePrintable}ToJson(this);''');
   return buffer.toString();
+}
+
+/// Writes the cases of [definition], with one body for the types that share a
+/// class.
+void _writeCases(
+  StringBuffer buffer,
+  ClassDefinition definition,
+  String Function(String className) result,
+) {
+  final typesOf = <String, List<String>>{};
+  definition.factoryPossibilities.forEach(
+    (type, name) => (typesOf[name.namePrintable] ??= []).add(type),
+  );
+  typesOf.forEach((className, types) {
+    for (final type in types) {
+      buffer.writeln("      case r'$type':");
+    }
+    buffer.writeln('        return ${result(className)};');
+  });
 }
 
 Method _propsMethod(Iterable<String> body) {
@@ -81,6 +100,27 @@ Spec classDefinitionToSpec(
 ) {
   final hasPossibilities = definition.factoryPossibilities.isNotEmpty;
 
+  final properties = definition.mixins
+      .expand(
+        (i) => fragments
+            .firstWhere(
+              (f) => f.name == i,
+              orElse: () => throw MissingFragmentException(
+                i.namePrintable,
+                definition.name.namePrintable,
+              ),
+            )
+            .properties,
+      )
+      .followedBy(definition.properties)
+      .toList();
+
+  // The operation can select the type name under an alias only.
+  final typeNames = properties.where((p) => p.isResolveType).map((p) => p.name);
+  final typeNameField = typeNames.contains(definition.typeNameField)
+      ? definition.typeNameField
+      : typeNames.firstOrNull ?? definition.typeNameField;
+
   final fromJson = Constructor(
     (b) => b
       ..factory = true
@@ -95,7 +135,7 @@ Spec classDefinitionToSpec(
       )
       ..body = Code(
         hasPossibilities
-            ? _fromJsonBody(definition)
+            ? _fromJsonBody(definition, typeNameField)
             : '_\$${definition.name.namePrintable}FromJson(json)',
       ),
   );
@@ -108,30 +148,10 @@ Spec classDefinitionToSpec(
       ..returns = refer('Map<String, dynamic>')
       ..body = Code(
         hasPossibilities
-            ? _toJsonBody(definition)
+            ? _toJsonBody(definition, typeNameField)
             : '_\$${definition.name.namePrintable}ToJson(this)',
       ),
   );
-
-  final props = definition.mixins
-      .map((i) {
-        return fragments
-            .firstWhere(
-              (f) {
-                return f.name == i;
-              },
-              orElse: () {
-                throw MissingFragmentException(
-                  i.namePrintable,
-                  definition.name.namePrintable,
-                );
-              },
-            )
-            .properties
-            .map((p) => p.name.namePrintable);
-      })
-      .expand((i) => i)
-      .followedBy(definition.properties.map((p) => p.name.namePrintable));
 
   final extendedClass = classes.firstWhereOrNull(
     (e) => e.name == definition.extension,
@@ -150,7 +170,7 @@ Spec classDefinitionToSpec(
       ..methods.addAll([
         _propsMethod([
           if (definition.extension != null) '...super.props',
-          ...props,
+          ...properties.map((p) => p.name.namePrintable),
         ]),
       ])
       ..extend = definition.extension != null
@@ -215,8 +235,31 @@ Spec fragmentClassDefinitionToSpec(FragmentClassDefinition definition) {
   );
 }
 
+/// The name of the arguments class of each query in [queries]. Operations of
+/// different types can have the same name. Then only one of them has the plain
+/// name, and the others have their type in it, as in `FooMutationArguments`.
+Map<QueryDefinition, String> _argumentsNames(
+  Iterable<QueryDefinition> queries,
+) {
+  const order = ['Query', 'Mutation', 'Subscription'];
+  final owners = <String?, String>{};
+  for (final query in queries.where((q) => q.inputs.isNotEmpty)) {
+    final owner = owners[query.className];
+    if (owner == null || order.indexOf(query.suffix) < order.indexOf(owner)) {
+      owners[query.className] = query.suffix;
+    }
+  }
+  return Map.identity()..addAll({
+    for (final query in queries)
+      query: owners[query.className] == query.suffix
+          ? '${query.className}Arguments'
+          : '${query.className}${query.suffix}Arguments',
+  });
+}
+
 /// Generates a [Spec] of a mutation argument class.
-Spec generateArgumentClassSpec(QueryDefinition definition) {
+Spec generateArgumentClassSpec(QueryDefinition definition, {String? name}) {
+  final className = name ?? '${definition.className}Arguments';
   final fromJsonCtor = Constructor(
     (b) => b
       ..factory = true
@@ -230,14 +273,14 @@ Spec generateArgumentClassSpec(QueryDefinition definition) {
         ),
       )
       ..annotations.addAll([const CodeExpression(Code('override'))])
-      ..body = Code('_\$${definition.className}ArgumentsFromJson(json)'),
+      ..body = Code('_\$${className}FromJson(json)'),
   );
 
   final classBuilder = ClassBuilder()
     ..annotations.add(
       const CodeExpression(Code('JsonSerializable(explicitToJson: true)')),
     )
-    ..name = '${definition.className}Arguments'
+    ..name = className
     ..extend = refer('JsonSerializable')
     ..constructors.add(
       Constructor(
@@ -284,7 +327,7 @@ Spec generateArgumentClassSpec(QueryDefinition definition) {
           ..lambda = true
           ..returns = refer('Map<String, dynamic>')
           ..annotations.add(const CodeExpression(Code('override')))
-          ..body = Code('_\$${definition.className}ArgumentsToJson(this)'),
+          ..body = Code('_\$${className}ToJson(this)'),
       ),
     );
 
@@ -493,7 +536,8 @@ String _valueNodeToString(ValueNode value) {
     final fields = value.fields
         .map((f) => "'${f.name.value}': ${_valueNodeToString(f.value)}")
         .join(', ');
-    return '{$fields}';
+    // Without fields, Dart infers a map with dynamic keys.
+    return fields.isEmpty ? '<String, dynamic>{}' : '{$fields}';
   }
 
   return 'null'; // Fallback for unsupported types
@@ -532,10 +576,14 @@ Spec generateQuerySpec(
 }
 
 /// Generates a [Spec] of a query/mutation class.
-Spec generateQueryClassSpec(QueryDefinition definition) {
+Spec generateQueryClassSpec(
+  QueryDefinition definition, {
+  String? argumentsName,
+}) {
+  final argumentsClass = argumentsName ?? '${definition.className}Arguments';
   final typeDeclaration = definition.inputs.isEmpty
       ? '${definition.name.namePrintable}, JsonSerializable'
-      : '${definition.name.namePrintable}, ${definition.className}Arguments';
+      : '${definition.name.namePrintable}, $argumentsClass';
 
   final name = '${definition.className}${definition.suffix}';
 
@@ -579,7 +627,7 @@ Spec generateQueryClassSpec(QueryDefinition definition) {
         (f) => f
           ..annotations.add(const CodeExpression(Code('override')))
           ..modifier = FieldModifier.final$
-          ..type = refer('${definition.className}Arguments')
+          ..type = refer(argumentsClass)
           ..name = 'variables',
       ),
     );
@@ -657,10 +705,13 @@ Spec generateLibrarySpec(
     )
     ..addAll(enums.map(enumDefinitionToSpec));
 
+  final argumentsNames = _argumentsNames(definition.queries);
   for (final queryDef in definition.queries) {
     if (queryDef.generateHelpers || queryDef.generateQueries) {
       if (queryDef.inputs.isNotEmpty) {
-        bodyDirectives.add(generateArgumentClassSpec(queryDef));
+        bodyDirectives.add(
+          generateArgumentClassSpec(queryDef, name: argumentsNames[queryDef]),
+        );
       }
 
       bodyDirectives.add(
@@ -672,7 +723,12 @@ Spec generateLibrarySpec(
     }
 
     if (queryDef.generateHelpers) {
-      bodyDirectives.add(generateQueryClassSpec(queryDef));
+      bodyDirectives.add(
+        generateQueryClassSpec(
+          queryDef,
+          argumentsName: argumentsNames[queryDef],
+        ),
+      );
     }
   }
 
