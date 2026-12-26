@@ -235,6 +235,28 @@ class Objects {
     );
   }
 
+  /// The result of [rule] for [field], or for one [item] of its list.
+  Object? _evaluate(
+    MockValue rule,
+    MockObject parent,
+    FieldDef field,
+    Map<String, Object?> args, [
+    int item = 0,
+  ]) {
+    final sample = sampleOf(parent, field.name, item);
+    return rule is CustomValue
+        ? rule.create(
+            MockField(
+              typeName: parent.type.name,
+              fieldName: field.name,
+              id: parent.id,
+              args: args,
+              draw: sample.draw,
+            ),
+          )
+        : Model.evaluate(rule, sample, field.name);
+  }
+
   /// Turns a configured or stored [value] into what the executor expects.
   Object? _wrap(
     Object? value,
@@ -246,15 +268,7 @@ class Objects {
     final shape = model.shapeOf(field);
     if (value is CustomValue) {
       return _wrap(
-        value.create(
-          MockField(
-            typeName: parent.type.name,
-            fieldName: field.name,
-            id: parent.id,
-            args: args,
-            draw: sampleOf(parent, field.name).draw,
-          ),
-        ),
+        _evaluate(value, parent, field, args),
         parent,
         field,
         args,
@@ -265,7 +279,7 @@ class Objects {
     if (shape == null) {
       return _wrapOne(
         value is MockValue
-            ? Model.evaluate(value, sampleOf(parent, field.name))
+            ? Model.evaluate(value, sampleOf(parent, field.name), field.name)
             : value,
         schema.types[field.type.named]!,
         parent,
@@ -292,10 +306,11 @@ class Objects {
     }
     final List<Object?> values;
     if (value is MockValue) {
-      values = {
+      final made = {
         for (var i = 0; i < 3; i++)
-          Model.evaluate(value, sampleOf(parent, field.name, i)),
-      }.toList();
+          Model.evaluate(value, sampleOf(parent, field.name, i), field.name),
+      };
+      values = _nested(field.type, [...made])! as List<Object?>;
     } else if (value is Iterable) {
       values = [...value];
     } else {
@@ -308,7 +323,9 @@ class Objects {
         item == null
             ? null
             : _wrapOne(
-                item,
+                item is MockValue
+                    ? _evaluate(item, parent, field, args, index)
+                    : item,
                 shape.element,
                 parent,
                 field,
@@ -402,7 +419,9 @@ class Objects {
       if (draw.chance(chance)) return null;
     }
     final shape = model.shapeOf(field);
-    if (shape != null) return _list(parent, field, shape, args);
+    if (shape != null) {
+      return _nested(field.type, _list(parent, field, shape, args));
+    }
     final type = schema.types[field.type.named]!;
     if (type.isLeaf) return _leaf(parent, field, type);
     return _one(parent, field, type, args);
@@ -433,7 +452,7 @@ class Objects {
                 draw: sample.draw,
               ),
             )
-          : Model.evaluate(rule, sample);
+          : Model.evaluate(rule, sample, field.name);
       return value is DateTime ? printDateTime(value.toUtc()) : value;
     }
     if (type.name == 'ID') {
@@ -628,6 +647,19 @@ class Objects {
 
   // --- Lists -----------------------------------------------------------------
 
+  /// Puts each item of a generated [list] in a list of its own for every
+  /// further level of [type], such as `[[Int]]`.
+  static Object? _nested(TypeRef type, Object? list) {
+    if (type.nullable case ListRef(
+      of: final item,
+    ) when item.isList && list is List) {
+      return [
+        for (final value in list) _nested(item, [value]),
+      ];
+    }
+    return list;
+  }
+
   Object? _list(
     MockObject parent,
     FieldDef field,
@@ -637,16 +669,21 @@ class Objects {
     final element = shape.element;
     if (element.isLeaf) {
       final draw = Draw(mixText(seedOf(parent), '${field.name}#'));
-      return {
+      final values = {
         for (var i = 0; i < 2 + draw.below(3); i++)
           _leaf(parent, field, element, i),
       }.toList();
+      return shape.kind == ListKind.plain
+          ? values
+          : _page(parent, field, shape, args, values);
     }
     if (schema.isRoot(element.name)) return [rootOf(element)];
     final byId = args['ids'];
     if (shape.kind == ListKind.plain && byId is List) {
       // Keeps the order, and null for what does not exist.
-      return [for (final id in byId) find(element, '$id')];
+      return [
+        for (final id in byId) id == null ? null : find(element, '$id'),
+      ];
     }
     final isPaged =
         shape.kind != ListKind.plain || field.args.keys.any(isPagingName);
@@ -755,7 +792,10 @@ class Objects {
     final ids = model.idsOf(type);
     if (nth >= ids.length) return null;
     final id = ids[(nth + offset) % ids.length];
-    return store.isDeleted(type.name, id) ? null : object(type, id);
+    // A list of the query already starts with the created objects.
+    final isListed =
+        schema.isRoot(parent.type.name) && store.isCreated(type.name, id);
+    return isListed || store.isDeleted(type.name, id) ? null : object(type, id);
   }
 
   /// Cuts the page out of [items] that the arguments ask for.
@@ -846,6 +886,16 @@ class Objects {
     MockObject object,
     Map<String, Object?> args,
   ) {
+    final value = _resultOf(parent, field, object, args);
+    return field.type.isList ? [value] : value;
+  }
+
+  Object? _resultOf(
+    MockObject parent,
+    FieldDef field,
+    MockObject object,
+    Map<String, Object?> args,
+  ) {
     var type = schema.types[field.type.named]!;
     if (type.isLeaf) {
       return switch (type.name) {
@@ -855,9 +905,7 @@ class Objects {
         _ => _leaf(parent, field, type),
       };
     }
-    if (schema.isPossible(type, object.type.name)) {
-      return field.type.isList ? [object] : object;
-    }
+    if (schema.isPossible(type, object.type.name)) return object;
     if (type.isAbstract) {
       final members = _withoutErrors(model.membersOf(type));
       type = members.firstWhere(
@@ -891,12 +939,13 @@ class Objects {
     }
     final node = type.fields['node'];
     if (node != null && node.type.named == object.type.name) {
-      return MockEdge(
+      final edge = MockEdge(
         type,
         object,
         Slice.cursor(0, object.id),
         MockObject(type, '${payload.base.id}.${field.name}', index: 1),
       );
+      return field.type.isList ? [edge] : edge;
     }
     if (type.isLeaf && !field.type.isList) {
       final words = splitName(field.name);

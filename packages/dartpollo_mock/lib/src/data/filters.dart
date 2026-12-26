@@ -50,8 +50,10 @@ class Slice {
       return null;
     }
 
-    final size = number(sizeNames);
-    final last = number(const {'last'});
+    int? atMost(int? size) => size == null || size < maxSize ? size : maxSize;
+
+    final size = atMost(number(sizeNames));
+    final last = atMost(number(const {'last'}));
     var start = 0;
     var end = all.length;
     for (final name in afterNames) {
@@ -66,7 +68,7 @@ class Slice {
       }
     }
     final page = number(pageNames);
-    final pageSize = defaultSize ?? (page == null ? null : 20);
+    final pageSize = atMost(defaultSize ?? (page == null ? null : 20));
     final limit = size ?? (last == null ? pageSize : null);
     final skip =
         number(skipNames) ??

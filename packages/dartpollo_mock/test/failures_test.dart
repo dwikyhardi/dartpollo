@@ -192,4 +192,78 @@ void main() {
     expect(mock.requests, isEmpty);
     expect(mock.store.isEmpty, isTrue);
   });
+
+  group('a value that JSON cannot hold is an error', () {
+    for (final (name, value) in [
+      ('a set', {1, 2}),
+      ('a date in a map', {'at': DateTime(2025)}),
+      ('not a number', double.nan),
+    ]) {
+      test(name, () async {
+        mock = MockApi(
+          'scalar X type Query { x: X! }',
+          settings: MockSettings(
+            types: {
+              'Query': MockType(fields: {'x': MockValue.custom((_) => value)}),
+            },
+          ),
+        ).link();
+        final response = await send('{ x }');
+        expect(response.data, isNull);
+        expect(
+          response.errors!.single.message,
+          startsWith('A value cannot be sent as JSON: '),
+        );
+      });
+    }
+  });
+
+  group('a cancelled request ends quietly', () {
+    for (final failure in const [
+      MockFailure(timeout: Duration(seconds: 10)),
+      MockFailure(delay: Duration(seconds: 10), status: 500),
+      MockFailure(delay: Duration(seconds: 10)),
+    ]) {
+      test(failure.effect, () async {
+        final clock = FakeAsync();
+        final events = <Object?>[];
+        final cancelled = clock.run((_) {
+          mock.fail(failure);
+          final operation = Operation(document: parseString('{ __typename }'));
+          final subscription = mock
+              .request(Request(operation: operation))
+              .listen(events.add, onError: events.add);
+          clock.elapse(const Duration(seconds: 1));
+          return subscription.cancel();
+        });
+        await cancelled.timeout(const Duration(seconds: 5));
+        clock.elapse(const Duration(minutes: 1));
+        expect(events, isEmpty);
+      });
+    }
+  });
+
+  test('times follow the clock of the test', () {
+    fakeAsync((async) {
+      mock.fail(const MockFailure(timeout: Duration(seconds: 10)));
+      Object? error;
+      send('{ viewer { id } }').then<void>(
+        (_) {},
+        onError: (Object e) => error = e,
+      );
+      async.elapse(const Duration(seconds: 10));
+      expect(
+        error,
+        isA<MockTimeoutException>().having(
+          (e) => e.after,
+          'after',
+          const Duration(seconds: 10),
+        ),
+      );
+      expect(
+        mock.requests.single.duration,
+        greaterThanOrEqualTo(const Duration(seconds: 10)),
+      );
+    });
+  });
 }

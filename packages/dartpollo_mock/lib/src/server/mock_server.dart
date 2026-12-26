@@ -3,10 +3,7 @@ import 'dart:convert';
 import 'dart:io' hide BytesBuilder;
 import 'dart:typed_data';
 
-import 'package:gql_exec/gql_exec.dart' show GraphQLError;
-
 import '../api.dart';
-import '../engine/execute.dart' show ExecutionResult;
 import '../file.dart';
 import '../link.dart';
 import '../settings.dart';
@@ -696,30 +693,12 @@ class MockServer {
     await _send(
       request,
       status,
-      _encodable(reply.result),
+      utf8.encode(encodeResult(reply.result).$1),
       headers: headers,
       type: wantsNewType
           ? 'application/graphql-response+json; charset=utf-8'
           : 'application/json; charset=utf-8',
     );
-  }
-
-  /// The result as JSON. A custom function can return values JSON has no form
-  /// for, which is reported like an error of the operation.
-  Object _encodable(ExecutionResult result) {
-    final json = result.toJson();
-    try {
-      return utf8.encode(jsonEncode(json));
-      // ignore: avoid_catching_errors, it is how jsonEncode reports bad input
-    } on JsonUnsupportedObjectError catch (e) {
-      return ExecutionResult.failed([
-        GraphQLError(
-          message:
-              'A value cannot be sent as JSON: ${e.unsupportedObject}. Return '
-              'text, numbers, true, false, lists or maps.',
-        ),
-      ]).toJson();
-    }
   }
 
   String _line(MockRequest request) {

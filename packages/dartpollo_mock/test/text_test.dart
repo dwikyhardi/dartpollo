@@ -50,4 +50,17 @@ void main() {
       },
     );
   });
+
+  test('an escaped backslash does not move the position of an error', () {
+    expect(
+      () => MockApi(r'type Query { "\\ and \\" a: Int a: Int }'),
+      throwsA(
+        isA<SchemaException>().having(
+          (e) => e.message,
+          'message',
+          contains(':1:33: '),
+        ),
+      ),
+    );
+  });
 }

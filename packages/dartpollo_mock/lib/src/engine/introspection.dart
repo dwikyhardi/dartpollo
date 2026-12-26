@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:gql/ast.dart';
-import 'package:gql/language.dart' as lang;
 import 'package:source_span/source_span.dart';
 
 import 'literals.dart';
@@ -247,19 +246,19 @@ class _Reader {
     if (text == null) return null;
     return _literals.putIfAbsent(text, () {
       try {
-        final document = lang.parseString(
-          repairStrings('query(\$v: T = $text) { f }'),
-        );
-        final operation =
-            document.definitions.single as OperationDefinitionNode;
-        return withoutSpans(
-          operation.variableDefinitions.single.defaultValue!.value!,
-        );
+        final document = parseGraphQL('query(\$v: T = $text) { f }');
+        // Other text can end the default and start something else.
+        if (document.definitions case [
+          OperationDefinitionNode(variableDefinitions: [final variable]),
+        ]) {
+          return withoutSpans(variable.defaultValue!.value!);
+        }
       } on SourceSpanException {
-        throw SchemaException(
-          'The default value ${_shown(text)} is not valid GraphQL.',
-        );
+        // Reported below.
       }
+      throw SchemaException(
+        'The default value ${_shown(text)} is not valid GraphQL.',
+      );
     });
   }
 }

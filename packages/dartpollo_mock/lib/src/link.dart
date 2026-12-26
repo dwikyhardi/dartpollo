@@ -78,12 +78,35 @@ class MockRequest {
 
 /// The answer to one operation, before it is sent.
 class MockReply {
-  const MockReply(this.status, this.result);
+  const MockReply(this.status, this.result, {this.waited = Duration.zero});
 
   /// The HTTP status. 0 means that there is no answer.
   final int status;
 
   final ExecutionResult result;
+
+  /// How long a request without an answer waited.
+  final Duration waited;
+}
+
+/// [result] as JSON text, and the result that the text holds.
+///
+/// A custom function can return values JSON has no form for, which is reported
+/// like an error of the operation.
+(String, ExecutionResult) encodeResult(ExecutionResult result) {
+  try {
+    return (jsonEncode(result.toJson()), result);
+    // ignore: avoid_catching_errors, it is how jsonEncode reports bad input
+  } on JsonUnsupportedObjectError catch (e) {
+    final failed = ExecutionResult.failed([
+      GraphQLError(
+        message:
+            'A value cannot be sent as JSON: ${e.unsupportedObject}. Return '
+            'text, numbers, true, false, lists or maps.',
+      ),
+    ]);
+    return (jsonEncode(failed.toJson()), failed);
+  }
 }
 
 /// Answers operations without a network.
@@ -253,7 +276,16 @@ class MockLink extends Link {
   // --- Answering -------------------------------------------------------------
 
   @override
-  Stream<Response> request(Request request, [NextLink? forward]) async* {
+  Stream<Response> request(Request request, [NextLink? forward]) {
+    final controller = StreamController<Response>();
+    // After a cancel nobody waits for the answer, so an error goes nowhere.
+    controller.onListen = () => _respond(request)
+        .then(controller.add, onError: controller.addError)
+        .whenComplete(controller.close);
+    return controller.stream;
+  }
+
+  Future<Response> _respond(Request request) async {
     final Map<String, Object?> variables;
     final files = <MockFile>[];
     try {
@@ -286,7 +318,6 @@ class MockLink extends Link {
         originalStackTrace: stack,
       );
     }
-    final started = Stopwatch()..start();
     final reply = await answer(
       // A real link sends the printed text, so read that. Generated code can
       // hold escapes in a StringValueNode that only printing turns into text.
@@ -294,15 +325,15 @@ class MockLink extends Link {
       operationName: request.operation.operationName,
       variables: variables,
     );
-    final body =
-        jsonDecode(jsonEncode(reply.result.toJson())) as Map<String, Object?>;
+    final (text, result) = encodeResult(reply.result);
+    final body = jsonDecode(text) as Map<String, Object?>;
     final response = Response(
       data: body['data'] as Map<String, Object?>?,
-      errors: reply.result.errors.isEmpty ? null : reply.result.errors,
+      errors: result.errors.isEmpty ? null : result.errors,
       response: body,
       context: request.context,
     );
-    if (reply.status == 0) throw MockTimeoutException(started.elapsed);
+    if (reply.status == 0) throw MockTimeoutException(reply.waited);
     if (reply.status >= 300) {
       throw ServerException(
         parsedResponse: response,
@@ -310,7 +341,7 @@ class MockLink extends Link {
         originalException: 'HTTP ${reply.status}',
       );
     }
-    yield response;
+    return response;
   }
 
   /// Answers one operation, after the delays that failures ask for.
@@ -331,6 +362,8 @@ class MockLink extends Link {
     final reply = call.run();
     if (call.delay > Duration.zero) await Future<void>.delayed(call.delay);
     final operation = call.operation;
+    // A test can move the clock, which a stopwatch does not notice.
+    final elapsed = watch.elapsed;
     requests.add(
       MockRequest(
         time: DateTime.now(),
@@ -349,7 +382,7 @@ class MockLink extends Link {
             for (final error in reply.result.errors) error.message,
         ],
         failures: call.applied.toList(),
-        duration: watch.elapsed,
+        duration: elapsed < call.delay ? call.delay : elapsed,
       ),
     );
     if (requests.length > keepRequests) {
@@ -358,10 +391,17 @@ class MockLink extends Link {
     return reply;
   }
 
-  static Map<String, Object?> _kept(Map<String, Object?> variables) =>
-      jsonEncode(variables).length > _maxKeptVariables
-      ? {'(too large to keep)': null}
-      : variables;
+  static Map<String, Object?> _kept(Map<String, Object?> variables) {
+    try {
+      return jsonEncode(variables).length > _maxKeptVariables
+          ? const {'(too large to keep)': null}
+          : variables;
+      // ignore: avoid_catching_errors, it is how jsonEncode reports bad input
+    } on JsonUnsupportedObjectError {
+      // A number such as 1e400 is read as infinity.
+      return const {'(has a number that is too large)': null};
+    }
+  }
 
   /// The number of requests [failure] was checked for, which decides by chance.
   int _use(MockFailure failure) =>
@@ -441,7 +481,7 @@ class _Answer {
       _allNull |= failure.isNull;
       if (failure.timeout case final timeout?) {
         delay += timeout;
-        return MockReply(0, ExecutionResult());
+        return MockReply(0, ExecutionResult(), waited: delay);
       }
       if (failure.status case final status?) {
         instead ??= _refuse(

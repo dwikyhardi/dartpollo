@@ -12,14 +12,48 @@ import 'package:test/test.dart';
 
 typedef Json = Map<String, Object?>;
 
-/// Operations whose result differs from `graphql-js` in a way we accept, with
-/// the reason. See "Differences from graphql-js" in the package README.
-const knownDifferences = {
-  '{ animals { name } }':
-      'The message for a value without "__typename" says how to fix it.',
-  'query A { int } schema { query: A }':
-      'Types inside a misplaced schema definition are not checked.',
+/// Messages that differ from `graphql-js` in a way we accept, by query and its
+/// message. The value is our message, or null when we do not report the error.
+/// See "Differences from graphql-js" in the package README.
+const Map<(String, String), String?> knownMessages = {
+  // Says how to fix a value without "__typename".
+  (
+    '{ animals { name } }',
+    'Abstract type "Animal" must resolve to an Object type at runtime for '
+        'field "Root.animals". Either the "Animal" type should provide a '
+        '"resolveType" function or each possible type should provide an '
+        '"isTypeOf" function.',
+  ): 'Abstract type "Animal" must resolve to an Object type at runtime for '
+      'field "Root.animals". Add a "__typename" to the value '
+      '{ name: "No type" }.',
+  // Types inside a misplaced schema definition are not checked.
+  ('query A { int } schema { query: A }', 'Unknown type "A".'): null,
 };
+
+/// Errors whose location differs from `graphql-js` in a way we accept. Only
+/// names have a position in the documents that `gql` parses.
+final List<RegExp> knownLocations = [
+  // Point to the name of the argument or variable instead of the value.
+  RegExp('^(Int|Float|String|Boolean|ID|Enum ".*?") cannot represent '),
+  RegExp('^Value ".*?" does not exist in '),
+  RegExp('^Expected value of (non-null )?type '),
+  RegExp('^Within OneOf Input Object type '),
+  // Points to the field instead of the variable, or nowhere for a directive.
+  RegExp('^Argument ".*?" has invalid value: Expected variable '),
+  // Points to the field instead of its selection.
+  RegExp('^Field ".*?" must not have a selection '),
+  // Points to the variable, but not to the operation as well.
+  RegExp('^Variable ".*?" is not defined'),
+  // Points to the name in the type instead of the "[" before it.
+  RegExp('^Variable ".*?" cannot be non-input type '),
+  // Points to the name instead of the start of the definition.
+  RegExp('^The ".*?" definition is not executable'),
+  // There is no name to point to.
+  RegExp('^This anonymous operation must be the only '),
+  RegExp('^The schema definition is not executable'),
+  RegExp('^The (query|mutation|subscription) operation is not supported '),
+  RegExp(r'^Syntax Error: Unexpected <EOF>\.$'),
+];
 
 /// Compares the Dart engine with results written by `graphql-js`. Run
 /// `npm run golden` in `tool/parity` to write them again.
@@ -54,24 +88,37 @@ void main() {
       if (expected.remove('syntax') == true) {
         // Both refuse the text. The wording comes from different parsers.
         expect(actual.keys, ['errors']);
-        expect(_messages(actual).first, startsWith('Syntax Error'));
+        final error = _errors(actual).single;
+        expect(error['message'], startsWith('Syntax Error'));
+        final other = _errors(expected).single;
+        _expectLocations(
+          query,
+          [error],
+          [
+            {...other, 'message': error['message']},
+          ],
+        );
         return;
       }
       expect(actual['data'], expected['data']);
       expect(actual.containsKey('data'), expected.containsKey('data'));
-      final messages = _messages(actual)..sort();
-      final expectedMessages = _messages(expected)..sort();
-      if (knownDifferences.containsKey(query) &&
-          !const ListEquality<String>().equals(messages, expectedMessages)) {
-        return;
-      }
-      expect(messages, expectedMessages);
-      expect(_paths(actual), _paths(expected));
-      // Validation errors point to the argument name instead of the value, and
-      // so does an explicit null for a variable.
-      if (expected.containsKey('data') && !variables.containsValue(null)) {
-        expect(_locations(actual), _locations(expected));
-      }
+      final expectedErrors = [
+        for (final error in _errors(expected))
+          if (knownMessages.containsKey((query, error['message'])))
+            if (knownMessages[(query, error['message'])] case final ours?)
+              {...error, 'message': ours}
+            else
+              ...const <Json>[]
+          else
+            error,
+      ];
+      expect(
+        _messages(_errors(actual))..sort(),
+        _messages(expectedErrors)..sort(),
+      );
+      expect(_paths(_errors(actual)), _paths(expectedErrors));
+      // Random operations have conflicts with other pairs of fields.
+      if (!_fuzzed) _expectLocations(query, _errors(actual), expectedErrors);
     });
   }
 
@@ -124,11 +171,8 @@ final RegExp _conflict = RegExp('^(Fields ".*?" conflict) because.*');
 /// find the same conflicting names, but describe and count the pairs
 /// differently, so only the names are compared for them. With two fragments of
 /// one name, `graphql-js` can also miss that the second one contains itself.
-List<String> _messages(Json result) {
-  final messages = [
-    for (final error in (result['errors'] ?? const <Object?>[]) as List)
-      (error as Json)['message']! as String,
-  ];
+List<String> _messages(List<Json> errors) {
+  final messages = [for (final error in errors) error['message']! as String];
   if (!_fuzzed) return messages;
   if (messages.any((m) => m.startsWith('There can be only one fragment'))) {
     messages.removeWhere((m) => m.startsWith('Cannot spread fragment'));
@@ -142,15 +186,35 @@ List<String> _messages(Json result) {
   ];
 }
 
-List<Object?> _paths(Json result) => [
-  for (final error in (result['errors'] ?? const <Object?>[]) as List)
-    if (!_fuzzed || (error as Json)['path'] != null) (error as Json)['path'],
+List<Json> _errors(Json result) => [...?(result['errors'] as List?)?.cast()];
+
+List<Object?> _paths(List<Json> errors) => [
+  for (final error in errors)
+    if (!_fuzzed || error['path'] != null) error['path'],
 ];
 
-List<Object?> _locations(Json result) => [
-  for (final error in (result['errors'] ?? const <Object?>[]) as List)
-    (error as Json)['locations'],
-];
+/// Compares where the errors point to. The locations in [knownLocations] must
+/// still be the start of a name in [query], if there are any.
+void _expectLocations(String query, List<Json> actual, List<Json> expected) {
+  bool isKnown(Json error) =>
+      knownLocations.any((r) => r.hasMatch(error['message']! as String));
+  List<String> shown(List<Json> errors) => [
+    for (final error in errors)
+      if (!isKnown(error)) '${error['message']} ${error['locations']}',
+  ]..sort();
+
+  expect(shown(actual), shown(expected));
+  final lines = query.split('\n');
+  for (final error in actual.where(isKnown)) {
+    final locations = (error['locations'] ?? const <Object?>[]) as List;
+    for (final location in locations.cast<Json>()) {
+      final line = lines[(location['line']! as int) - 1];
+      final start = (location['column']! as int) - 1;
+      expect(line.substring(start), matches(r'^[$@]?\w'), reason: '$error');
+      expect(line.substring(0, start), isNot(matches(r'\w$')));
+    }
+  }
+}
 
 Object? _resolve(FieldCall call) {
   final source = call.source;

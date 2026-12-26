@@ -681,9 +681,17 @@ class Mutations {
 
   /// An ID that no object of [type] has or had.
   String freeId(MockStore store, SchemaType type) {
-    var number = model.countOf(type) + store.createdOf(type.name).length + 1;
-    while (true) {
-      final id = model.newId(type, number++);
+    final first = model.countOf(type) + store.createdOf(type.name).length + 1;
+    for (var number = first; ; number++) {
+      var id = model.newId(type, number);
+      // A rule with few values, such as a currency, can have no free one left.
+      final extra = number - first - 200;
+      if (extra >= 0) {
+        final value = int.tryParse(id);
+        id = value == null
+            ? '$id-${first + extra}'
+            : '${value + first + extra}';
+      }
       final isFree =
           !store.isCreated(type.name, id) &&
           !store.isDeleted(type.name, id) &&
@@ -706,7 +714,9 @@ class Mutations {
       final name = input.field.name;
       if (!_has(args, input.path)) {
         // What was left out of a new object is empty, not invented.
-        if (isNew && !input.field.type.isNonNull) {
+        if (isNew &&
+            !input.field.type.isNonNull &&
+            _moment(objects, input.field, isNew: isNew) == null) {
           values.putIfAbsent(name, () => null);
         }
         continue;
