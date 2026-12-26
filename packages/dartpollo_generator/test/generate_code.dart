@@ -4,16 +4,20 @@ import 'package:dartpollo_generator/builder.dart';
 import 'package:test/test.dart';
 
 /// The library that the builder writes for one operation file.
-/// [mapping] adds options to the schema mapping.
+/// [mapping] adds options to the schema mapping, and [options] to the top level.
+/// [assets] adds files.
 Future<String> generateCode({
   required String schema,
   required String query,
   Map<String, Object> mapping = const {},
+  Map<String, Object> options = const {},
+  Map<String, String> assets = const {},
 }) async {
   late String code;
   await testBuilder(
     graphQLQueryBuilder(
       BuilderOptions({
+        ...options,
         'schema_mapping': [
           {
             'schema': 'api.schema.graphql',
@@ -23,7 +27,11 @@ Future<String> generateCode({
         ],
       }),
     ),
-    {'a|api.schema.graphql': schema, 'a|queries/query.graphql': query},
+    {
+      'a|api.schema.graphql': schema,
+      'a|queries/query.graphql': query,
+      ...assets,
+    },
     outputs: {
       'a|lib/__generated__/**.graphql.dart': decodedMatches(
         predicate<String>((text) {
