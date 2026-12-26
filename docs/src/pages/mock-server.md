@@ -193,7 +193,13 @@ A failure with a `status` throws a `ServerException`, and a `timeout` throws a `
 
 `MockLink` reads the operation as text, like the server does. So a test and the server store the same values, also for text with escapes such as `\n`.
 
-All settings below also exist in Dart, with the same names: `MockApi(schema, settings: MockSettings(...))`. The one exception is the failure setting `null`, which is `isNull` in Dart. `MockSettings.fromYaml` reads the text of a settings file. `MockValue.custom` gives a value with your own Dart function.
+All settings below also exist in Dart, with the same names: `MockApi(schema, settings: MockSettings(...))`. These differ:
+
+- The failure setting `null` is `isNull`.
+- The top-level setting `schema` is `MockServerSettings.schema`. `MockApi` gets the text of the schema instead.
+- The values `$oneOf`, `$between`, `$pattern` and `$like` are `MockValue.oneOf`, `MockValue.between`, `MockValue.pattern` and `MockValue.like`.
+
+`MockSettings.fromYaml` reads the text of a settings file. `MockValue.custom` gives a value with your own Dart function.
 
 ## Data
 
@@ -451,7 +457,7 @@ Everything the control page does, a script can do with the control API. It has t
 | `needsSchema` | `true` when there is no schema yet |
 | `canSave` | `true` when the server can save a schema and would use it |
 | `whyCannotSave` | When `canSave` is `false`, why, with a next step, such as where the schema file must be. Otherwise `null`. |
-| `schemaProblem` | The mistake in the schema file, with a next step, or `null` |
+| `schemaProblem` | The mistake in the schema or settings file, with a next step, or `null` |
 | `folder` | The folder where a new schema is saved |
 
 Save a schema. The server checks it and saves it in `folder`, as `schema.graphql` for SDL or `schema.json` for introspection JSON:
