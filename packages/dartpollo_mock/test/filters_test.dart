@@ -62,4 +62,41 @@ void main() {
       });
     }
   });
+
+  group('a list of IDs filters by a related object', () {
+    final mock = items(
+      'authors: [ID!], author: [ID!], authorIn: [ID!], authorIds: [ID!], '
+      'tags: [ID!]',
+      fields: 'author: User! tags: [User!]!',
+      types: 'type User { id: ID! name: String! }',
+      records: [
+        {
+          'author': 'User-1',
+          'tags': ['User-4'],
+        },
+        {
+          'author': 'User-2',
+          'tags': ['User-5', 'User-6'],
+        },
+        {'author': 'User-3', 'tags': <Object?>[]},
+      ],
+    );
+    for (final name in const ['authors', 'author', 'authorIn', 'authorIds']) {
+      test('given as $name', () async {
+        expect(await idsOf(mock, '$name: ["User-1", "User-3"]'), [
+          'P-1',
+          'P-3',
+        ]);
+        expect(await idsOf(mock, '$name: ["User-9"]'), isEmpty);
+      });
+    }
+
+    test('one ID is a list of one', () async {
+      expect(await idsOf(mock, 'author: "User-2"'), ['P-2']);
+    });
+
+    test('of a field that is a list', () async {
+      expect(await idsOf(mock, 'tags: ["User-4", "User-6"]'), ['P-1', 'P-2']);
+    });
+  });
 }

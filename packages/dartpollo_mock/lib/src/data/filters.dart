@@ -272,11 +272,8 @@ class Filter {
 
   bool _fieldMatches(MockObject item, FieldDef field, Object value) {
     final actual = _read(item, field);
-    if (actual is MockObject) {
-      return switch (value) {
-        final Map<String, Object?> nested => matches(actual, nested),
-        _ => actual.id == '$value',
-      };
+    if (actual is MockObject && value is Map<String, Object?>) {
+      return matches(actual, value);
     }
     if (actual is MockPage) return true;
     if (value is Map<String, Object?>) {
@@ -288,6 +285,8 @@ class Filter {
 
   static bool _same(Object? actual, Object? value) => actual is List
       ? actual.any((a) => _same(a, value))
+      : actual is MockObject
+      ? actual.id == '$value'
       : actual is num && value is num
       ? actual == value
       : '$actual' == '$value';
