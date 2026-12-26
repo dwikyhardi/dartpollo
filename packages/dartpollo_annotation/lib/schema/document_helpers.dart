@@ -195,6 +195,7 @@ class DocumentNodeHelpers {
     // Simple strategy: clear half the cache when limit is reached
     _nameNodeCache.keys
         .take(_nameNodeCache.length ~/ 2)
+        .toList()
         .forEach(_nameNodeCache.remove);
   }
 
