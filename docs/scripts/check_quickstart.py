@@ -80,7 +80,9 @@ def main():
                     files["build.yaml"].replace("generate_helpers: false", "generate_helpers: true") + "\n"
                 )
             run(package, "pub", "get")
-            run(package, "run", "build_runner", "build")
+            # The quickstart above ran the documented command. These builds only need its output,
+            # and compiling the builders to machine code takes longer than the build itself.
+            run(package, "run", "build_runner", "build", "--force-jit")
             run(package, "analyze", "--fatal-infos")
         print("Published quickstart and both client programs verified (no endpoint calls)")
 
