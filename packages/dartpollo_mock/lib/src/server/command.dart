@@ -645,7 +645,10 @@ class _Command {
         return;
       }
       print('${_clock()}  Reloaded the schema and settings.');
-      if ((after.port != null && after.port != server.port) ||
+      // Port 0 means any free port, and the server has one.
+      if ((after.port != null &&
+              after.port != 0 &&
+              after.port != server.port) ||
           after.lan != before.lan ||
           after.stateFile != before.stateFile) {
         print(

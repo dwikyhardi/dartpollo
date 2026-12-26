@@ -257,6 +257,7 @@ types: {Query: {fields: {name: One}}}
     expect(await ask(server, '{ name }'), {
       'data': {'name': 'Two'},
     });
+    expect(lines.join('\n'), isNot(contains('Restart the server')));
 
     lines.clear();
     write('schema.graphql', 'type Query { name: Strin }');
