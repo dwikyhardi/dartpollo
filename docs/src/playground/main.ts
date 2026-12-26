@@ -461,10 +461,10 @@ function showResponse(outcome: Outcome): void {
     responseView.setText('');
     return announce(cancelled ? 'Request cancelled.' : `${outcome.title}. ${outcome.detail}`);
   }
-  const { status: code, statusText, milliseconds, text, body, truncated } = outcome;
+  const { status: code, statusText, milliseconds, text, bytes, body, truncated } = outcome;
   const errors = (body as { errors?: unknown } | null | undefined)?.errors;
   const count = Array.isArray(errors) ? errors.length : 0;
-  const size = text.length < 1024 ? `${text.length} characters` : `${(text.length / 1024).toFixed(1)} KB`;
+  const size = bytes < 1024 ? `${bytes} bytes` : `${(bytes / 1024).toFixed(1)} KB`;
   const summary = [
     `Status ${code}${statusText ? ` ${statusText}` : ''}`,
     ...(count ? [`${count} GraphQL error${count > 1 ? 's' : ''}`] : []),

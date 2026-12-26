@@ -11,6 +11,7 @@
 //   /slow-body         starts an answer and never finishes it
 //   /broken            closes the connection in the middle of an answer
 //   /big               3 MB of JSON, under the page's limit
+//   /wide              30 KB of JSON in 10,000 characters
 //   /large             12 MB of JSON, over the page's limit
 //   /redirect          307 to /graphql
 //   /tricky            like /graphql, with every text trying to run as code
@@ -129,6 +130,8 @@ function respond(path: string, body: string, response: ServerResponse): void {
     case '/large':
       return json({ data: { text: 'x'.repeat(12_000_000) } });
     default:
+    case '/wide':
+      return json({ data: { text: '字'.repeat(10_000) } });
       response.writeHead(404).end();
   }
 }
