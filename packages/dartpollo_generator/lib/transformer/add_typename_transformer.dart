@@ -10,8 +10,8 @@ class AppendTypename extends TransformingVisitor {
   /// type name value
   final String typeName;
 
-  /// The name of the root type of subscriptions in the schema.
-  final String subscriptionType;
+  /// The name of the root type of subscriptions in the schema, if it has one.
+  final String? subscriptionType;
 
   /// appends type name to OperationDefinitionNode
   @override
