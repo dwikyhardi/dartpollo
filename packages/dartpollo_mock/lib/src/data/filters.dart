@@ -199,10 +199,28 @@ class Filter {
   static bool _isFilterName(String name) =>
       splitName(name).any(_filterWords.contains);
 
-  static const _pagingWords = {'page', 'paging', 'pagination', 'paginate'};
+  static const _pagingWords = {
+    'page', 'paging', 'pagination', 'paginate', 'pageable', 'pager', 'paged', //
+  };
+  static const _pagingObjects = {'options', 'cursor', 'slice', 'window'};
 
-  static bool _isPagingObject(String name) =>
-      splitName(name).any(_pagingWords.contains);
+  /// Whether [value] pages the list, also inside a filter. [name] can be a
+  /// field too, such as `landingPage`: then [value] must not name its fields.
+  bool _isPagingObject(
+    SchemaType type,
+    String name,
+    Map<String, Object?> value,
+  ) {
+    if (!splitName(name).any(_pagingWords.contains) &&
+        !_pagingObjects.contains(_plain(name))) {
+      return false;
+    }
+    if (!value.keys.any(isPagingName)) return false;
+    final field = _fieldOf(type, name);
+    if (field == null) return true;
+    final target = objects.schema.types[field.type.named]!;
+    return !value.keys.any((key) => _fieldOf(target, key) != null);
+  }
 
   final Objects objects;
   final SchemaType element;
@@ -220,8 +238,7 @@ class Filter {
       for (final MapEntry(key: name, :value) in args.entries) {
         final field = _fieldOf(type, name);
         if (value is Map<String, Object?>) {
-          // Pages the list also when it is in a filter.
-          if (_isPagingObject(name)) {
+          if (_isPagingObject(type, name, value)) {
             inner.add(() => read(value, element, false));
             continue;
           }
@@ -230,13 +247,14 @@ class Filter {
               : objects.schema.types[field.type.named]!;
           final isFilter = _isFilterName(name);
           if (target.isLeaf || inFilter && field == null && !isFilter) continue;
-          inner.add(() => read(value, target, inFilter || isFilter));
+          inner.add(
+            () => read(value, target, inFilter || field != null || isFilter),
+          );
         } else if (isPagingName(name) &&
             // Some clients send an empty cursor for the first page.
             value != null &&
             value != '' &&
-            !(inFilter && value is! int) &&
-            !((inFilter || type != element) && field != null)) {
+            !(inFilter && (field != null || value is! int))) {
           paging.putIfAbsent(_plain(name), () => value);
         }
       }
@@ -306,7 +324,9 @@ class Filter {
       } else if (_plural(item, name) case final field? when value is List) {
         if (!_fieldMatches(item, field, value)) return false;
       } else if (value is Map<String, Object?>) {
-        final isFilter = inFilter || _isFilterName(name);
+        final isFilter =
+            (inFilter || _isFilterName(name)) &&
+            !_isPagingObject(item.type, name, value);
         if (!matches(item, value, inFilter: isFilter)) return false;
       }
     }
