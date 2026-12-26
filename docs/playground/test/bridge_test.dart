@@ -26,6 +26,14 @@ const List<(String, String, String, String, String, String?)> problems = [
     'schema.graphql:2:6',
   ),
   (
+    'syntax error after an escaped backslash',
+    schema,
+    r'{ viewer(s: "\\\\") ? }',
+    '',
+    'Unexpected character',
+    'lib/graphql/a.graphql:1:21',
+  ),
+  (
     'operation that ends too early',
     schema,
     'query A {\n  viewer {\n    id\n',
@@ -98,6 +106,22 @@ const List<(String, String, String, String, String, String?)> problems = [
     'lib/graphql/f.graphql:1:10',
   ),
   ('empty schema', '', '{ viewer { id } }', '', 'root type', null),
+  (
+    'object without a selection',
+    schema,
+    '{ viewer }',
+    '',
+    'The field "viewer" has the type "User", so it needs a selection.',
+    null,
+  ),
+  (
+    'only a fragment',
+    schema,
+    'fragment F on User { id }',
+    '',
+    'The operations need at least one query or mutation.',
+    null,
+  ),
   ('plain text', 'hello', 'world', '', '', 'schema.graphql:1:1'),
 ];
 
