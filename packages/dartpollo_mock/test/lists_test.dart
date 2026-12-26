@@ -75,4 +75,45 @@ void main() {
       everyElement([isA<String>()]),
     );
   });
+
+  test('a connection can hold plain values', () async {
+    const schema = '''
+      type Query { tags(first: Int): Tags! }
+      type Tags { edges: [TagEdge!]! nodes: [String!]! total: Int! }
+      type TagEdge { node: String! cursor: String! }
+    ''';
+    const query = '{ tags { edges { node cursor } nodes total } }';
+    final mock = MockApi(schema).link();
+    final tags = (await mock.ask(query))['tags']! as Json;
+    final nodes = tags['nodes']! as List;
+    expect(nodes, allOf(isNotEmpty, everyElement(isA<String>())));
+    expect(tags['total'], nodes.length);
+    final edges = (tags['edges']! as List).cast<Json>();
+    expect([for (final edge in edges) edge['node']], nodes);
+    expect(
+      await mock.ask('{ tags(first: 1) { nodes total } }'),
+      {
+        'tags': {
+          'nodes': [nodes.first],
+          'total': nodes.length,
+        },
+      },
+    );
+
+    final fixed = MockApi(
+      schema,
+      settings: const MockSettings(
+        types: {
+          'Query': MockType(
+            fields: {
+              'tags': {'total': 30},
+            },
+          ),
+        },
+      ),
+    ).link();
+    expect(await fixed.ask(query), {
+      'tags': {...tags, 'total': 30},
+    });
+  });
 }

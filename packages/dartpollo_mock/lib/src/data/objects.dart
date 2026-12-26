@@ -669,10 +669,13 @@ class Objects {
     final element = shape.element;
     if (element.isLeaf) {
       final draw = Draw(mixText(seedOf(parent), '${field.name}#'));
-      return {
+      final values = {
         for (var i = 0; i < 2 + draw.below(3); i++)
           _leaf(parent, field, element, i),
       }.toList();
+      return shape.kind == ListKind.plain
+          ? values
+          : _page(parent, field, shape, args, values);
     }
     if (schema.isRoot(element.name)) return [rootOf(element)];
     final byId = args['ids'];
