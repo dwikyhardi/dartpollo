@@ -232,19 +232,18 @@ class CacheLink extends Link {
   void _store(String cacheKey, Response response, Duration? ttl) {
     final data = response.data;
     if (data == null || (response.errors?.isNotEmpty ?? false)) return;
-    final written = write(cacheKey, data, ttl: ttl);
-    if (written is Future<void>) {
-      // The response is good, also when the store could not keep it.
-      unawaited(
-        written.catchError((Object e, StackTrace s) {
-          log(
-            'CacheLink: Failed to store a response: $e',
-            level: 900,
-            stackTrace: s,
-          );
-        }),
-      );
-    }
+    // The response is good, also when the store could not keep it. Not
+    // catchError(), which throws for a store that returns a Future<bool>.
+    unawaited(
+      Future<void>.sync(() => write(cacheKey, data, ttl: ttl)).then<void>(
+        (_) {},
+        onError: (Object e, StackTrace s) => log(
+          'CacheLink: Failed to store a response: $e',
+          level: 900,
+          stackTrace: s,
+        ),
+      ),
+    );
   }
 
   /// Reads a cache entry directly by key.

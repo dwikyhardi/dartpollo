@@ -1,3 +1,8 @@
+// `FutureOr<void>` is the type of CacheStore.set.
+// ignore_for_file: avoid_futureor_void
+
+import 'dart:async';
+
 import 'package:dartpollo/cache/cache_context.dart';
 import 'package:dartpollo/cache/cache_entry.dart';
 import 'package:dartpollo/cache/cache_link.dart';
@@ -90,7 +95,33 @@ class _SlowStore extends CacheStore {
   Map<String, CacheEntry> getAll() => entries;
 }
 
+/// A store that fails to write, in the way of [failure].
+class _FullStore extends _PlainStore {
+  _FullStore(this.failure);
+
+  final FutureOr<void> Function() failure;
+
+  @override
+  FutureOr<void> set(String key, CacheEntry entry) => failure();
+}
+
 void main() {
+  for (final (name, failure) in <(String, FutureOr<void> Function())>[
+    ('that throws', () => throw StateError('full')),
+    ('with a Future<void>', () => Future<void>.error(StateError('full'))),
+    ('with a Future<bool>', () => Future<bool>.error(StateError('full'))),
+  ]) {
+    test('a store $name that cannot write does not break the query', () async {
+      final link = CacheLink(store: _FullStore(failure));
+      final response = await link
+          .request(_makeRequest(), _mockForward({'n': 1}))
+          .single;
+      expect(response.data, {'n': 1});
+      // An unhandled error of the store would fail the test here.
+      await pumpEventQueue();
+    });
+  }
+
   for (final store in [_PlainStore(), _SlowStore()]) {
     test('changes of a ${store.runtimeType} are awaited', () async {
       final link = CacheLink(store: store);

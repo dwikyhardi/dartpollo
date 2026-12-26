@@ -929,6 +929,22 @@ void main() {
       expect(file.readAsStringSync(), contains('Kept'));
     });
 
+    test('saves an object that has toJson', () async {
+      final file = File('${folder.path}/data.json');
+      final server = await MockServer.start(
+        MockApi(
+          'scalar Name type User { id: ID! name: Name } type Query { me: User }',
+          settings: MockSettings(
+            server: MockServerSettings(port: 0, stateFile: file.path),
+          ),
+        ),
+        log: lines.add,
+      );
+      server.link!.update('User', 'User-1', {'name': _Name()});
+      await server.close();
+      expect(file.readAsStringSync(), contains('{"first":"Ada"}'));
+    });
+
     test('tries a failed write again on close', () async {
       final file = File('${folder.path}/later/data.json');
       final server = await start(
@@ -1250,4 +1266,8 @@ void main() {
       );
     }
   });
+}
+
+class _Name {
+  Map<String, String> toJson() => {'first': 'Ada'};
 }

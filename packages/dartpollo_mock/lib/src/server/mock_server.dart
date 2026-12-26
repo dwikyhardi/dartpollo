@@ -441,8 +441,9 @@ class MockServer {
       final text = jsonEncode(
         _link!.store.toJson(),
         // A number such as 1e400 is read as infinity, which JSON cannot hold.
+        // A custom scalar can be an object of the app.
         toEncodable: (value) =>
-            value is double ? null : (value! as Ref).toJson(),
+            value is double ? null : (value as dynamic).toJson(),
       );
       await next.writeAsString(text, flush: true);
       await next.rename(file.path);

@@ -73,8 +73,11 @@ final class BetweenValue extends MockValue {
       return draw.between(min as int, max as int);
     }
     final value = min + (max - min) * draw.fraction();
-    final short = double.parse(value.toStringAsFixed(2));
-    if (short >= min && short <= max) return short;
+    // Two decimals would leave only a few values in a small range.
+    if (max - min >= 1) {
+      final short = double.parse(value.toStringAsFixed(2));
+      if (short >= min && short <= max) return short;
+    }
     final digits = math.max(2, math.max(_decimals(min), _decimals(max)));
     // A double can have more digits than toStringAsFixed takes.
     return double.parse(
