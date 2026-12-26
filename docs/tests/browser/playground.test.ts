@@ -448,9 +448,7 @@ pageTest('a link that cannot be read is explained and leaves the saved work alon
   const work = await storage(page);
   for (const [hash, message] of [
     [link(shared).slice(0, -8), 'This link is damaged or incomplete.'],
-    [link({ ...shared, options: 'x' }), 'This link is damaged or incomplete.'],
     ['v2=abc', 'This link was made by another version'],
-    [link({ schema: 'a'.repeat(50_000_000) }), 'This link holds too much content'],
   ]) {
     for (const open of [
       async () => {

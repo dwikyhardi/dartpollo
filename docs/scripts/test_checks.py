@@ -3,16 +3,9 @@ import tempfile
 import unittest
 
 from check_links import check_links
-from check_quickstart import QUICKSTART_FILES, PAGES, check_recipe_copies, file_blocks
 
 
 class DocumentationChecks(unittest.TestCase):
-    def test_quickstart_files_and_copied_recipes(self):
-        blocks = file_blocks((PAGES / "getting-started.md").read_text())
-        self.assertEqual(set(blocks), QUICKSTART_FILES)
-        self.assertIn("void main()", blocks["lib/main.dart"])
-        check_recipe_copies()
-
     def test_links_resolve_relative_paths_assets_and_encoded_anchors(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

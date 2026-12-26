@@ -1,5 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
-import 'package:dartpollo_generator/generator/data/enum_value_definition.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -39,7 +37,6 @@ void main() {
             O2
           }
         ''',
-        libraryDefinition: libraryDefinition,
         generatedFile: generatedFile,
         generateHelpers: true,
       ),
@@ -57,297 +54,82 @@ const query = r'''
   }
 ''';
 
-final LibraryDefinition libraryDefinition = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'Custom$_QueryRoot'),
-      operationName: r'custom',
-      classes: [
-        EnumDefinition(
-          name: EnumName(name: r'MyEnum'),
-          values: [
-            EnumValueDefinition(name: EnumValueName(name: r'A')),
-            EnumValueDefinition(name: EnumValueName(name: r'B')),
-            EnumValueDefinition(name: EnumValueName(name: r'UNKNOWN')),
-          ],
-        ),
-        EnumDefinition(
-          name: EnumName(name: r'OtherEnum'),
-          values: [
-            EnumValueDefinition(name: EnumValueName(name: r'O1')),
-            EnumValueDefinition(name: EnumValueName(name: r'O2')),
-            EnumValueDefinition(name: EnumValueName(name: r'UNKNOWN')),
-          ],
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'Custom$_QueryRoot$_QueryResponse'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r's'),
-            ),
-            ClassProperty(
-              type: TypeName(name: r'MyEnum'),
-              name: const ClassPropertyName(name: r'my'),
-              annotations: const [r'JsonKey(unknownEnumValue: MyEnum.unknown)'],
-            ),
-            ClassProperty(
-              type: TypeName(name: r'OtherEnum'),
-              name: const ClassPropertyName(name: r'other'),
-              annotations: const [
-                r'JsonKey(unknownEnumValue: OtherEnum.unknown)',
-              ],
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'Custom$_QueryRoot'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'Custom$_QueryRoot$_QueryResponse'),
-              name: const ClassPropertyName(name: r'q'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'Input'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'MyEnum', isNonNull: true),
-              name: const ClassPropertyName(name: r'e'),
-              annotations: const [r'JsonKey(unknownEnumValue: MyEnum.unknown)'],
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-          isInput: true,
-        ),
-      ],
-      inputs: [
-        QueryInput(
-          type: DartTypeName(name: r'String', isNonNull: true),
-          name: const QueryInputName(name: r'_id'),
-          annotations: const [r'''JsonKey(name: '_id')'''],
-        ),
-        QueryInput(
-          type: TypeName(name: r'Input', isNonNull: true),
-          name: const QueryInputName(name: r'input'),
-        ),
-        QueryInput(
-          type: TypeName(name: r'OtherEnum', isNonNull: true),
-          name: const QueryInputName(name: r'o'),
-          annotations: const [r'JsonKey(unknownEnumValue: OtherEnum.unknown)'],
-        ),
-      ],
-      generateHelpers: true,
-    ),
-  ],
-);
-
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
-import 'package:dartpollo/dartpollo.dart';
-import 'package:json_annotation/json_annotation.dart';
-import 'package:equatable/equatable.dart';
-import 'package:gql/ast.dart';
-part 'query.graphql.g.dart';
+// dart format off
+import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class Custom$QueryRoot$QueryResponse extends JsonSerializable with EquatableMixin {Custom$QueryRoot$QueryResponse();
 
-@JsonSerializable(explicitToJson: true)
-class Custom$QueryRoot$QueryResponse extends JsonSerializable
-    with EquatableMixin {
-  Custom$QueryRoot$QueryResponse();
+factory Custom$QueryRoot$QueryResponse.fromJson(Map<String, dynamic> json) => _$Custom$QueryRoot$QueryResponseFromJson(json);
 
-  factory Custom$QueryRoot$QueryResponse.fromJson(Map<String, dynamic> json) =>
-      _$Custom$QueryRoot$QueryResponseFromJson(json);
+String? s;
 
-  String? s;
+@JsonKey(unknownEnumValue: MyEnum.unknown) MyEnum? my;
 
-  @JsonKey(unknownEnumValue: MyEnum.unknown)
-  MyEnum? my;
+@JsonKey(unknownEnumValue: OtherEnum.unknown) OtherEnum? other;
 
-  @JsonKey(unknownEnumValue: OtherEnum.unknown)
-  OtherEnum? other;
+@override List<Object?> get props => [s, my, other];
 
-  @override
-  List<Object?> get props => [s, my, other];
-  @override
-  Map<String, dynamic> toJson() => _$Custom$QueryRoot$QueryResponseToJson(this);
+@override Map<String, dynamic> toJson() => _$Custom$QueryRoot$QueryResponseToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class Custom$QueryRoot extends JsonSerializable with EquatableMixin {Custom$QueryRoot();
 
-@JsonSerializable(explicitToJson: true)
-class Custom$QueryRoot extends JsonSerializable with EquatableMixin {
-  Custom$QueryRoot();
+factory Custom$QueryRoot.fromJson(Map<String, dynamic> json) => _$Custom$QueryRootFromJson(json);
 
-  factory Custom$QueryRoot.fromJson(Map<String, dynamic> json) =>
-      _$Custom$QueryRootFromJson(json);
+Custom$QueryRoot$QueryResponse? q;
 
-  Custom$QueryRoot$QueryResponse? q;
+@override List<Object?> get props => [q];
 
-  @override
-  List<Object?> get props => [q];
-  @override
-  Map<String, dynamic> toJson() => _$Custom$QueryRootToJson(this);
+@override Map<String, dynamic> toJson() => _$Custom$QueryRootToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class Input extends JsonSerializable with EquatableMixin {Input({required this.e});
 
-@JsonSerializable(explicitToJson: true)
-class Input extends JsonSerializable with EquatableMixin {
-  Input({required this.e});
+factory Input.fromJson(Map<String, dynamic> json) => _$InputFromJson(json);
 
-  factory Input.fromJson(Map<String, dynamic> json) => _$InputFromJson(json);
+@JsonKey(unknownEnumValue: MyEnum.unknown) late MyEnum e;
 
-  @JsonKey(unknownEnumValue: MyEnum.unknown)
-  late MyEnum e;
+@override List<Object?> get props => [e];
 
-  @override
-  List<Object?> get props => [e];
-  @override
-  Map<String, dynamic> toJson() => _$InputToJson(this);
+@override Map<String, dynamic> toJson() => _$InputToJson(this);
+
 }
-
 enum MyEnum {
-  @JsonValue('A')
-  a,
-  @JsonValue('B')
-  b,
-  @JsonValue('UNKNOWN')
-  unknown,
+  @JsonValue('A')a, @JsonValue('B')b, @JsonValue('UNKNOWN')unknown, 
+}enum OtherEnum {
+  @JsonValue('O1')o1, @JsonValue('O2')o2, @JsonValue('UNKNOWN')unknown, 
+}@JsonSerializable(explicitToJson: true) class CustomArguments extends JsonSerializable with EquatableMixin {CustomArguments({required this.$id, required this.input, required this.o, });
+
+@override factory CustomArguments.fromJson(Map<String, dynamic> json) => _$CustomArgumentsFromJson(json);
+
+@JsonKey(name: '_id') late String $id;
+
+late Input input;
+
+@JsonKey(unknownEnumValue: OtherEnum.unknown) late OtherEnum o;
+
+@override List<Object?> get props => [$id, input, o];
+
+@override Map<String, dynamic> toJson() => _$CustomArgumentsToJson(this);
+
 }
-
-enum OtherEnum {
-  @JsonValue('O1')
-  o1,
-  @JsonValue('O2')
-  o2,
-  @JsonValue('UNKNOWN')
-  unknown,
-}
-
-@JsonSerializable(explicitToJson: true)
-class CustomArguments extends JsonSerializable with EquatableMixin {
-  CustomArguments({
-    required this.$id,
-    required this.input,
-    required this.o,
-  });
-
-  @override
-  factory CustomArguments.fromJson(Map<String, dynamic> json) =>
-      _$CustomArgumentsFromJson(json);
-
-  @JsonKey(name: '_id')
-  late String $id;
-
-  late Input input;
-
-  @JsonKey(unknownEnumValue: OtherEnum.unknown)
-  late OtherEnum o;
-
-  @override
-  List<Object?> get props => [$id, input, o];
-  @override
-  Map<String, dynamic> toJson() => _$CustomArgumentsToJson(this);
-}
-
 final CUSTOM_QUERY_DOCUMENT_OPERATION_NAME = 'custom';
-final CUSTOM_QUERY_DOCUMENT = DocumentNode(definitions: [
-  OperationDefinitionNode(
-    type: OperationType.query,
-    name: NameNode(value: 'custom'),
-    variableDefinitions: [
-      VariableDefinitionNode(
-        variable: VariableNode(name: NameNode(value: '_id')),
-        type: NamedTypeNode(
-          name: NameNode(value: 'ID'),
-          isNonNull: true,
-        ),
-        defaultValue: DefaultValueNode(value: null),
-        directives: [],
-      ),
-      VariableDefinitionNode(
-        variable: VariableNode(name: NameNode(value: 'input')),
-        type: NamedTypeNode(
-          name: NameNode(value: 'Input'),
-          isNonNull: true,
-        ),
-        defaultValue: DefaultValueNode(value: null),
-        directives: [],
-      ),
-      VariableDefinitionNode(
-        variable: VariableNode(name: NameNode(value: 'o')),
-        type: NamedTypeNode(
-          name: NameNode(value: 'OtherEnum'),
-          isNonNull: true,
-        ),
-        defaultValue: DefaultValueNode(value: null),
-        directives: [],
-      ),
-    ],
-    directives: [],
-    selectionSet: SelectionSetNode(selections: [
-      FieldNode(
-        name: NameNode(value: 'q'),
-        alias: null,
-        arguments: [
-          ArgumentNode(
-            name: NameNode(value: '_id'),
-            value: VariableNode(name: NameNode(value: '_id')),
-          ),
-          ArgumentNode(
-            name: NameNode(value: 'input'),
-            value: VariableNode(name: NameNode(value: 'input')),
-          ),
-          ArgumentNode(
-            name: NameNode(value: 'o'),
-            value: VariableNode(name: NameNode(value: 'o')),
-          ),
-        ],
-        directives: [],
-        selectionSet: SelectionSetNode(selections: [
-          FieldNode(
-            name: NameNode(value: 's'),
-            alias: null,
-            arguments: [],
-            directives: [],
-            selectionSet: null,
-          ),
-          FieldNode(
-            name: NameNode(value: 'my'),
-            alias: null,
-            arguments: [],
-            directives: [],
-            selectionSet: null,
-          ),
-          FieldNode(
-            name: NameNode(value: 'other'),
-            alias: null,
-            arguments: [],
-            directives: [],
-            selectionSet: null,
-          ),
-        ]),
-      )
-    ]),
-  )
-]);
+final CUSTOM_QUERY_DOCUMENT = 
+DocumentNode(definitions: [OperationDefinitionNode(type: OperationType.query, name: NameNode(value: 'custom'), variableDefinitions: [VariableDefinitionNode(variable: VariableNode(name: NameNode(value: '_id')), type: NamedTypeNode(name: NameNode(value: 'ID'), isNonNull: true, ), defaultValue: DefaultValueNode(value: null), directives: [], ), VariableDefinitionNode(variable: VariableNode(name: NameNode(value: 'input')), type: NamedTypeNode(name: NameNode(value: 'Input'), isNonNull: true, ), defaultValue: DefaultValueNode(value: null), directives: [], ), VariableDefinitionNode(variable: VariableNode(name: NameNode(value: 'o')), type: NamedTypeNode(name: NameNode(value: 'OtherEnum'), isNonNull: true, ), defaultValue: DefaultValueNode(value: null), directives: [], ), ], directives: [], selectionSet: SelectionSetNode(selections: [FieldNode(name: NameNode(value: 'q'), alias: null, arguments: [ArgumentNode(name: NameNode(value: '_id'), value: VariableNode(name: NameNode(value: '_id')), ), ArgumentNode(name: NameNode(value: 'input'), value: VariableNode(name: NameNode(value: 'input')), ), ArgumentNode(name: NameNode(value: 'o'), value: VariableNode(name: NameNode(value: 'o')), ), ], directives: [], selectionSet: SelectionSetNode(selections: [FieldNode(name: NameNode(value: 's'), alias: null, arguments: [], directives: [], selectionSet: null, ), FieldNode(name: NameNode(value: 'my'), alias: null, arguments: [], directives: [], selectionSet: null, ), FieldNode(name: NameNode(value: 'other'), alias: null, arguments: [], directives: [], selectionSet: null, ), ]), )]), )])
+;class CustomQuery extends GraphQLQuery<Custom$QueryRoot, CustomArguments> {CustomQuery({required this.variables});
 
-class CustomQuery extends GraphQLQuery<Custom$QueryRoot, CustomArguments> {
-  CustomQuery({required this.variables});
+@override final DocumentNode document = CUSTOM_QUERY_DOCUMENT;
 
-  @override
-  final DocumentNode document = CUSTOM_QUERY_DOCUMENT;
+@override final String operationName = CUSTOM_QUERY_DOCUMENT_OPERATION_NAME;
 
-  @override
-  final String operationName = CUSTOM_QUERY_DOCUMENT_OPERATION_NAME;
+@override final CustomArguments variables;
 
-  @override
-  final CustomArguments variables;
+@override List<Object?> get props => [document, operationName, variables];
 
-  @override
-  List<Object?> get props => [document, operationName, variables];
-  @override
-  Custom$QueryRoot parse(Map<String, dynamic> json) =>
-      Custom$QueryRoot.fromJson(json);
+@override Custom$QueryRoot parse(Map<String, dynamic> json) => Custom$QueryRoot.fromJson(json);
+
 }
 ''';

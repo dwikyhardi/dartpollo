@@ -1,4 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -44,7 +43,6 @@ void main() {
             s: String
           }
         ''',
-        libraryDefinition: libraryDefinition,
         generatedFile: generatedFile,
         generateHelpers: true,
       ),
@@ -52,210 +50,81 @@ void main() {
   });
 }
 
-final LibraryDefinition libraryDefinition = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'SomeQuery$_QueryRoot'),
-      operationName: r'some_query',
-      classes: [
-        ClassDefinition(
-          name: ClassName(name: r'SomeQuery$_QueryRoot$_SomeObject'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r's'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'SomeQuery$_QueryRoot'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'SomeQuery$_QueryRoot$_SomeObject'),
-              name: const ClassPropertyName(name: r'o'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'Input'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'SubInput'),
-              name: const ClassPropertyName(name: r's'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-          isInput: true,
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'SubInput'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r's'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-          isInput: true,
-        ),
-      ],
-      inputs: [
-        QueryInput(
-          type: TypeName(name: r'Input', isNonNull: true),
-          name: const QueryInputName(name: r'input'),
-        ),
-      ],
-      generateHelpers: true,
-    ),
-  ],
-);
-
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
-import 'package:dartpollo/dartpollo.dart';
-import 'package:json_annotation/json_annotation.dart';
-import 'package:equatable/equatable.dart';
-import 'package:gql/ast.dart';
-part 'query.graphql.g.dart';
+// dart format off
+import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class SomeQuery$QueryRoot$SomeObject extends JsonSerializable with EquatableMixin {SomeQuery$QueryRoot$SomeObject();
 
-@JsonSerializable(explicitToJson: true)
-class SomeQuery$QueryRoot$SomeObject extends JsonSerializable
-    with EquatableMixin {
-  SomeQuery$QueryRoot$SomeObject();
+factory SomeQuery$QueryRoot$SomeObject.fromJson(Map<String, dynamic> json) => _$SomeQuery$QueryRoot$SomeObjectFromJson(json);
 
-  factory SomeQuery$QueryRoot$SomeObject.fromJson(Map<String, dynamic> json) =>
-      _$SomeQuery$QueryRoot$SomeObjectFromJson(json);
+String? s;
 
-  String? s;
+@override List<Object?> get props => [s];
 
-  @override
-  List<Object?> get props => [s];
-  @override
-  Map<String, dynamic> toJson() => _$SomeQuery$QueryRoot$SomeObjectToJson(this);
+@override Map<String, dynamic> toJson() => _$SomeQuery$QueryRoot$SomeObjectToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class SomeQuery$QueryRoot extends JsonSerializable with EquatableMixin {SomeQuery$QueryRoot();
 
-@JsonSerializable(explicitToJson: true)
-class SomeQuery$QueryRoot extends JsonSerializable with EquatableMixin {
-  SomeQuery$QueryRoot();
+factory SomeQuery$QueryRoot.fromJson(Map<String, dynamic> json) => _$SomeQuery$QueryRootFromJson(json);
 
-  factory SomeQuery$QueryRoot.fromJson(Map<String, dynamic> json) =>
-      _$SomeQuery$QueryRootFromJson(json);
+SomeQuery$QueryRoot$SomeObject? o;
 
-  SomeQuery$QueryRoot$SomeObject? o;
+@override List<Object?> get props => [o];
 
-  @override
-  List<Object?> get props => [o];
-  @override
-  Map<String, dynamic> toJson() => _$SomeQuery$QueryRootToJson(this);
+@override Map<String, dynamic> toJson() => _$SomeQuery$QueryRootToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class Input extends JsonSerializable with EquatableMixin {Input({this.s});
 
-@JsonSerializable(explicitToJson: true)
-class Input extends JsonSerializable with EquatableMixin {
-  Input({this.s});
+factory Input.fromJson(Map<String, dynamic> json) => _$InputFromJson(json);
 
-  factory Input.fromJson(Map<String, dynamic> json) => _$InputFromJson(json);
+SubInput? s;
 
-  SubInput? s;
+@override List<Object?> get props => [s];
 
-  @override
-  List<Object?> get props => [s];
-  @override
-  Map<String, dynamic> toJson() => _$InputToJson(this);
+@override Map<String, dynamic> toJson() => _$InputToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class SubInput extends JsonSerializable with EquatableMixin {SubInput({this.s});
 
-@JsonSerializable(explicitToJson: true)
-class SubInput extends JsonSerializable with EquatableMixin {
-  SubInput({this.s});
+factory SubInput.fromJson(Map<String, dynamic> json) => _$SubInputFromJson(json);
 
-  factory SubInput.fromJson(Map<String, dynamic> json) =>
-      _$SubInputFromJson(json);
+String? s;
 
-  String? s;
+@override List<Object?> get props => [s];
 
-  @override
-  List<Object?> get props => [s];
-  @override
-  Map<String, dynamic> toJson() => _$SubInputToJson(this);
+@override Map<String, dynamic> toJson() => _$SubInputToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class SomeQueryArguments extends JsonSerializable with EquatableMixin {SomeQueryArguments({required this.input});
 
-@JsonSerializable(explicitToJson: true)
-class SomeQueryArguments extends JsonSerializable with EquatableMixin {
-  SomeQueryArguments({required this.input});
+@override factory SomeQueryArguments.fromJson(Map<String, dynamic> json) => _$SomeQueryArgumentsFromJson(json);
 
-  @override
-  factory SomeQueryArguments.fromJson(Map<String, dynamic> json) =>
-      _$SomeQueryArgumentsFromJson(json);
+late Input input;
 
-  late Input input;
+@override List<Object?> get props => [input];
 
-  @override
-  List<Object?> get props => [input];
-  @override
-  Map<String, dynamic> toJson() => _$SomeQueryArgumentsToJson(this);
+@override Map<String, dynamic> toJson() => _$SomeQueryArgumentsToJson(this);
+
 }
-
 final SOME_QUERY_QUERY_DOCUMENT_OPERATION_NAME = 'some_query';
-final SOME_QUERY_QUERY_DOCUMENT = DocumentNode(definitions: [
-  OperationDefinitionNode(
-    type: OperationType.query,
-    name: NameNode(value: 'some_query'),
-    variableDefinitions: [
-      VariableDefinitionNode(
-        variable: VariableNode(name: NameNode(value: 'input')),
-        type: NamedTypeNode(
-          name: NameNode(value: 'Input'),
-          isNonNull: true,
-        ),
-        defaultValue: DefaultValueNode(value: null),
-        directives: [],
-      )
-    ],
-    directives: [],
-    selectionSet: SelectionSetNode(selections: [
-      FieldNode(
-        name: NameNode(value: 'o'),
-        alias: null,
-        arguments: [
-          ArgumentNode(
-            name: NameNode(value: 'input'),
-            value: VariableNode(name: NameNode(value: 'input')),
-          )
-        ],
-        directives: [],
-        selectionSet: SelectionSetNode(selections: [
-          FieldNode(
-            name: NameNode(value: 's'),
-            alias: null,
-            arguments: [],
-            directives: [],
-            selectionSet: null,
-          )
-        ]),
-      )
-    ]),
-  )
-]);
+final SOME_QUERY_QUERY_DOCUMENT = 
+DocumentNode(definitions: [OperationDefinitionNode(type: OperationType.query, name: NameNode(value: 'some_query'), variableDefinitions: [VariableDefinitionNode(variable: VariableNode(name: NameNode(value: 'input')), type: NamedTypeNode(name: NameNode(value: 'Input'), isNonNull: true, ), defaultValue: DefaultValueNode(value: null), directives: [], )], directives: [], selectionSet: SelectionSetNode(selections: [FieldNode(name: NameNode(value: 'o'), alias: null, arguments: [ArgumentNode(name: NameNode(value: 'input'), value: VariableNode(name: NameNode(value: 'input')), )], directives: [], selectionSet: SelectionSetNode(selections: [FieldNode(name: NameNode(value: 's'), alias: null, arguments: [], directives: [], selectionSet: null, )]), )]), )])
+;class SomeQueryQuery extends GraphQLQuery<SomeQuery$QueryRoot, SomeQueryArguments> {SomeQueryQuery({required this.variables});
 
-class SomeQueryQuery
-    extends GraphQLQuery<SomeQuery$QueryRoot, SomeQueryArguments> {
-  SomeQueryQuery({required this.variables});
+@override final DocumentNode document = SOME_QUERY_QUERY_DOCUMENT;
 
-  @override
-  final DocumentNode document = SOME_QUERY_QUERY_DOCUMENT;
+@override final String operationName = SOME_QUERY_QUERY_DOCUMENT_OPERATION_NAME;
 
-  @override
-  final String operationName = SOME_QUERY_QUERY_DOCUMENT_OPERATION_NAME;
+@override final SomeQueryArguments variables;
 
-  @override
-  final SomeQueryArguments variables;
+@override List<Object?> get props => [document, operationName, variables];
 
-  @override
-  List<Object?> get props => [document, operationName, variables];
-  @override
-  SomeQuery$QueryRoot parse(Map<String, dynamic> json) =>
-      SomeQuery$QueryRoot.fromJson(json);
+@override SomeQuery$QueryRoot parse(Map<String, dynamic> json) => SomeQuery$QueryRoot.fromJson(json);
+
 }
 ''';

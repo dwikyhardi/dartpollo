@@ -197,6 +197,23 @@ class GenerationService {
     });
   }
 
+  /// The path of the file that [selectionSet] was read from.
+  static String? _fileOf(SelectionSetNode selectionSet) {
+    for (final selection in selectionSet.selections) {
+      final file = switch (selection) {
+        FieldNode(:final name) ||
+        FragmentSpreadNode(:final name) => switch (name.span?.sourceUrl) {
+          final url? => Uri.decodeFull(url.path),
+          _ => null,
+        },
+        InlineFragmentNode(:final selectionSet) => _fileOf(selectionSet),
+        _ => null,
+      };
+      if (file != null) return file;
+    }
+    return null;
+  }
+
   /// Generates a single query definition from an operation.
   QueryDefinition _generateSingleQueryDefinition({
     required String path,
@@ -222,7 +239,9 @@ class GenerationService {
     }
 
     // Determine operation details
-    final basename = FileService.extractBasename(path).split('.').first;
+    // [path] can be a glob, which is no name for an unnamed operation.
+    final file = _fileOf(operation.selectionSet) ?? path;
+    final basename = FileService.extractBasename(file).split('.').first;
     final operationName = operation.name?.value ?? basename;
 
     final (rootTypeName, suffix) = _determineRootTypeAndSuffix(operation);

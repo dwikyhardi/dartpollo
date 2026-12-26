@@ -1,4 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -12,7 +11,6 @@ void main() {
         query: query,
         namingScheme: 'pathedWithFields',
         schema: graphQLSchema,
-        libraryDefinition: libraryDefinition,
         generatedFile: generatedFile,
         builderOptionsMap: {'fragments_glob': '**.frag'},
         sourceAssetsMap: {
@@ -48,166 +46,49 @@ const query = r'''
   }
 ''';
 
-final LibraryDefinition libraryDefinition = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'Custom$_Query'),
-      operationName: r'custom',
-      classes: [
-        ClassDefinition(
-          name: ClassName(name: r'Custom$_Query$_nodeById$_user'),
-          extension: ClassName(name: r'Custom$_Query$_nodeById'),
-          mixins: [FragmentName(name: r'UserFragMixin')],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'Custom$_Query$_nodeById$_chatMessage$_user'),
-          mixins: [FragmentName(name: r'UserFragMixin')],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'Custom$_Query$_nodeById$_chatMessage'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r'message'),
-            ),
-            ClassProperty(
-              type: TypeName(
-                name: r'Custom$_Query$_nodeById$_chatMessage$_user',
-                isNonNull: true,
-              ),
-              name: const ClassPropertyName(name: r'user'),
-            ),
-          ],
-          extension: ClassName(name: r'Custom$_Query$_nodeById'),
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'Custom$_Query$_nodeById'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r'id'),
-            ),
-            ClassProperty(
-              type: TypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'__typename'),
-              annotations: const [r'''JsonKey(name: '__typename')'''],
-              isResolveType: true,
-            ),
-          ],
-          factoryPossibilities: {
-            r'User': ClassName(name: r'Custom$_Query$_nodeById$_User'),
-            r'ChatMessage': ClassName(
-              name: r'Custom$_Query$_nodeById$_ChatMessage',
-            ),
-          },
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'Custom$_Query'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'Custom$_Query$_nodeById'),
-              name: const ClassPropertyName(name: r'nodeById'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        FragmentClassDefinition(
-          name: FragmentName(name: r'UserFragMixin'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r'id'),
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r'username'),
-            ),
-          ],
-        ),
-      ],
-      inputs: [
-        QueryInput(
-          type: DartTypeName(name: r'String', isNonNull: true),
-          name: const QueryInputName(name: r'id'),
-        ),
-      ],
-    ),
-  ],
-);
-
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
-import 'package:json_annotation/json_annotation.dart';
-import 'package:equatable/equatable.dart';
-import 'package:gql/ast.dart';
-part 'query.graphql.g.dart';
-
-mixin UserFragMixin {
+// dart format off
+import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';mixin UserFragMixin {
   late String id;
-  late String username;
+late String username;
+}@JsonSerializable(explicitToJson: true) class Custom$Query$NodeById$User extends Custom$Query$NodeById with EquatableMixin,UserFragMixin {Custom$Query$NodeById$User();
+
+factory Custom$Query$NodeById$User.fromJson(Map<String, dynamic> json) => _$Custom$Query$NodeById$UserFromJson(json);
+
+@override List<Object?> get props => [...super.props, id, username];
+
+@override Map<String, dynamic> toJson() => _$Custom$Query$NodeById$UserToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class Custom$Query$NodeById$ChatMessage$User extends JsonSerializable with EquatableMixin,UserFragMixin {Custom$Query$NodeById$ChatMessage$User();
 
-@JsonSerializable(explicitToJson: true)
-class Custom$Query$NodeById$User extends Custom$Query$NodeById
-    with EquatableMixin, UserFragMixin {
-  Custom$Query$NodeById$User();
+factory Custom$Query$NodeById$ChatMessage$User.fromJson(Map<String, dynamic> json) => _$Custom$Query$NodeById$ChatMessage$UserFromJson(json);
 
-  factory Custom$Query$NodeById$User.fromJson(Map<String, dynamic> json) =>
-      _$Custom$Query$NodeById$UserFromJson(json);
+@override List<Object?> get props => [id, username];
 
-  @override
-  List<Object?> get props => [id, username];
-  @override
-  Map<String, dynamic> toJson() => _$Custom$Query$NodeById$UserToJson(this);
+@override Map<String, dynamic> toJson() => _$Custom$Query$NodeById$ChatMessage$UserToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class Custom$Query$NodeById$ChatMessage extends Custom$Query$NodeById with EquatableMixin {Custom$Query$NodeById$ChatMessage();
 
-@JsonSerializable(explicitToJson: true)
-class Custom$Query$NodeById$ChatMessage$User extends JsonSerializable
-    with EquatableMixin, UserFragMixin {
-  Custom$Query$NodeById$ChatMessage$User();
+factory Custom$Query$NodeById$ChatMessage.fromJson(Map<String, dynamic> json) => _$Custom$Query$NodeById$ChatMessageFromJson(json);
 
-  factory Custom$Query$NodeById$ChatMessage$User.fromJson(
-          Map<String, dynamic> json) =>
-      _$Custom$Query$NodeById$ChatMessage$UserFromJson(json);
+late String message;
 
-  @override
-  List<Object?> get props => [id, username];
-  @override
-  Map<String, dynamic> toJson() =>
-      _$Custom$Query$NodeById$ChatMessage$UserToJson(this);
+late Custom$Query$NodeById$ChatMessage$User user;
+
+@override List<Object?> get props => [...super.props, message, user];
+
+@override Map<String, dynamic> toJson() => _$Custom$Query$NodeById$ChatMessageToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class Custom$Query$NodeById extends JsonSerializable with EquatableMixin {Custom$Query$NodeById();
 
-@JsonSerializable(explicitToJson: true)
-class Custom$Query$NodeById$ChatMessage extends Custom$Query$NodeById
-    with EquatableMixin {
-  Custom$Query$NodeById$ChatMessage();
-
-  factory Custom$Query$NodeById$ChatMessage.fromJson(
-          Map<String, dynamic> json) =>
-      _$Custom$Query$NodeById$ChatMessageFromJson(json);
-
-  late String message;
-
-  late Custom$Query$NodeById$ChatMessage$User user;
-
-  @override
-  List<Object?> get props => [message, user];
-  @override
-  Map<String, dynamic> toJson() =>
-      _$Custom$Query$NodeById$ChatMessageToJson(this);
-}
-
-@JsonSerializable(explicitToJson: true)
-class Custom$Query$NodeById extends JsonSerializable with EquatableMixin {
-  Custom$Query$NodeById();
-
-  factory Custom$Query$NodeById.fromJson(Map<String, dynamic> json) {
-    switch (json['__typename'].toString()) {
+factory Custom$Query$NodeById.fromJson(Map<String, dynamic> json) {switch (json['__typename'].toString()) {
       case r'User':
         return Custom$Query$NodeById$User.fromJson(json);
       case r'ChatMessage':
@@ -215,18 +96,15 @@ class Custom$Query$NodeById extends JsonSerializable with EquatableMixin {
       default:
     }
     return _$Custom$Query$NodeByIdFromJson(json);
-  }
+}
 
-  late String id;
+late String id;
 
-  @JsonKey(name: '__typename')
-  String? $$typename;
+@JsonKey(name: '__typename') String? $$typename;
 
-  @override
-  List<Object?> get props => [id, $$typename];
-  @override
-  Map<String, dynamic> toJson() {
-    switch ($$typename) {
+@override List<Object?> get props => [id, $$typename];
+
+@override Map<String, dynamic> toJson() {switch ($$typename) {
       case r'User':
         return (this as Custom$Query$NodeById$User).toJson();
       case r'ChatMessage':
@@ -234,21 +112,17 @@ class Custom$Query$NodeById extends JsonSerializable with EquatableMixin {
       default:
     }
     return _$Custom$Query$NodeByIdToJson(this);
-  }
 }
+}
+@JsonSerializable(explicitToJson: true) class Custom$Query extends JsonSerializable with EquatableMixin {Custom$Query();
 
-@JsonSerializable(explicitToJson: true)
-class Custom$Query extends JsonSerializable with EquatableMixin {
-  Custom$Query();
+factory Custom$Query.fromJson(Map<String, dynamic> json) => _$Custom$QueryFromJson(json);
 
-  factory Custom$Query.fromJson(Map<String, dynamic> json) =>
-      _$Custom$QueryFromJson(json);
+Custom$Query$NodeById? nodeById;
 
-  Custom$Query$NodeById? nodeById;
+@override List<Object?> get props => [nodeById];
 
-  @override
-  List<Object?> get props => [nodeById];
-  @override
-  Map<String, dynamic> toJson() => _$Custom$QueryToJson(this);
+@override Map<String, dynamic> toJson() => _$Custom$QueryToJson(this);
+
 }
 ''';

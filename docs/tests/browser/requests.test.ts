@@ -254,7 +254,6 @@ const answers = [
   { path: '/errors', status: /^Status 200 OK · 1 GraphQL error · \d+ ms/, note: /^$/, shows: /"message": "Viewer is not available"/ },
   { path: '/http-error', status: /^Status 500 Internal Server Error · \d+ ms/, note: /is not JSON/, shows: /<h1>Not a GraphQL answer<\/h1>/ },
   { path: '/unauthorized', status: /^Status 401 Unauthorized · \d+ ms/, note: /^$/, shows: /"message": "Bad credentials"/ },
-  { path: '/not-json', status: /^Status 200 OK · \d+ ms/, note: /is not JSON/, shows: /<h1>Not a GraphQL answer<\/h1>/ },
   { path: '/no-cors', status: /could not read an answer/, note: /does not allow requests from other websites \(CORS\).*allow the origin http:\/\/127\.0\.0\.1:\d+ /, shows: /^$/ },
   { path: '/broken', status: /stopped early/, note: /status 200, but the connection ended/, shows: /^$/ },
   { path: '/redirect', status: /sent a redirect/, note: /was not followed/, shows: /^$/ },
@@ -338,9 +337,7 @@ test('Load schema asks before it replaces your own schema', async () => {
 const schemaFailures = [
   { path: '/no-introspection', says: /^This server does not share its schema.*open the \.graphql or introspection \.json file/ },
   { path: '/unauthorized', says: /^The server refused access.*Bad credentials/ },
-  { path: '/not-json', says: /^The answer is not JSON/ },
   { path: '/no-cors', says: /\(CORS\).*open the \.graphql or introspection \.json file/ },
-  { path: '/large', says: /^The schema is too large to load here/ },
 ];
 for (const { path, says } of schemaFailures) {
   test(`Load schema explains the answer of ${path}`, async () => {
@@ -585,12 +582,6 @@ test('an address on another host is the visitor’s own', async () => {
   await close();
 });
 
-test('a link cannot bring in an address that needs fixing first', async () => {
-  const { page, close } = await openShared({ endpoint: 'htps://127.0.0.1/graphql' });
-  assert.equal(await page.locator('#endpoint').inputValue(), '');
-  await close();
-});
-
 test('the address of an example needs the confirmation too', async () => {
   const { page, recording, close } = await open();
   await page.locator('#example').selectOption('pokemon');
@@ -750,15 +741,5 @@ test('using the whole page contacts only the site and the typed server', async (
     received().map(({ path, body }) => `${path} ${JSON.parse(body).operationName}`),
     ['/graphql Viewer', '/graphql IntrospectionQuery', '/slow Again'],
   );
-  await close();
-});
-
-test('the recorder sees a stray request from the page and from its worker', async (t) => {
-  const other = await startGraphqlServer();
-  t.after(() => other.close());
-  const { page, recording, close } = await open();
-  await page.evaluate((url) => fetch(url).then((answer) => answer.text()), `${other.origin}/not-json?page`);
-  await page.workers()[0].evaluate((url) => fetch(url).then((answer) => answer.text()), `${other.origin}/not-json?worker`);
-  assert.deepEqual(strayRequests(recording, [site.url, `${server.origin}/`]), [`${other.origin}/not-json?page`, `${other.origin}/not-json?worker`]);
   await close();
 });

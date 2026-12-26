@@ -1,4 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -28,7 +27,6 @@ void main() {
             IN
           }
         ''',
-        libraryDefinition: libraryDefinition,
         generatedFile: generatedFile,
         builderOptionsMap: {
           'schema_mapping': [
@@ -53,78 +51,32 @@ const query = r'''
   }
 ''';
 
-final LibraryDefinition libraryDefinition = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'Custom$_QueryRoot'),
-      operationName: r'custom',
-      classes: [
-        ClassDefinition(
-          name: ClassName(name: r'Custom$_QueryRoot$_QueryResponse'),
-          properties: [
-            ClassProperty(
-              type: ListOfTypeName(
-                typeName: TypeName(name: r'String'),
-                isNonNull: false,
-              ),
-              name: const ClassPropertyName(name: r'e'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'Custom$_QueryRoot'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'Custom$_QueryRoot$_QueryResponse'),
-              name: const ClassPropertyName(name: r'q'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-      ],
-    ),
-  ],
-);
-
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
-import 'package:equatable/equatable.dart';
-import 'package:gql/ast.dart';
-import 'package:json_annotation/json_annotation.dart';
-part 'query.graphql.g.dart';
+// dart format off
+import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class Custom$QueryRoot$QueryResponse extends JsonSerializable with EquatableMixin {Custom$QueryRoot$QueryResponse();
 
-@JsonSerializable(explicitToJson: true)
-class Custom$QueryRoot$QueryResponse extends JsonSerializable
-    with EquatableMixin {
-  Custom$QueryRoot$QueryResponse();
+factory Custom$QueryRoot$QueryResponse.fromJson(Map<String, dynamic> json) => _$Custom$QueryRoot$QueryResponseFromJson(json);
 
-  factory Custom$QueryRoot$QueryResponse.fromJson(Map<String, dynamic> json) =>
-      _$Custom$QueryRoot$QueryResponseFromJson(json);
+List<String?>? e;
 
-  List<String?>? e;
+@override List<Object?> get props => [e];
 
-  @override
-  List<Object?> get props => [e];
+@override Map<String, dynamic> toJson() => _$Custom$QueryRoot$QueryResponseToJson(this);
 
-  @override
-  Map<String, dynamic> toJson() => _$Custom$QueryRoot$QueryResponseToJson(this);
 }
+@JsonSerializable(explicitToJson: true) class Custom$QueryRoot extends JsonSerializable with EquatableMixin {Custom$QueryRoot();
 
-@JsonSerializable(explicitToJson: true)
-class Custom$QueryRoot extends JsonSerializable with EquatableMixin {
-  Custom$QueryRoot();
+factory Custom$QueryRoot.fromJson(Map<String, dynamic> json) => _$Custom$QueryRootFromJson(json);
 
-  factory Custom$QueryRoot.fromJson(Map<String, dynamic> json) =>
-      _$Custom$QueryRootFromJson(json);
+Custom$QueryRoot$QueryResponse? q;
 
-  Custom$QueryRoot$QueryResponse? q;
+@override List<Object?> get props => [q];
 
-  @override
-  List<Object?> get props => [q];
+@override Map<String, dynamic> toJson() => _$Custom$QueryRootToJson(this);
 
-  @override
-  Map<String, dynamic> toJson() => _$Custom$QueryRootToJson(this);
 }
 ''';
