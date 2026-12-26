@@ -115,6 +115,7 @@ class InputGenerator {
           dartTypeName: dartTypeName,
           name: fieldName,
           jsonKeyAnnotation: jsonKeyAnnotation,
+          fieldDirectives: fieldDirectives,
         );
       } else {
         // Add unknown enum value annotation for enum handling
