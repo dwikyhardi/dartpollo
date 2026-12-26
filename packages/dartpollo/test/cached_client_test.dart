@@ -2,12 +2,15 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:dartpollo/cache/cache_context.dart';
 import 'package:dartpollo/cache/cache_entry.dart';
 import 'package:dartpollo/cache/cache_link.dart';
 import 'package:dartpollo/cache/hive_cache_store.dart';
 import 'package:dartpollo/cache/in_memory_cache_store.dart';
 import 'package:dartpollo/cached_client.dart';
 import 'package:dartpollo_annotation/schema/graphql_response.dart';
+import 'package:dio/dio.dart' show MultipartFile;
+import 'package:gql_exec/gql_exec.dart';
 import 'package:gql_link/gql_link.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:test/test.dart';
@@ -200,6 +203,35 @@ void main() {
         expect(server.capturedRequest, isNotNull);
         expect(await reopened.readCache(SimpleQuery()), {'hello': 'new'});
       });
+    });
+
+    test('sends a file, with and without the cache turned off', () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      final types = <String?>[];
+      server.listen((request) async {
+        types.add(request.headers.contentType?.mimeType);
+        await request.drain<void>();
+        request.response.headers.contentType = ContentType.json;
+        request.response.write('{"data": {"up": true}}');
+        await request.response.close();
+      });
+      final uploader = DartpolloCachedClient(
+        'http://127.0.0.1:${server.port}/graphql',
+      );
+      addTearDown(uploader.dispose);
+
+      for (final context in [
+        const Context().withoutCache(),
+        const Context(),
+      ]) {
+        final upload = TestQueryWithVars({
+          'file': MultipartFile.fromString('hello', filename: 'a.txt'),
+        });
+        final response = await uploader.execute(upload, context: context);
+        expect(response.data, {'up': true});
+      }
+      expect(types, ['multipart/form-data', 'multipart/form-data']);
     });
   });
 }

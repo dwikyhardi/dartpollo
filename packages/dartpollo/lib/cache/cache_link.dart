@@ -56,7 +56,18 @@ class CacheLink extends Link {
   Stream<Response> request(Request request, [NextLink? forward]) async* {
     final policy = _getPolicyFromContext(request.context) ?? defaultPolicy;
     final ttl = _getTtlFromContext(request.context) ?? defaultTtl;
-    final cacheKey = generateCacheKey(request);
+    final String cacheKey;
+    try {
+      cacheKey = generateCacheKey(request);
+      // jsonEncode has no other way to say that a value is not JSON.
+      // ignore: avoid_catching_errors
+    } on JsonUnsupportedObjectError {
+      // Such as a file upload: without a key it cannot be cached.
+      if (forward != null && policy != CachePolicy.cacheOnly) {
+        yield* forward(request);
+      }
+      return;
+    }
 
     switch (policy) {
       case CachePolicy.cacheFirst:
@@ -81,6 +92,9 @@ class CacheLink extends Link {
   ///
   /// This ensures that identical queries with identical variables
   /// produce the same cache key.
+  ///
+  /// Throws a [JsonUnsupportedObjectError] when the variables hold a value
+  /// that is not JSON, such as a file. [request] sends those without the cache.
   String generateCacheKey(Request request) {
     final operation = request.operation;
     final queryString = printNode(operation.document);

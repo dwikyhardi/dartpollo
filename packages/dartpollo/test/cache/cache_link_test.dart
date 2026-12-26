@@ -3,6 +3,7 @@ import 'package:dartpollo/cache/cache_entry.dart';
 import 'package:dartpollo/cache/cache_link.dart';
 import 'package:dartpollo/cache/cache_policy.dart';
 import 'package:dartpollo/cache/in_memory_cache_store.dart';
+import 'package:dio/dio.dart' show MultipartFile;
 import 'package:gql/language.dart';
 import 'package:gql_exec/gql_exec.dart';
 import 'package:gql_link/gql_link.dart';
@@ -112,6 +113,58 @@ void main() {
         expect(
           cacheLink.generateCacheKey(_makeRequest()),
           cacheLink.generateCacheKey(_makeRequest()),
+        );
+      });
+    });
+
+    group('variables that are not JSON', () {
+      for (final policy in CachePolicy.values.where(
+        (policy) => policy != CachePolicy.cacheOnly,
+      )) {
+        test('are sent without the cache with ${policy.name}', () async {
+          final file = MultipartFile.fromString('hello', filename: 'a.txt');
+          final request = _makeRequest(
+            query: r'mutation Up($file: Upload!) { up(file: $file) }',
+            operationName: 'Up',
+            variables: {'file': file},
+            context: const Context().withCachePolicy(policy),
+          );
+          final sent = <Request>[];
+
+          for (var i = 0; i < 2; i++) {
+            final responses = await cacheLink.request(request, (request) {
+              sent.add(request);
+              return _mockForward({'up': true})(request);
+            }).toList();
+            expect(responses.single.data, {'up': true});
+          }
+
+          expect(sent, hasLength(2));
+          expect(sent.first.variables['file'], same(file));
+          expect(store.size, 0);
+        });
+      }
+
+      test('are a miss with cacheOnly, without a request', () async {
+        final request = _makeRequest(
+          variables: {'file': Object()},
+          context: const Context().withCachePolicy(CachePolicy.cacheOnly),
+        );
+
+        expect(
+          await cacheLink
+              .request(request, (_) => fail('sent a request'))
+              .toList(),
+          isEmpty,
+        );
+      });
+
+      test('still report a network error', () async {
+        final request = _makeRequest(variables: {'file': Object()});
+
+        await expectLater(
+          cacheLink.request(request, _errorForward(Exception('offline'))),
+          emitsError(isA<Exception>()),
         );
       });
     });

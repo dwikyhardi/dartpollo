@@ -39,6 +39,8 @@ The default store is an unbounded in-memory store. The default policy is `cacheF
 
 > `execute(...cacheOnly...)` throws `StateError` on a cache miss because it awaits the first event of an empty stream. Use `stream` when an empty result is a valid outcome.
 
+A request whose variables are not JSON, such as a file upload, is never cached. It goes to the network with every policy except `cacheOnly`, where it is a cache miss.
+
 Use `stream`, not `execute`, for `cacheAndNetwork`; `execute` returns only the first emission.
 
 ## Per-request policy and TTL

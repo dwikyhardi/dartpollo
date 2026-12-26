@@ -1,6 +1,7 @@
 ## Unreleased
 
 - The cache key now contains the query text. After you changed the fields of a query, the cache could still answer with the data of the old query. Entries stored by older versions are no longer found
+- `DartpolloCachedClient` can send file uploads. A request whose variables are not JSON goes to the network without the cache, with every policy except `cacheOnly`
 
 ## 0.1.0-alpha.7
 
