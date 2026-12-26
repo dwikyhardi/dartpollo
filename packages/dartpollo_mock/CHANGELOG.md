@@ -6,6 +6,7 @@
 - A `page` argument without a size now returns 20 items for each page of a plain list. Page 1 returned the whole list, and page 2 repeated part of it
 - Names such as `after`, `before` and `count` in a filter now compare the field, as in `filter: {createdAt: {after: "2025-06-01"}}`. They were read as paging arguments, which failed or cut the list
 - A field that a query selects through an interface now uses the argument defaults of each object type. Every object got the defaults of the first type
+- A query that goes too deep in introspection no longer gets extra errors about fragments and variables that are "never used"
 
 ## 0.1.0-alpha.2
 

@@ -376,3 +376,10 @@ for (const query of [
   '{ list { size(unit: 9) } }',
   'query($u: Int) { list { size(unit: $u) } }',
 ]) add('defaults of one field in several types', query, { schema: 'defaults', root: sized('Box', 'Bag', 'Jar', 'Box') });
+
+each('invalid operations', [
+  // The rest of an operation that goes too deep is still checked.
+  '{ __schema { types { ...F } } } fragment F on __Type { fields { type { fields { type { fields { name } } } } } }',
+  'query($n: Boolean) { __schema { types { fields { type { fields { type { fields(includeDeprecated: $n) { name } } } } } } } }',
+  '{ __schema { types { fields { type { fields { type { fields { nope } } } } } } } }',
+]);

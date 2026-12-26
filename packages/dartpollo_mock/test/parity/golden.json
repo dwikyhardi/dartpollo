@@ -36856,6 +36856,69 @@
      ]
     }
    }
+  },
+  {
+   "group": "invalid operations",
+   "schema": "zoo",
+   "query": "{ __schema { types { ...F } } } fragment F on __Type { fields { type { fields { type { fields { name } } } } } }",
+   "expected": {
+    "errors": [
+     {
+      "message": "Maximum introspection depth exceeded",
+      "locations": [
+       {
+        "line": 1,
+        "column": 3
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "group": "invalid operations",
+   "schema": "zoo",
+   "query": "query($n: Boolean) { __schema { types { fields { type { fields { type { fields(includeDeprecated: $n) { name } } } } } } } }",
+   "expected": {
+    "errors": [
+     {
+      "message": "Maximum introspection depth exceeded",
+      "locations": [
+       {
+        "line": 1,
+        "column": 22
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "group": "invalid operations",
+   "schema": "zoo",
+   "query": "{ __schema { types { fields { type { fields { type { fields { nope } } } } } } } }",
+   "expected": {
+    "errors": [
+     {
+      "message": "Maximum introspection depth exceeded",
+      "locations": [
+       {
+        "line": 1,
+        "column": 3
+       }
+      ]
+     },
+     {
+      "message": "Cannot query field \"nope\" on type \"__Field\". Did you mean \"name\" or \"type\"?",
+      "locations": [
+       {
+        "line": 1,
+        "column": 63
+       }
+      ]
+     }
+    ]
+   }
   }
  ],
  "introspection": {

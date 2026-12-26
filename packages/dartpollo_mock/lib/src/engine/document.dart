@@ -430,11 +430,9 @@ class _Validator {
       at,
     );
     _checkDirectives(node.directives, 'FIELD', scope);
-    if (name == '__schema' || name == '__type') {
-      if (_introspectsTooDeep(node, 0, {})) {
-        report('Maximum introspection depth exceeded', at);
-        return;
-      }
+    if ((name == '__schema' || name == '__type') &&
+        _introspectsTooDeep(node, 0, {})) {
+      report('Maximum introspection depth exceeded', at);
     }
 
     final set = node.selectionSet;
