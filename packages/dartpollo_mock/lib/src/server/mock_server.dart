@@ -405,12 +405,21 @@ class MockServer {
     }
     store.onChange = () {
       _isDirty = true;
-      // One write for all changes that come shortly after each other.
-      _saving ??= Future<void>.delayed(
-        const Duration(milliseconds: 300),
-        _save,
-      ).whenComplete(() => _saving = null);
+      _planSave();
     };
+  }
+
+  /// One write for all changes that come shortly after each other.
+  void _planSave() {
+    _saving ??=
+        Future<void>.delayed(
+          const Duration(milliseconds: 300),
+          _save,
+        ).whenComplete(() {
+          _saving = null;
+          // A change that came while the file was being written.
+          if (_isDirty && !_isClosed) _planSave();
+        });
   }
 
   Future<void> _save() async {

@@ -838,6 +838,29 @@ void main() {
         port,
       )).close();
     });
+
+    test('saves a change that arrives while the file is written', () async {
+      final file = File('${folder.path}/data.json');
+      final server = await start(
+        server: MockServerSettings(stateFile: file.path),
+      );
+      // Large, so that writing takes a while.
+      server.link!.update('User', 'User-1', {'name': 'x' * 30000000});
+      final next = File('${file.path}.new');
+      final watch = Stopwatch()..start();
+      while (!next.existsSync() && watch.elapsed.inSeconds < 20) {
+        await Future<void>.delayed(const Duration(milliseconds: 1));
+      }
+      expect(file.existsSync(), isFalse, reason: 'It is still being written.');
+      server.link!.update('User', 'User-1', {'name': 'Late'});
+      watch.reset();
+      while (watch.elapsed.inSeconds < 10 &&
+          !(file.existsSync() && file.lengthSync() < 1000)) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(file.lengthSync(), lessThan(1000));
+      expect(file.readAsStringSync(), contains('Late'));
+    });
   });
 
   group('only this computer', () {
