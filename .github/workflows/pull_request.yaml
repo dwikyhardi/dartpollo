@@ -47,7 +47,8 @@ jobs:
         run: dart pub get
         working-directory: docs/examples/developer-guide
       - name: Generate recipe models and serializers
-        run: dart run build_runner build
+        # Compiling the builders to machine code costs more than one build gains.
+        run: dart run build_runner build --force-jit
         working-directory: docs/examples/developer-guide
       - name: Analyze recipes
         run: dart analyze --fatal-infos
