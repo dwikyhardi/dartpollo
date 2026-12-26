@@ -118,6 +118,14 @@ void main() {
       expect(get.data, {
         'user': {'id': '7'},
       });
+      // Some clients send every parameter, also the empty ones.
+      final empty = await send(
+        server,
+        'GET',
+        '/graphql?query=%7B__typename%7D&operationName=&variables=',
+      );
+      expect(empty.status, 200);
+      expect(empty.data, {'__typename': 'Query'});
       final mutation = await send(
         server,
         'GET',

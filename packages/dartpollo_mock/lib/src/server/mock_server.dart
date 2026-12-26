@@ -669,11 +669,12 @@ class MockServer {
       case 'GET':
         await request.drain<void>();
         final query = _query(request);
-        final variables = query['variables'];
+        final variables = query['variables'] ?? '';
         body = {
           ...query,
-          if (variables != null && variables.isNotEmpty)
-            'variables': _decode(variables, 'variables'),
+          'variables': variables.isEmpty
+              ? null
+              : _decode(variables, 'variables'),
         };
       default:
         throw const Refusal(405, 'Send operations with POST.', {

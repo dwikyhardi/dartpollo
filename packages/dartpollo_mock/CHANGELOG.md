@@ -36,6 +36,7 @@
 - A mistake in the schema or settings file is now also shown on the control page while the last working version keeps running
 - A data file (`stateFile`) that cannot be read or copied now gives a message and is left as it is. The command crashed
 - A change that arrives while the data file is being written is now saved too. It waited for the next change or a clean stop
+- A GET request with an empty `variables=` is no longer refused
 
 ## 0.1.0-alpha.2
 
