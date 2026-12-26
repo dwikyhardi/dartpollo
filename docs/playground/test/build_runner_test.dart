@@ -7,7 +7,7 @@ import 'package:test/test.dart';
 
 import 'support.dart';
 
-/// Runs `dart run build_runner build --force-jit` in a real package, on this checkout's
+/// Runs `dart run build_runner build` in a real package, on this checkout's
 /// generator, and compares the files on disk with what the page shows.
 void main() {
   final cases = [
@@ -77,7 +77,7 @@ dependency_overrides:
           ..createSync(recursive: true)
           ..writeAsStringSync(text);
       }
-      await dart(['run', 'build_runner', 'build', '--force-jit']);
+      await dart(['run', 'build_runner', 'build']);
 
       final shown = contents(compiled[index]);
       expect(shown, isNotEmpty);
