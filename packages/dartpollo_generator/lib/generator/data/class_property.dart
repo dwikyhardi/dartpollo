@@ -58,7 +58,7 @@ class ClassPropertyName extends Name with DataPrinter {
   @override
   String normalize(String name) {
     final normalized = super.normalize(name);
-    final suffix = RegExp(r'.*(_+)$').firstMatch(normalized)?.group(1) ?? '';
+    final suffix = RegExp(r'_*$').stringMatch(normalized)!;
     return escapeClassMember(ReCase(normalized).camelCase + suffix);
   }
 

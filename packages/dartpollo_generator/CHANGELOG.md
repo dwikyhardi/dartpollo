@@ -15,6 +15,7 @@
 - A field that is a list of lists of an enum generates code that compiles. With `convert_enum_to_string`, fields and variables that are lists of lists keep their depth: `[[Color!]!]` is `List<List<String>>?`. It was `List<String?>?`, which could not read the response
 - With `convert_enum_to_string`, deprecated enum fields have their `@Deprecated` annotation
 - A field, an input field or a variable with the name of a member of the generated class, such as `props`, `toJson`, `hashCode` or `stringify`, gets the prefix `kw$`, like Dart keywords. The generated code did not compile
+- Fields that differ only in the number of underscores at their end, such as `foo_` and `foo__`, have different names. The generated code did not compile
 
 ## 0.1.0-alpha.9
 
