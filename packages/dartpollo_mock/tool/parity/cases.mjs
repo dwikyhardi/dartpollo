@@ -110,6 +110,14 @@ export const schemas = {
     extend type Rock { colour: String }
     extend enum Unit { INCH }
   `,
+  defaults: `
+    interface Sized { size(unit: Int = 0): JSON }
+    type Box implements Sized { size(unit: Int = 1): JSON }
+    type Bag implements Sized { size(unit: Int = 2): JSON }
+    type Jar implements Sized { size(unit: Int = 3, must: Int = 4): JSON }
+    scalar JSON
+    type Query { list: [Sized] }
+  `,
   small: 'type Query { a: Int b: String self: Query list: [Query] arg(x: Int, y: String): String }',
 };
 
@@ -360,3 +368,11 @@ each('introspection', [
   'query($n: String!) { __type(name: $n) { name } }',
 ]);
 add('introspection', 'query($n: String!) { __type(name: $n) { name __typename } }', { variables: { n: 'Cat' } });
+
+const sized = (...names) => ({ list: names.map((n) => ({ __typename: n, size: { $args: true } })) });
+for (const query of [
+  '{ list { size } }',
+  '{ list { ... on Sized { size } } }',
+  '{ list { size(unit: 9) } }',
+  'query($u: Int) { list { size(unit: $u) } }',
+]) add('defaults of one field in several types', query, { schema: 'defaults', root: sized('Box', 'Bag', 'Jar', 'Box') });

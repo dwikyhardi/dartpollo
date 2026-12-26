@@ -2,6 +2,7 @@
  "graphqlJs": "17.1.0",
  "schemas": {
   "zoo": "\n    \"A zoo\"\n    schema { query: Root mutation: Change subscription: Watch }\n\n    directive @tag(name: String! = \"none\", list: [Int]) repeatable on FIELD | QUERY | FRAGMENT_SPREAD | INLINE_FRAGMENT | FRAGMENT_DEFINITION | VARIABLE_DEFINITION\n    directive @once on FIELD\n\n    scalar JSON @specifiedBy(url: \"https://example.com/json\")\n    scalar Date\n\n    interface Node { id: ID! }\n    interface Animal implements Node {\n      id: ID!\n      name: String!\n      friends(first: Int = 2): [Animal]\n    }\n    type Dog implements Animal & Node {\n      id: ID!\n      name: String!\n      friends(first: Int = 2): [Animal]\n      barks: Boolean!\n      size(unit: Unit = METRE): Float\n      owner: Person\n      tags: [String!]\n    }\n    type Cat implements Animal & Node {\n      id: ID!\n      name: String!\n      friends(first: Int = 2): [Animal]\n      lives: Int!\n      size(unit: Unit = FOOT): Int\n      owner: Person!\n      tags: [String]\n    }\n    type Person implements Node {\n      id: ID!\n      fullName: String\n      pets: [Animal!]!\n      strictPets: [Animal!]\n      born: Date\n      boss: Person\n      strictBoss: Person!\n    }\n    type Rock { weight: Float }\n    union Thing = Dog | Cat | Person\n    union Solid = Rock\n\n    enum Unit { METRE FOOT \"Old\" CUBIT @deprecated(reason: \"Too old\") }\n\n    input Where {\n      name: String\n      unit: Unit = METRE\n      ages: [Int!]\n      nested: Where\n      limit: Int! = 10\n      matrix: [[Int]]\n    }\n    input Needed { id: ID!, note: String = \"hi\" }\n    input Pick @oneOf { id: ID, name: String }\n\n    type Root {\n      dog: Dog\n      cat: Cat!\n      maybeCat: Cat\n      animals: [Animal]\n      things: [Thing!]\n      node(id: ID!): Node\n      rock: Rock\n      solid: Solid\n      people: [Person!]!\n      maybePeople: [Person]\n      int: Int\n      float: Float\n      string: String\n      bool: Boolean\n      id: ID\n      unit: Unit\n      units: [Unit!]\n      json: JSON\n      matrix: [[Int!]]\n      fails: String\n      mustWork: String!\n      echo(\n        int: Int\n        float: Float\n        string: String\n        bool: Boolean\n        id: ID\n        unit: Unit\n        json: JSON\n        where: Where\n        needed: Needed\n        pick: Pick\n        ints: [Int]\n        strict: [Int!]!  = [1]\n        deflt: String = \"fallback\"\n        must: Int! = 3\n      ): JSON\n      required(a: Int!, b: [String!]!): JSON\n      old: String @deprecated\n      older(a: Int @deprecated(reason: \"unused\")): String @deprecated(reason: \"Use `string`\")\n    }\n    type Change { rename(id: ID!, name: String): Dog  setAge(age: Int!): Int  boom: Int! }\n    type Watch { tick: Int  tock: Int }\n    extend type Rock { colour: String }\n    extend enum Unit { INCH }\n  ",
+  "defaults": "\n    interface Sized { size(unit: Int = 0): JSON }\n    type Box implements Sized { size(unit: Int = 1): JSON }\n    type Bag implements Sized { size(unit: Int = 2): JSON }\n    type Jar implements Sized { size(unit: Int = 3, must: Int = 4): JSON }\n    scalar JSON\n    type Query { list: [Sized] }\n  ",
   "small": "type Query { a: Int b: String self: Query list: [Query] arg(x: Int, y: String): String }"
  },
  "root": {
@@ -36615,6 +36616,246 @@
      }
     }
    }
+  },
+  {
+   "group": "defaults of one field in several types",
+   "schema": "defaults",
+   "query": "{ list { size } }",
+   "root": {
+    "list": [
+     {
+      "__typename": "Box",
+      "size": {
+       "$args": true
+      }
+     },
+     {
+      "__typename": "Bag",
+      "size": {
+       "$args": true
+      }
+     },
+     {
+      "__typename": "Jar",
+      "size": {
+       "$args": true
+      }
+     },
+     {
+      "__typename": "Box",
+      "size": {
+       "$args": true
+      }
+     }
+    ]
+   },
+   "expected": {
+    "data": {
+     "list": [
+      {
+       "size": {
+        "unit": 1
+       }
+      },
+      {
+       "size": {
+        "unit": 2
+       }
+      },
+      {
+       "size": {
+        "unit": 3,
+        "must": 4
+       }
+      },
+      {
+       "size": {
+        "unit": 1
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "group": "defaults of one field in several types",
+   "schema": "defaults",
+   "query": "{ list { ... on Sized { size } } }",
+   "root": {
+    "list": [
+     {
+      "__typename": "Box",
+      "size": {
+       "$args": true
+      }
+     },
+     {
+      "__typename": "Bag",
+      "size": {
+       "$args": true
+      }
+     },
+     {
+      "__typename": "Jar",
+      "size": {
+       "$args": true
+      }
+     },
+     {
+      "__typename": "Box",
+      "size": {
+       "$args": true
+      }
+     }
+    ]
+   },
+   "expected": {
+    "data": {
+     "list": [
+      {
+       "size": {
+        "unit": 1
+       }
+      },
+      {
+       "size": {
+        "unit": 2
+       }
+      },
+      {
+       "size": {
+        "unit": 3,
+        "must": 4
+       }
+      },
+      {
+       "size": {
+        "unit": 1
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "group": "defaults of one field in several types",
+   "schema": "defaults",
+   "query": "{ list { size(unit: 9) } }",
+   "root": {
+    "list": [
+     {
+      "__typename": "Box",
+      "size": {
+       "$args": true
+      }
+     },
+     {
+      "__typename": "Bag",
+      "size": {
+       "$args": true
+      }
+     },
+     {
+      "__typename": "Jar",
+      "size": {
+       "$args": true
+      }
+     },
+     {
+      "__typename": "Box",
+      "size": {
+       "$args": true
+      }
+     }
+    ]
+   },
+   "expected": {
+    "data": {
+     "list": [
+      {
+       "size": {
+        "unit": 9
+       }
+      },
+      {
+       "size": {
+        "unit": 9
+       }
+      },
+      {
+       "size": {
+        "unit": 9,
+        "must": 4
+       }
+      },
+      {
+       "size": {
+        "unit": 9
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "group": "defaults of one field in several types",
+   "schema": "defaults",
+   "query": "query($u: Int) { list { size(unit: $u) } }",
+   "root": {
+    "list": [
+     {
+      "__typename": "Box",
+      "size": {
+       "$args": true
+      }
+     },
+     {
+      "__typename": "Bag",
+      "size": {
+       "$args": true
+      }
+     },
+     {
+      "__typename": "Jar",
+      "size": {
+       "$args": true
+      }
+     },
+     {
+      "__typename": "Box",
+      "size": {
+       "$args": true
+      }
+     }
+    ]
+   },
+   "expected": {
+    "data": {
+     "list": [
+      {
+       "size": {
+        "unit": 1
+       }
+      },
+      {
+       "size": {
+        "unit": 2
+       }
+      },
+      {
+       "size": {
+        "unit": 3,
+        "must": 4
+       }
+      },
+      {
+       "size": {
+        "unit": 1
+       }
+      }
+     ]
+    }
+   }
   }
  ],
  "introspection": {
@@ -39439,6 +39680,1429 @@
       ],
       "args": []
      },
+     {
+      "name": "include",
+      "description": "Directs the executor to include this field or fragment only when the `if` argument is true.",
+      "isRepeatable": false,
+      "locations": [
+       "FIELD",
+       "FRAGMENT_SPREAD",
+       "INLINE_FRAGMENT"
+      ],
+      "args": [
+       {
+        "name": "if",
+        "description": "Included when true.",
+        "type": {
+         "kind": "NON_NULL",
+         "name": null,
+         "ofType": {
+          "name": "Boolean",
+          "kind": "SCALAR",
+          "ofType": null
+         }
+        },
+        "defaultValue": null,
+        "isDeprecated": false,
+        "deprecationReason": null
+       }
+      ]
+     },
+     {
+      "name": "skip",
+      "description": "Directs the executor to skip this field or fragment when the `if` argument is true.",
+      "isRepeatable": false,
+      "locations": [
+       "FIELD",
+       "FRAGMENT_SPREAD",
+       "INLINE_FRAGMENT"
+      ],
+      "args": [
+       {
+        "name": "if",
+        "description": "Skipped when true.",
+        "type": {
+         "kind": "NON_NULL",
+         "name": null,
+         "ofType": {
+          "name": "Boolean",
+          "kind": "SCALAR",
+          "ofType": null
+         }
+        },
+        "defaultValue": null,
+        "isDeprecated": false,
+        "deprecationReason": null
+       }
+      ]
+     },
+     {
+      "name": "deprecated",
+      "description": "Marks an element of a GraphQL schema as no longer supported.",
+      "isRepeatable": false,
+      "locations": [
+       "FIELD_DEFINITION",
+       "ARGUMENT_DEFINITION",
+       "INPUT_FIELD_DEFINITION",
+       "ENUM_VALUE",
+       "DIRECTIVE_DEFINITION"
+      ],
+      "args": [
+       {
+        "name": "reason",
+        "description": "Explains why this element was deprecated, usually also including a suggestion for how to access supported similar data. Formatted using the Markdown syntax, as specified by [CommonMark](https://commonmark.org/).",
+        "type": {
+         "kind": "NON_NULL",
+         "name": null,
+         "ofType": {
+          "name": "String",
+          "kind": "SCALAR",
+          "ofType": null
+         }
+        },
+        "defaultValue": "\"No longer supported\"",
+        "isDeprecated": false,
+        "deprecationReason": null
+       }
+      ]
+     },
+     {
+      "name": "specifiedBy",
+      "description": "Exposes a URL that specifies the behavior of this scalar.",
+      "isRepeatable": false,
+      "locations": [
+       "SCALAR"
+      ],
+      "args": [
+       {
+        "name": "url",
+        "description": "The URL that specifies the behavior of this scalar.",
+        "type": {
+         "kind": "NON_NULL",
+         "name": null,
+         "ofType": {
+          "name": "String",
+          "kind": "SCALAR",
+          "ofType": null
+         }
+        },
+        "defaultValue": null,
+        "isDeprecated": false,
+        "deprecationReason": null
+       }
+      ]
+     },
+     {
+      "name": "oneOf",
+      "description": "Indicates exactly one field must be supplied and this field must not be `null`.",
+      "isRepeatable": false,
+      "locations": [
+       "INPUT_OBJECT"
+      ],
+      "args": []
+     }
+    ]
+   }
+  },
+  "defaults": {
+   "__schema": {
+    "description": null,
+    "queryType": {
+     "name": "Query",
+     "kind": "OBJECT"
+    },
+    "mutationType": null,
+    "subscriptionType": null,
+    "types": [
+     {
+      "kind": "INTERFACE",
+      "name": "Sized",
+      "description": null,
+      "specifiedByURL": null,
+      "isOneOf": null,
+      "fields": [
+       {
+        "name": "size",
+        "description": null,
+        "args": [
+         {
+          "name": "unit",
+          "description": null,
+          "type": {
+           "kind": "SCALAR",
+           "name": "Int",
+           "ofType": null
+          },
+          "defaultValue": "0",
+          "isDeprecated": false,
+          "deprecationReason": null
+         }
+        ],
+        "type": {
+         "kind": "SCALAR",
+         "name": "JSON",
+         "ofType": null
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       }
+      ],
+      "inputFields": null,
+      "interfaces": [],
+      "enumValues": null,
+      "possibleTypes": [
+       {
+        "kind": "OBJECT",
+        "name": "Box",
+        "ofType": null
+       },
+       {
+        "kind": "OBJECT",
+        "name": "Bag",
+        "ofType": null
+       },
+       {
+        "kind": "OBJECT",
+        "name": "Jar",
+        "ofType": null
+       }
+      ]
+     },
+     {
+      "kind": "SCALAR",
+      "name": "Int",
+      "description": "The `Int` scalar type represents non-fractional signed whole numeric values. Int can represent values between -(2^31) and 2^31 - 1.",
+      "specifiedByURL": null,
+      "isOneOf": null,
+      "fields": null,
+      "inputFields": null,
+      "interfaces": null,
+      "enumValues": null,
+      "possibleTypes": null
+     },
+     {
+      "kind": "OBJECT",
+      "name": "Box",
+      "description": null,
+      "specifiedByURL": null,
+      "isOneOf": null,
+      "fields": [
+       {
+        "name": "size",
+        "description": null,
+        "args": [
+         {
+          "name": "unit",
+          "description": null,
+          "type": {
+           "kind": "SCALAR",
+           "name": "Int",
+           "ofType": null
+          },
+          "defaultValue": "1",
+          "isDeprecated": false,
+          "deprecationReason": null
+         }
+        ],
+        "type": {
+         "kind": "SCALAR",
+         "name": "JSON",
+         "ofType": null
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       }
+      ],
+      "inputFields": null,
+      "interfaces": [
+       {
+        "kind": "INTERFACE",
+        "name": "Sized",
+        "ofType": null
+       }
+      ],
+      "enumValues": null,
+      "possibleTypes": null
+     },
+     {
+      "kind": "OBJECT",
+      "name": "Bag",
+      "description": null,
+      "specifiedByURL": null,
+      "isOneOf": null,
+      "fields": [
+       {
+        "name": "size",
+        "description": null,
+        "args": [
+         {
+          "name": "unit",
+          "description": null,
+          "type": {
+           "kind": "SCALAR",
+           "name": "Int",
+           "ofType": null
+          },
+          "defaultValue": "2",
+          "isDeprecated": false,
+          "deprecationReason": null
+         }
+        ],
+        "type": {
+         "kind": "SCALAR",
+         "name": "JSON",
+         "ofType": null
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       }
+      ],
+      "inputFields": null,
+      "interfaces": [
+       {
+        "kind": "INTERFACE",
+        "name": "Sized",
+        "ofType": null
+       }
+      ],
+      "enumValues": null,
+      "possibleTypes": null
+     },
+     {
+      "kind": "OBJECT",
+      "name": "Jar",
+      "description": null,
+      "specifiedByURL": null,
+      "isOneOf": null,
+      "fields": [
+       {
+        "name": "size",
+        "description": null,
+        "args": [
+         {
+          "name": "unit",
+          "description": null,
+          "type": {
+           "kind": "SCALAR",
+           "name": "Int",
+           "ofType": null
+          },
+          "defaultValue": "3",
+          "isDeprecated": false,
+          "deprecationReason": null
+         },
+         {
+          "name": "must",
+          "description": null,
+          "type": {
+           "kind": "SCALAR",
+           "name": "Int",
+           "ofType": null
+          },
+          "defaultValue": "4",
+          "isDeprecated": false,
+          "deprecationReason": null
+         }
+        ],
+        "type": {
+         "kind": "SCALAR",
+         "name": "JSON",
+         "ofType": null
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       }
+      ],
+      "inputFields": null,
+      "interfaces": [
+       {
+        "kind": "INTERFACE",
+        "name": "Sized",
+        "ofType": null
+       }
+      ],
+      "enumValues": null,
+      "possibleTypes": null
+     },
+     {
+      "kind": "SCALAR",
+      "name": "JSON",
+      "description": null,
+      "specifiedByURL": null,
+      "isOneOf": null,
+      "fields": null,
+      "inputFields": null,
+      "interfaces": null,
+      "enumValues": null,
+      "possibleTypes": null
+     },
+     {
+      "kind": "OBJECT",
+      "name": "Query",
+      "description": null,
+      "specifiedByURL": null,
+      "isOneOf": null,
+      "fields": [
+       {
+        "name": "list",
+        "description": null,
+        "args": [],
+        "type": {
+         "kind": "LIST",
+         "name": null,
+         "ofType": {
+          "name": "Sized",
+          "kind": "INTERFACE",
+          "ofType": null
+         }
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       }
+      ],
+      "inputFields": null,
+      "interfaces": [],
+      "enumValues": null,
+      "possibleTypes": null
+     },
+     {
+      "kind": "SCALAR",
+      "name": "Boolean",
+      "description": "The `Boolean` scalar type represents `true` or `false`.",
+      "specifiedByURL": null,
+      "isOneOf": null,
+      "fields": null,
+      "inputFields": null,
+      "interfaces": null,
+      "enumValues": null,
+      "possibleTypes": null
+     },
+     {
+      "kind": "SCALAR",
+      "name": "String",
+      "description": "The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.",
+      "specifiedByURL": null,
+      "isOneOf": null,
+      "fields": null,
+      "inputFields": null,
+      "interfaces": null,
+      "enumValues": null,
+      "possibleTypes": null
+     },
+     {
+      "kind": "OBJECT",
+      "name": "__Schema",
+      "description": "A GraphQL Schema defines the capabilities of a GraphQL server. It exposes all available types and directives on the server, as well as the entry points for query, mutation, and subscription operations.",
+      "specifiedByURL": null,
+      "isOneOf": null,
+      "fields": [
+       {
+        "name": "description",
+        "description": null,
+        "args": [],
+        "type": {
+         "kind": "SCALAR",
+         "name": "String",
+         "ofType": null
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "types",
+        "description": "A list of all types supported by this server.",
+        "args": [],
+        "type": {
+         "kind": "NON_NULL",
+         "name": null,
+         "ofType": {
+          "name": null,
+          "kind": "LIST",
+          "ofType": {
+           "name": null,
+           "kind": "NON_NULL",
+           "ofType": {
+            "name": "__Type",
+            "kind": "OBJECT",
+            "ofType": null
+           }
+          }
+         }
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "queryType",
+        "description": "The type that query operations will be rooted at.",
+        "args": [],
+        "type": {
+         "kind": "NON_NULL",
+         "name": null,
+         "ofType": {
+          "name": "__Type",
+          "kind": "OBJECT",
+          "ofType": null
+         }
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "mutationType",
+        "description": "If this server supports mutation, the type that mutation operations will be rooted at.",
+        "args": [],
+        "type": {
+         "kind": "OBJECT",
+         "name": "__Type",
+         "ofType": null
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "subscriptionType",
+        "description": "If this server support subscription, the type that subscription operations will be rooted at.",
+        "args": [],
+        "type": {
+         "kind": "OBJECT",
+         "name": "__Type",
+         "ofType": null
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "directives",
+        "description": "A list of all directives supported by this server.",
+        "args": [
+         {
+          "name": "includeDeprecated",
+          "description": null,
+          "type": {
+           "kind": "NON_NULL",
+           "name": null,
+           "ofType": {
+            "name": "Boolean",
+            "kind": "SCALAR",
+            "ofType": null
+           }
+          },
+          "defaultValue": "false",
+          "isDeprecated": false,
+          "deprecationReason": null
+         }
+        ],
+        "type": {
+         "kind": "NON_NULL",
+         "name": null,
+         "ofType": {
+          "name": null,
+          "kind": "LIST",
+          "ofType": {
+           "name": null,
+           "kind": "NON_NULL",
+           "ofType": {
+            "name": "__Directive",
+            "kind": "OBJECT",
+            "ofType": null
+           }
+          }
+         }
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       }
+      ],
+      "inputFields": null,
+      "interfaces": [],
+      "enumValues": null,
+      "possibleTypes": null
+     },
+     {
+      "kind": "OBJECT",
+      "name": "__Type",
+      "description": "The fundamental unit of any GraphQL Schema is the type. There are many kinds of types in GraphQL as represented by the `__TypeKind` enum.\n\nDepending on the kind of a type, certain fields describe information about that type. Scalar types provide no information beyond a name, description and optional `specifiedByURL`, while Enum types provide their values. Object and Interface types provide the fields they describe. Abstract types, Union and Interface, provide the Object types possible at runtime. List and NonNull types compose other types.",
+      "specifiedByURL": null,
+      "isOneOf": null,
+      "fields": [
+       {
+        "name": "kind",
+        "description": null,
+        "args": [],
+        "type": {
+         "kind": "NON_NULL",
+         "name": null,
+         "ofType": {
+          "name": "__TypeKind",
+          "kind": "ENUM",
+          "ofType": null
+         }
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "name",
+        "description": null,
+        "args": [],
+        "type": {
+         "kind": "SCALAR",
+         "name": "String",
+         "ofType": null
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "description",
+        "description": null,
+        "args": [],
+        "type": {
+         "kind": "SCALAR",
+         "name": "String",
+         "ofType": null
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "specifiedByURL",
+        "description": null,
+        "args": [],
+        "type": {
+         "kind": "SCALAR",
+         "name": "String",
+         "ofType": null
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "fields",
+        "description": null,
+        "args": [
+         {
+          "name": "includeDeprecated",
+          "description": null,
+          "type": {
+           "kind": "NON_NULL",
+           "name": null,
+           "ofType": {
+            "name": "Boolean",
+            "kind": "SCALAR",
+            "ofType": null
+           }
+          },
+          "defaultValue": "false",
+          "isDeprecated": false,
+          "deprecationReason": null
+         }
+        ],
+        "type": {
+         "kind": "LIST",
+         "name": null,
+         "ofType": {
+          "name": null,
+          "kind": "NON_NULL",
+          "ofType": {
+           "name": "__Field",
+           "kind": "OBJECT",
+           "ofType": null
+          }
+         }
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "interfaces",
+        "description": null,
+        "args": [],
+        "type": {
+         "kind": "LIST",
+         "name": null,
+         "ofType": {
+          "name": null,
+          "kind": "NON_NULL",
+          "ofType": {
+           "name": "__Type",
+           "kind": "OBJECT",
+           "ofType": null
+          }
+         }
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "possibleTypes",
+        "description": null,
+        "args": [],
+        "type": {
+         "kind": "LIST",
+         "name": null,
+         "ofType": {
+          "name": null,
+          "kind": "NON_NULL",
+          "ofType": {
+           "name": "__Type",
+           "kind": "OBJECT",
+           "ofType": null
+          }
+         }
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "enumValues",
+        "description": null,
+        "args": [
+         {
+          "name": "includeDeprecated",
+          "description": null,
+          "type": {
+           "kind": "NON_NULL",
+           "name": null,
+           "ofType": {
+            "name": "Boolean",
+            "kind": "SCALAR",
+            "ofType": null
+           }
+          },
+          "defaultValue": "false",
+          "isDeprecated": false,
+          "deprecationReason": null
+         }
+        ],
+        "type": {
+         "kind": "LIST",
+         "name": null,
+         "ofType": {
+          "name": null,
+          "kind": "NON_NULL",
+          "ofType": {
+           "name": "__EnumValue",
+           "kind": "OBJECT",
+           "ofType": null
+          }
+         }
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "inputFields",
+        "description": null,
+        "args": [
+         {
+          "name": "includeDeprecated",
+          "description": null,
+          "type": {
+           "kind": "NON_NULL",
+           "name": null,
+           "ofType": {
+            "name": "Boolean",
+            "kind": "SCALAR",
+            "ofType": null
+           }
+          },
+          "defaultValue": "false",
+          "isDeprecated": false,
+          "deprecationReason": null
+         }
+        ],
+        "type": {
+         "kind": "LIST",
+         "name": null,
+         "ofType": {
+          "name": null,
+          "kind": "NON_NULL",
+          "ofType": {
+           "name": "__InputValue",
+           "kind": "OBJECT",
+           "ofType": null
+          }
+         }
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "ofType",
+        "description": null,
+        "args": [],
+        "type": {
+         "kind": "OBJECT",
+         "name": "__Type",
+         "ofType": null
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "isOneOf",
+        "description": null,
+        "args": [],
+        "type": {
+         "kind": "SCALAR",
+         "name": "Boolean",
+         "ofType": null
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       }
+      ],
+      "inputFields": null,
+      "interfaces": [],
+      "enumValues": null,
+      "possibleTypes": null
+     },
+     {
+      "kind": "ENUM",
+      "name": "__TypeKind",
+      "description": "An enum describing what kind of type a given `__Type` is.",
+      "specifiedByURL": null,
+      "isOneOf": null,
+      "fields": null,
+      "inputFields": null,
+      "interfaces": null,
+      "enumValues": [
+       {
+        "name": "SCALAR",
+        "description": "Indicates this type is a scalar.",
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "OBJECT",
+        "description": "Indicates this type is an object. `fields` and `interfaces` are valid fields.",
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "INTERFACE",
+        "description": "Indicates this type is an interface. `fields`, `interfaces`, and `possibleTypes` are valid fields.",
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "UNION",
+        "description": "Indicates this type is a union. `possibleTypes` is a valid field.",
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "ENUM",
+        "description": "Indicates this type is an enum. `enumValues` is a valid field.",
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "INPUT_OBJECT",
+        "description": "Indicates this type is an input object. `inputFields` is a valid field.",
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "LIST",
+        "description": "Indicates this type is a list. `ofType` is a valid field.",
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "NON_NULL",
+        "description": "Indicates this type is a non-null. `ofType` is a valid field.",
+        "isDeprecated": false,
+        "deprecationReason": null
+       }
+      ],
+      "possibleTypes": null
+     },
+     {
+      "kind": "OBJECT",
+      "name": "__Field",
+      "description": "Object and Interface types are described by a list of Fields, each of which has a name, potentially a list of arguments, and a return type.",
+      "specifiedByURL": null,
+      "isOneOf": null,
+      "fields": [
+       {
+        "name": "name",
+        "description": null,
+        "args": [],
+        "type": {
+         "kind": "NON_NULL",
+         "name": null,
+         "ofType": {
+          "name": "String",
+          "kind": "SCALAR",
+          "ofType": null
+         }
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "description",
+        "description": null,
+        "args": [],
+        "type": {
+         "kind": "SCALAR",
+         "name": "String",
+         "ofType": null
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "args",
+        "description": null,
+        "args": [
+         {
+          "name": "includeDeprecated",
+          "description": null,
+          "type": {
+           "kind": "NON_NULL",
+           "name": null,
+           "ofType": {
+            "name": "Boolean",
+            "kind": "SCALAR",
+            "ofType": null
+           }
+          },
+          "defaultValue": "false",
+          "isDeprecated": false,
+          "deprecationReason": null
+         }
+        ],
+        "type": {
+         "kind": "NON_NULL",
+         "name": null,
+         "ofType": {
+          "name": null,
+          "kind": "LIST",
+          "ofType": {
+           "name": null,
+           "kind": "NON_NULL",
+           "ofType": {
+            "name": "__InputValue",
+            "kind": "OBJECT",
+            "ofType": null
+           }
+          }
+         }
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "type",
+        "description": null,
+        "args": [],
+        "type": {
+         "kind": "NON_NULL",
+         "name": null,
+         "ofType": {
+          "name": "__Type",
+          "kind": "OBJECT",
+          "ofType": null
+         }
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "isDeprecated",
+        "description": null,
+        "args": [],
+        "type": {
+         "kind": "NON_NULL",
+         "name": null,
+         "ofType": {
+          "name": "Boolean",
+          "kind": "SCALAR",
+          "ofType": null
+         }
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "deprecationReason",
+        "description": null,
+        "args": [],
+        "type": {
+         "kind": "SCALAR",
+         "name": "String",
+         "ofType": null
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       }
+      ],
+      "inputFields": null,
+      "interfaces": [],
+      "enumValues": null,
+      "possibleTypes": null
+     },
+     {
+      "kind": "OBJECT",
+      "name": "__InputValue",
+      "description": "Arguments provided to Fields or Directives and the input fields of an InputObject are represented as Input Values which describe their type and optionally a default value.",
+      "specifiedByURL": null,
+      "isOneOf": null,
+      "fields": [
+       {
+        "name": "name",
+        "description": null,
+        "args": [],
+        "type": {
+         "kind": "NON_NULL",
+         "name": null,
+         "ofType": {
+          "name": "String",
+          "kind": "SCALAR",
+          "ofType": null
+         }
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "description",
+        "description": null,
+        "args": [],
+        "type": {
+         "kind": "SCALAR",
+         "name": "String",
+         "ofType": null
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "type",
+        "description": null,
+        "args": [],
+        "type": {
+         "kind": "NON_NULL",
+         "name": null,
+         "ofType": {
+          "name": "__Type",
+          "kind": "OBJECT",
+          "ofType": null
+         }
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "defaultValue",
+        "description": "A GraphQL-formatted string representing the default value for this input value.",
+        "args": [],
+        "type": {
+         "kind": "SCALAR",
+         "name": "String",
+         "ofType": null
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "isDeprecated",
+        "description": null,
+        "args": [],
+        "type": {
+         "kind": "NON_NULL",
+         "name": null,
+         "ofType": {
+          "name": "Boolean",
+          "kind": "SCALAR",
+          "ofType": null
+         }
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "deprecationReason",
+        "description": null,
+        "args": [],
+        "type": {
+         "kind": "SCALAR",
+         "name": "String",
+         "ofType": null
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       }
+      ],
+      "inputFields": null,
+      "interfaces": [],
+      "enumValues": null,
+      "possibleTypes": null
+     },
+     {
+      "kind": "OBJECT",
+      "name": "__EnumValue",
+      "description": "One possible value for a given Enum. Enum values are unique values, not a placeholder for a string or numeric value. However an Enum value is returned in a JSON response as a string.",
+      "specifiedByURL": null,
+      "isOneOf": null,
+      "fields": [
+       {
+        "name": "name",
+        "description": null,
+        "args": [],
+        "type": {
+         "kind": "NON_NULL",
+         "name": null,
+         "ofType": {
+          "name": "String",
+          "kind": "SCALAR",
+          "ofType": null
+         }
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "description",
+        "description": null,
+        "args": [],
+        "type": {
+         "kind": "SCALAR",
+         "name": "String",
+         "ofType": null
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "isDeprecated",
+        "description": null,
+        "args": [],
+        "type": {
+         "kind": "NON_NULL",
+         "name": null,
+         "ofType": {
+          "name": "Boolean",
+          "kind": "SCALAR",
+          "ofType": null
+         }
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "deprecationReason",
+        "description": null,
+        "args": [],
+        "type": {
+         "kind": "SCALAR",
+         "name": "String",
+         "ofType": null
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       }
+      ],
+      "inputFields": null,
+      "interfaces": [],
+      "enumValues": null,
+      "possibleTypes": null
+     },
+     {
+      "kind": "OBJECT",
+      "name": "__Directive",
+      "description": "A Directive provides a way to describe alternate runtime execution and type validation behavior in a GraphQL document.\n\nIn some cases, you need to provide options to alter GraphQL's execution behavior in ways field arguments will not suffice, such as conditionally including or skipping a field. Directives provide this by describing additional information to the executor.",
+      "specifiedByURL": null,
+      "isOneOf": null,
+      "fields": [
+       {
+        "name": "name",
+        "description": null,
+        "args": [],
+        "type": {
+         "kind": "NON_NULL",
+         "name": null,
+         "ofType": {
+          "name": "String",
+          "kind": "SCALAR",
+          "ofType": null
+         }
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "description",
+        "description": null,
+        "args": [],
+        "type": {
+         "kind": "SCALAR",
+         "name": "String",
+         "ofType": null
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "isRepeatable",
+        "description": null,
+        "args": [],
+        "type": {
+         "kind": "NON_NULL",
+         "name": null,
+         "ofType": {
+          "name": "Boolean",
+          "kind": "SCALAR",
+          "ofType": null
+         }
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "locations",
+        "description": null,
+        "args": [],
+        "type": {
+         "kind": "NON_NULL",
+         "name": null,
+         "ofType": {
+          "name": null,
+          "kind": "LIST",
+          "ofType": {
+           "name": null,
+           "kind": "NON_NULL",
+           "ofType": {
+            "name": "__DirectiveLocation",
+            "kind": "ENUM",
+            "ofType": null
+           }
+          }
+         }
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "args",
+        "description": null,
+        "args": [
+         {
+          "name": "includeDeprecated",
+          "description": null,
+          "type": {
+           "kind": "NON_NULL",
+           "name": null,
+           "ofType": {
+            "name": "Boolean",
+            "kind": "SCALAR",
+            "ofType": null
+           }
+          },
+          "defaultValue": "false",
+          "isDeprecated": false,
+          "deprecationReason": null
+         }
+        ],
+        "type": {
+         "kind": "NON_NULL",
+         "name": null,
+         "ofType": {
+          "name": null,
+          "kind": "LIST",
+          "ofType": {
+           "name": null,
+           "kind": "NON_NULL",
+           "ofType": {
+            "name": "__InputValue",
+            "kind": "OBJECT",
+            "ofType": null
+           }
+          }
+         }
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "isDeprecated",
+        "description": null,
+        "args": [],
+        "type": {
+         "kind": "NON_NULL",
+         "name": null,
+         "ofType": {
+          "name": "Boolean",
+          "kind": "SCALAR",
+          "ofType": null
+         }
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "deprecationReason",
+        "description": null,
+        "args": [],
+        "type": {
+         "kind": "SCALAR",
+         "name": "String",
+         "ofType": null
+        },
+        "isDeprecated": false,
+        "deprecationReason": null
+       }
+      ],
+      "inputFields": null,
+      "interfaces": [],
+      "enumValues": null,
+      "possibleTypes": null
+     },
+     {
+      "kind": "ENUM",
+      "name": "__DirectiveLocation",
+      "description": "A Directive can be adjacent to many parts of the GraphQL language, a __DirectiveLocation describes one such possible adjacencies.",
+      "specifiedByURL": null,
+      "isOneOf": null,
+      "fields": null,
+      "inputFields": null,
+      "interfaces": null,
+      "enumValues": [
+       {
+        "name": "QUERY",
+        "description": "Location adjacent to a query operation.",
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "MUTATION",
+        "description": "Location adjacent to a mutation operation.",
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "SUBSCRIPTION",
+        "description": "Location adjacent to a subscription operation.",
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "FIELD",
+        "description": "Location adjacent to a field.",
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "FRAGMENT_DEFINITION",
+        "description": "Location adjacent to a fragment definition.",
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "FRAGMENT_SPREAD",
+        "description": "Location adjacent to a fragment spread.",
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "INLINE_FRAGMENT",
+        "description": "Location adjacent to an inline fragment.",
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "VARIABLE_DEFINITION",
+        "description": "Location adjacent to an operation variable definition.",
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "FRAGMENT_VARIABLE_DEFINITION",
+        "description": "Location adjacent to a fragment variable definition.",
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "SCHEMA",
+        "description": "Location adjacent to a schema definition.",
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "SCALAR",
+        "description": "Location adjacent to a scalar definition.",
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "OBJECT",
+        "description": "Location adjacent to an object type definition.",
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "FIELD_DEFINITION",
+        "description": "Location adjacent to a field definition.",
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "ARGUMENT_DEFINITION",
+        "description": "Location adjacent to an argument definition.",
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "INTERFACE",
+        "description": "Location adjacent to an interface definition.",
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "UNION",
+        "description": "Location adjacent to a union definition.",
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "ENUM",
+        "description": "Location adjacent to an enum definition.",
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "ENUM_VALUE",
+        "description": "Location adjacent to an enum value definition.",
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "INPUT_OBJECT",
+        "description": "Location adjacent to an input object type definition.",
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "INPUT_FIELD_DEFINITION",
+        "description": "Location adjacent to an input object field definition.",
+        "isDeprecated": false,
+        "deprecationReason": null
+       },
+       {
+        "name": "DIRECTIVE_DEFINITION",
+        "description": "Location adjacent to a directive definition.",
+        "isDeprecated": false,
+        "deprecationReason": null
+       }
+      ],
+      "possibleTypes": null
+     }
+    ],
+    "directives": [
      {
       "name": "include",
       "description": "Directs the executor to include this field or fragment only when the `if` argument is true.",
