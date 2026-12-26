@@ -193,11 +193,16 @@ void _writeStarter(
     throw _Stop(e.message);
   }
   final folder = file.parent.absolute.uri;
-  file.writeAsStringSync(
-    starterYaml(api, [
-      for (final path in schemas) _relative(File(path).absolute.uri, folder),
-    ]),
-  );
+  final text = starterYaml(api, [
+    for (final path in schemas) _relative(File(path).absolute.uri, folder),
+  ]);
+  try {
+    file.writeAsStringSync(text);
+  } on FileSystemException catch (e) {
+    throw _Stop(
+      'Cannot write ${file.path}: ${e.osError?.message ?? e.message}.',
+    );
+  }
   print(
     'Wrote ${file.path}. Start the server with "dartpollo_mock'
     '${file.path == _defaultSettings ? '' : ' --settings ${file.path}'}".',

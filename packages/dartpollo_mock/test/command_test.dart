@@ -192,6 +192,10 @@ void main() {
 
     expect(await run(['init', schema, '--settings', settings]), 1);
     expect(lines.last, contains('--force'));
+
+    final nowhere = '${folder.path}/nodir/x.yaml';
+    expect(await run(['init', schema, '--settings', nowhere]), 1);
+    expect(lines.last, startsWith('Cannot write $nowhere: '));
   });
 
   /// Starts the command in [folder] and returns the server.
