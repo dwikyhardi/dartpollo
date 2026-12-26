@@ -323,7 +323,13 @@ class GenerationService {
     return QueryDefinition(
       name: name,
       operationName: operationName,
-      document: DocumentNode(definitions: definitions),
+      document: DocumentNode(
+        definitions: gql.definitionsToSend(
+          definitions,
+          schemaService.schema,
+          schemaService.typeVisitor,
+        ),
+      ),
       classes: [
         // Include enum definitions if convertEnumToString is false
         if (!schemaMap.convertEnumToString)
