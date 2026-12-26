@@ -96,7 +96,7 @@ The tests compare this package with `graphql-js` 17.1.0, the reference implement
 
 - The text of syntax errors is different. The parser also accepts empty `()`, does not read `\u{...}`, and reads `\u0041` after an escaped backslash wrongly.
 - Directives on directive definitions and on fragment variables are not read.
-- Some validation errors have no location, or point to the name of an argument instead of its value.
+- Some validation errors have no location, or point to a name near the problem, such as the name of an argument instead of its value.
 - Fields that conflict with each other can be reported in another order or number. When two fragments have one name, an extra error can appear.
 - The check of the schema is less strict. A default value that does not fit its type is used as written, and type definitions inside an operation are refused without being checked.
 - Introspection can list types in another order.
