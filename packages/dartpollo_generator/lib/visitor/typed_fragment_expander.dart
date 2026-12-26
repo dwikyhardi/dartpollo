@@ -188,10 +188,17 @@ class TypedFragmentExpander {
         if (possible.contains(object)) (nodesOf[object] ??= []).add(node);
       }
     }
+    // The class of a field in `merged` can have the name of its type, or its own.
+    final taken = {
+      for (final field in merged.whereType<FieldNode>()) ...[
+        gql.fieldTypeName(_types, type, field).toLowerCase(),
+        _responseName(field).toLowerCase(),
+      ],
+    };
     // An interface can have hundreds of object types.
     final sharedBy = Map<InlineFragmentNode, List<String>>.identity();
     nodesOf.removeWhere((object, nodes) {
-      final shares = nodes.length == 1 && _canShare(nodes.single);
+      final shares = nodes.length == 1 && _canShare(nodes.single, taken);
       if (shares) (sharedBy[nodes.single] ??= []).add(object);
       return shares;
     });
@@ -240,10 +247,13 @@ class TypedFragmentExpander {
     );
   }
 
-  /// Whether the class of [node] is the same for each object type.
-  bool _canShare(InlineFragmentNode node) {
+  /// Whether the class of [node] is the same for each object type, and has a
+  /// name that is not [taken].
+  bool _canShare(InlineFragmentNode node, Set<String> taken) {
     final type = node.typeCondition!.on.name.value;
-    return _types.getByName(type) is InterfaceTypeDefinitionNode &&
+    return !_isSimpleNaming &&
+        !taken.contains(type.toLowerCase()) &&
+        _types.getByName(type) is InterfaceTypeDefinitionNode &&
         _split(node.selectionSet.selections, type).typed.isEmpty;
   }
 
@@ -384,9 +394,9 @@ class TypedFragmentExpander {
       type == condition ||
       switch (_types.getByName(type)) {
         ObjectTypeDefinitionNode() => _objectTypes(condition).contains(type),
-        InterfaceTypeDefinitionNode(:final interfaces) => interfaces.any(
-          (i) => i.name.value == condition,
-        ),
+        InterfaceTypeDefinitionNode(:final interfaces) =>
+          interfaces.any((i) => i.name.value == condition) ||
+              (_types.extensions[type]?.contains(condition) ?? false),
         _ => false,
       };
 

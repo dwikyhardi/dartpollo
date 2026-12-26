@@ -126,7 +126,7 @@ void main() {
     answer = (_) => (
       401,
       r'{"message": "Bearer s3cret and k3y: no s3cret, \"d1gest\", '
-          r'ab\/cd\u002Bef"}',
+          r'ab\/cd\u002Bef gh\\u0041ij gh\u0041ij"}',
     );
     final refused = await fetchHere([
       '-a',
@@ -137,6 +137,8 @@ void main() {
       'X-Digest: a="d1gest"',
       '-H',
       'X-Path: ab/cd+ef',
+      '-H',
+      r'X-Raw: gh\u0041ij',
     ]);
     expect(refused.stderr, contains('status 401'));
     // A key with a line break cannot be sent.
@@ -148,6 +150,7 @@ void main() {
       expect('${result.stdout}${result.stderr}', isNot(contains('k3y')));
       expect('${result.stdout}${result.stderr}', isNot(contains('d1gest')));
       expect('${result.stdout}${result.stderr}', isNot(contains('ef')));
+      expect('${result.stdout}${result.stderr}', isNot(contains('ij')));
     }
   });
 
