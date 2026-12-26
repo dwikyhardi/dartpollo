@@ -88,6 +88,9 @@ class TypeName extends Name with DataPrinter {
   };
 
   @override
+  String get namePrintable => escapeTypeName(super.namePrintable);
+
+  @override
   List<Object?> get props => [name, isNonNull];
 
   @override
@@ -108,6 +111,10 @@ class DartTypeName extends TypeName with DataPrinter {
     required super.name,
     super.isNonNull,
   });
+
+  // A Dart type can be `Function` itself.
+  @override
+  String get namePrintable => normalize(name);
 
   @override
   String normalize(String name) => '$name${isNonNull ? '' : '?'}';

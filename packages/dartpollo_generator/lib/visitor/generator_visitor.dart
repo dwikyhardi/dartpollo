@@ -204,7 +204,7 @@ class GeneratorVisitor extends RecursiveVisitor {
         dartTypeName = EnumGenerator.stringType(dartTypeName);
       } else {
         jsonKeyAnnotation['unknownEnumValue'] =
-            '${EnumName(name: dartTypeName.name).dartTypeSafe}.${EnumGenerator.unknownEnumValue.name.namePrintable}';
+            '${EnumName(name: dartTypeName.name).namePrintable}.${EnumGenerator.unknownEnumValue.name.namePrintable}';
       }
     } else if (leafType is InputObjectTypeDefinitionNode) {
       addUsedInputObjectsAndEnums(leafType);

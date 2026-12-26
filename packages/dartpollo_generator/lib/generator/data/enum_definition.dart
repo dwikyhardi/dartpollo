@@ -31,6 +31,9 @@ class EnumName extends Name with DataPrinter {
   EnumName({required super.name});
 
   @override
+  String get namePrintable => escapeTypeName(super.namePrintable);
+
+  @override
   String normalize(String name) {
     return ReCase(super.normalize(name)).pascalCase;
   }

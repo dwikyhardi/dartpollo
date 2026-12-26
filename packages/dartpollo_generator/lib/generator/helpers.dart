@@ -93,6 +93,11 @@ String normalizeName(String name) {
   return name;
 }
 
+/// [name] for a type. `Function` is the only name in Pascal case that Dart does
+/// not allow. It is fine as a part of a longer name.
+String escapeTypeName(String name) =>
+    name.replaceFirst(RegExp(r'^Function(?=\??$)'), r'Kw$Function');
+
 const _objectMembers = {
   'hashCode',
   'noSuchMethod',

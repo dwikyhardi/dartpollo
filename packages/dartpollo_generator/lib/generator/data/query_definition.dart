@@ -44,7 +44,7 @@ class QueryDefinition extends Definition with DataPrinter {
   final String suffix;
 
   /// class name for helper classes
-  String? get className => ClassName(name: operationName).namePrintable;
+  String? get className => ClassName(name: operationName).dartTypeSafe;
 
   /// name for document constant
   String get documentName => '$className${suffix}Document';
