@@ -1,5 +1,12 @@
 ## Unreleased
 
+- **Breaking:** library code that no build uses is removed. `build.yaml` options and the names of generated classes do not change. Only code that imports these files of `package:dartpollo_generator` is affected:
+  - The files in `context/`, `optimization/streaming_file_processor.dart`, and all of `visitor/` except `canonical_visitor.dart`, `generator_visitor.dart`, `type_definition_node_visitor.dart` and `typed_fragment_expander.dart`
+  - `BatchedASTProcessor` only has `processBatch` and `processFragmentsBatch`, and keeps no results between calls. Its caches, metrics, deferred work and three of its four error classes are gone
+  - `GraphQLQueryBuilder` is a `Builder`, no longer a `SharedPartBuilder`, without `getPerformanceStats` and `clearAllCaches`. The package no longer depends on `source_gen` and `pub_semver`
+  - `ClassGenerator` only has `createClassProperty`, `FragmentProcessor` only `extractFragments`, and `FileService` only `extractBasename`. Use `package:path` for paths
+  - `generateDefinitions` is a method of `GenerationService` only. `writeLibraryForwarder`, `QueryGlobsOutputException`, `SchemaService.validateSchema` and `SchemaService.getTypeByName`, `ClassDefinition.implementations`, `ClassProperty.copyWith` and parameters that no caller used, such as `markAsUsed`, are gone
+- `fromJson` of a generated arguments class no longer has `@override`, which it never did
 - **Behavior change:** `append_type_name` adds the type name field to nested selections again, not only to the root of an operation or fragment. Unions and interfaces inside a query no longer need a `__typename` of their own. Expect the field in more requests and generated classes
 - `append_type_name` no longer adds the type name field to the root of a subscription. GraphQL does not allow it there, so servers refused the subscription
 - A root type that is declared in `extend schema { ... }` is now found

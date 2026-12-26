@@ -52,7 +52,7 @@ List<FragmentQuery$Query$Pokemon?>? pokemons;
  }
 @JsonSerializable(explicitToJson: true) class FragmentQueryArguments extends JsonSerializable with EquatableMixin {FragmentQueryArguments({required this.quantity});
 
-@override factory FragmentQueryArguments.fromJson(Map<String, dynamic> json) => _$FragmentQueryArgumentsFromJson(json);
+factory FragmentQueryArguments.fromJson(Map<String, dynamic> json) => _$FragmentQueryArgumentsFromJson(json);
 
 late int quantity;
 

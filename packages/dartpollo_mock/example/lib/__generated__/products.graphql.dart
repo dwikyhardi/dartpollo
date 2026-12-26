@@ -37,7 +37,7 @@ enum Stock {
   @JsonValue('AVAILABLE')available, @JsonValue('LOW')low, @JsonValue('SOLD_OUT')soldOut, @JsonValue('UNKNOWN')unknown, 
 }@JsonSerializable(explicitToJson: true) class ProductsArguments extends JsonSerializable with EquatableMixin {ProductsArguments({this.stock, this.limit, });
 
-@override factory ProductsArguments.fromJson(Map<String, dynamic> json) => _$ProductsArgumentsFromJson(json);
+factory ProductsArguments.fromJson(Map<String, dynamic> json) => _$ProductsArgumentsFromJson(json);
 
 @JsonKey(unknownEnumValue: Stock.unknown) final Stock? stock;
 

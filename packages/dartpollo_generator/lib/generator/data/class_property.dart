@@ -28,19 +28,6 @@ class ClassProperty extends Definition with DataPrinter {
   /// If property is an override from super class.
   bool get isOverride => annotations.contains('override');
 
-  /// Creates a copy of [ClassProperty] without modifying the original.
-  ClassProperty copyWith({
-    TypeName? type,
-    ClassPropertyName? name,
-    List<String>? annotations,
-    bool? isResolveType,
-  }) => ClassProperty(
-    type: type ?? this.type,
-    name: name ?? this.name,
-    annotations: annotations ?? this.annotations,
-    isResolveType: isResolveType ?? this.isResolveType,
-  );
-
   @override
   Map<String, Object> get namedProps => {
     'type': type,

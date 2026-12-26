@@ -138,7 +138,7 @@ List<GetAllPokemons$Query$Pokemon?>? pokemons;
 }
 @JsonSerializable(explicitToJson: true) class GetPokemonArguments extends JsonSerializable with EquatableMixin {GetPokemonArguments({required this.name});
 
-@override factory GetPokemonArguments.fromJson(Map<String, dynamic> json) => _$GetPokemonArgumentsFromJson(json);
+factory GetPokemonArguments.fromJson(Map<String, dynamic> json) => _$GetPokemonArgumentsFromJson(json);
 
 late String name;
 
@@ -165,7 +165,7 @@ DocumentNode(definitions: [OperationDefinitionNode(type: OperationType.query, na
 }
 @JsonSerializable(explicitToJson: true) class GetAllPokemonsArguments extends JsonSerializable with EquatableMixin {GetAllPokemonsArguments({required this.first});
 
-@override factory GetAllPokemonsArguments.fromJson(Map<String, dynamic> json) => _$GetAllPokemonsArgumentsFromJson(json);
+factory GetAllPokemonsArguments.fromJson(Map<String, dynamic> json) => _$GetAllPokemonsArgumentsFromJson(json);
 
 late int first;
 

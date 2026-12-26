@@ -62,7 +62,7 @@ List<BigQuery$Query$Pokemon?>? pokemons;
  }
 @JsonSerializable(explicitToJson: true) class BigQueryArguments extends JsonSerializable with EquatableMixin {BigQueryArguments({required this.quantity});
 
-@override factory BigQueryArguments.fromJson(Map<String, dynamic> json) => _$BigQueryArgumentsFromJson(json);
+factory BigQueryArguments.fromJson(Map<String, dynamic> json) => _$BigQueryArgumentsFromJson(json);
 
 late int quantity;
 

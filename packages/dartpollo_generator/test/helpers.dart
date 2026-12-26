@@ -117,12 +117,10 @@ Future<TestBuilderResult> testNaming({
 
 /// A root [Context] with nothing generated yet.
 Context testContext(
-  DocumentNode schema,
   TypeDefinitionNodeVisitor typeVisitor, {
   GeneratorOptions? options,
   SchemaMap? schemaMap,
 }) => Context(
-  schema: schema,
   typeDefinitionNodeVisitor: typeVisitor,
   options: options ?? GeneratorOptions(),
   schemaMap: schemaMap ?? SchemaMap(),

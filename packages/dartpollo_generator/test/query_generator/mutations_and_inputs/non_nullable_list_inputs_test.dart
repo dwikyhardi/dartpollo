@@ -53,7 +53,7 @@ SomeQuery$Query$SomeObject? someQuery;
 }
 @JsonSerializable(explicitToJson: true) class SomeQueryArguments extends JsonSerializable with EquatableMixin {SomeQueryArguments({this.i, required this.inn, this.li, this.linn, required this.lnni, required this.lnninn, this.matrix, required this.matrixnn, });
 
-@override factory SomeQueryArguments.fromJson(Map<String, dynamic> json) => _$SomeQueryArgumentsFromJson(json);
+factory SomeQueryArguments.fromJson(Map<String, dynamic> json) => _$SomeQueryArgumentsFromJson(json);
 
 final int? i;
 

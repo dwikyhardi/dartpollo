@@ -233,7 +233,7 @@ enum MyEnum {
   @JsonValue('camelCase')camelCase, @JsonValue('PascalCase')pascalCase, @JsonValue('snake_case')snakeCase, @JsonValue('SCREAMING_SNAKE_CASE')screamingSnakeCase, @JsonValue('UNKNOWN')unknown, 
 }@JsonSerializable(explicitToJson: true) class SomeQueryArguments extends JsonSerializable with EquatableMixin {SomeQueryArguments({required this.filter});
 
-@override factory SomeQueryArguments.fromJson(Map<String, dynamic> json) => _$SomeQueryArgumentsFromJson(json);
+factory SomeQueryArguments.fromJson(Map<String, dynamic> json) => _$SomeQueryArgumentsFromJson(json);
 
 late Input filter;
 

@@ -21,9 +21,6 @@ class GeneratorVisitor extends RecursiveVisitor {
   /// Current context
   final Context context;
 
-  /// Selection nodes
-  SelectionSetNode? selectionSetNode;
-
   /// Class properties
   final List<ClassProperty> _classProperties = [];
 
@@ -306,7 +303,6 @@ class GeneratorVisitor extends RecursiveVisitor {
     );
 
     final visitorContext = Context(
-      schema: context.schema,
       typeDefinitionNodeVisitor: context.typeDefinitionNodeVisitor,
       options: context.options,
       schemaMap: context.schemaMap,
