@@ -100,141 +100,71 @@ final LibraryDefinition libraryDefinition = LibraryDefinition(
 );
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
-import 'package:dartpollo/dartpollo.dart';
-import 'package:json_annotation/json_annotation.dart';
-import 'package:equatable/equatable.dart';
-import 'package:gql/ast.dart';
-part 'query.graphql.g.dart';
+// dart format off
+import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class Custom$MutationRoot$MutationResponse extends JsonSerializable with EquatableMixin {Custom$MutationRoot$MutationResponse();
 
-@JsonSerializable(explicitToJson: true)
-class Custom$MutationRoot$MutationResponse extends JsonSerializable
-    with EquatableMixin {
-  Custom$MutationRoot$MutationResponse();
+factory Custom$MutationRoot$MutationResponse.fromJson(Map<String, dynamic> json) => _$Custom$MutationRoot$MutationResponseFromJson(json);
 
-  factory Custom$MutationRoot$MutationResponse.fromJson(
-          Map<String, dynamic> json) =>
-      _$Custom$MutationRoot$MutationResponseFromJson(json);
+String? s;
 
-  String? s;
+@override List<Object?> get props => [s];
 
-  @override
-  List<Object?> get props => [s];
-  @override
-  Map<String, dynamic> toJson() =>
-      _$Custom$MutationRoot$MutationResponseToJson(this);
+@override Map<String, dynamic> toJson() => _$Custom$MutationRoot$MutationResponseToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class Custom$MutationRoot extends JsonSerializable with EquatableMixin {Custom$MutationRoot();
 
-@JsonSerializable(explicitToJson: true)
-class Custom$MutationRoot extends JsonSerializable with EquatableMixin {
-  Custom$MutationRoot();
+factory Custom$MutationRoot.fromJson(Map<String, dynamic> json) => _$Custom$MutationRootFromJson(json);
 
-  factory Custom$MutationRoot.fromJson(Map<String, dynamic> json) =>
-      _$Custom$MutationRootFromJson(json);
+Custom$MutationRoot$MutationResponse? mut;
 
-  Custom$MutationRoot$MutationResponse? mut;
+@override List<Object?> get props => [mut];
 
-  @override
-  List<Object?> get props => [mut];
-  @override
-  Map<String, dynamic> toJson() => _$Custom$MutationRootToJson(this);
+@override Map<String, dynamic> toJson() => _$Custom$MutationRootToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class Input extends JsonSerializable with EquatableMixin {Input({required this.s, this.d, });
 
-@JsonSerializable(explicitToJson: true)
-class Input extends JsonSerializable with EquatableMixin {
-  Input({
-    required this.s,
-    this.d,
-  });
+factory Input.fromJson(Map<String, dynamic> json) => _$InputFromJson(json);
 
-  factory Input.fromJson(Map<String, dynamic> json) => _$InputFromJson(json);
+late String s;
 
-  late String s;
+@Deprecated('deprecated input field') String? d;
 
-  @Deprecated('deprecated input field')
-  String? d;
+@override List<Object?> get props => [s, d];
 
-  @override
-  List<Object?> get props => [s, d];
-  @override
-  Map<String, dynamic> toJson() => _$InputToJson(this);
+@override Map<String, dynamic> toJson() => _$InputToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class CustomArguments extends JsonSerializable with EquatableMixin {CustomArguments({required this.input});
 
-@JsonSerializable(explicitToJson: true)
-class CustomArguments extends JsonSerializable with EquatableMixin {
-  CustomArguments({required this.input});
+@override factory CustomArguments.fromJson(Map<String, dynamic> json) => _$CustomArgumentsFromJson(json);
 
-  @override
-  factory CustomArguments.fromJson(Map<String, dynamic> json) =>
-      _$CustomArgumentsFromJson(json);
+late Input input;
 
-  late Input input;
+@override List<Object?> get props => [input];
 
-  @override
-  List<Object?> get props => [input];
-  @override
-  Map<String, dynamic> toJson() => _$CustomArgumentsToJson(this);
+@override Map<String, dynamic> toJson() => _$CustomArgumentsToJson(this);
+
 }
-
 final CUSTOM_MUTATION_DOCUMENT_OPERATION_NAME = 'custom';
-final CUSTOM_MUTATION_DOCUMENT = DocumentNode(definitions: [
-  OperationDefinitionNode(
-    type: OperationType.mutation,
-    name: NameNode(value: 'custom'),
-    variableDefinitions: [
-      VariableDefinitionNode(
-        variable: VariableNode(name: NameNode(value: 'input')),
-        type: NamedTypeNode(
-          name: NameNode(value: 'Input'),
-          isNonNull: true,
-        ),
-        defaultValue: DefaultValueNode(value: null),
-        directives: [],
-      )
-    ],
-    directives: [],
-    selectionSet: SelectionSetNode(selections: [
-      FieldNode(
-        name: NameNode(value: 'mut'),
-        alias: null,
-        arguments: [
-          ArgumentNode(
-            name: NameNode(value: 'input'),
-            value: VariableNode(name: NameNode(value: 'input')),
-          )
-        ],
-        directives: [],
-        selectionSet: SelectionSetNode(selections: [
-          FieldNode(
-            name: NameNode(value: 's'),
-            alias: null,
-            arguments: [],
-            directives: [],
-            selectionSet: null,
-          )
-        ]),
-      )
-    ]),
-  )
-]);
+final CUSTOM_MUTATION_DOCUMENT = 
+DocumentNode(definitions: [OperationDefinitionNode(type: OperationType.mutation, name: NameNode(value: 'custom'), variableDefinitions: [VariableDefinitionNode(variable: VariableNode(name: NameNode(value: 'input')), type: NamedTypeNode(name: NameNode(value: 'Input'), isNonNull: true, ), defaultValue: DefaultValueNode(value: null), directives: [], )], directives: [], selectionSet: SelectionSetNode(selections: [FieldNode(name: NameNode(value: 'mut'), alias: null, arguments: [ArgumentNode(name: NameNode(value: 'input'), value: VariableNode(name: NameNode(value: 'input')), )], directives: [], selectionSet: SelectionSetNode(selections: [FieldNode(name: NameNode(value: 's'), alias: null, arguments: [], directives: [], selectionSet: null, )]), )]), )])
+;class CustomMutation extends GraphQLQuery<Custom$MutationRoot, CustomArguments> {CustomMutation({required this.variables});
 
-class CustomMutation
-    extends GraphQLQuery<Custom$MutationRoot, CustomArguments> {
-  CustomMutation({required this.variables});
+@override final DocumentNode document = CUSTOM_MUTATION_DOCUMENT;
 
-  @override
-  final DocumentNode document = CUSTOM_MUTATION_DOCUMENT;
+@override final String operationName = CUSTOM_MUTATION_DOCUMENT_OPERATION_NAME;
 
-  @override
-  final String operationName = CUSTOM_MUTATION_DOCUMENT_OPERATION_NAME;
+@override final CustomArguments variables;
 
-  @override
-  final CustomArguments variables;
+@override List<Object?> get props => [document, operationName, variables];
 
-  @override
-  List<Object?> get props => [document, operationName, variables];
-  @override
-  Custom$MutationRoot parse(Map<String, dynamic> json) =>
-      Custom$MutationRoot.fromJson(json);
+@override Custom$MutationRoot parse(Map<String, dynamic> json) => Custom$MutationRoot.fromJson(json);
+
 }
 ''';

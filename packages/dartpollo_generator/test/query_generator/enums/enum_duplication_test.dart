@@ -136,80 +136,55 @@ final LibraryDefinition libraryDefinition = LibraryDefinition(
 );
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
-import 'package:json_annotation/json_annotation.dart';
-import 'package:equatable/equatable.dart';
-import 'package:gql/ast.dart';
-part 'query.graphql.g.dart';
+// dart format off
+import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class CustomList$Query$QList extends JsonSerializable with EquatableMixin {CustomList$Query$QList();
 
-@JsonSerializable(explicitToJson: true)
-class Custom$Query$Q extends JsonSerializable with EquatableMixin {
-  Custom$Query$Q();
+factory CustomList$Query$QList.fromJson(Map<String, dynamic> json) => _$CustomList$Query$QListFromJson(json);
 
-  factory Custom$Query$Q.fromJson(Map<String, dynamic> json) =>
-      _$Custom$Query$QFromJson(json);
+@JsonKey(unknownEnumValue: MyEnum.unknown) MyEnum? e;
 
-  @JsonKey(unknownEnumValue: MyEnum.unknown)
-  MyEnum? e;
+@override List<Object?> get props => [e];
 
-  @override
-  List<Object?> get props => [e];
-  @override
-  Map<String, dynamic> toJson() => _$Custom$Query$QToJson(this);
+@override Map<String, dynamic> toJson() => _$CustomList$Query$QListToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class CustomList$Query extends JsonSerializable with EquatableMixin {CustomList$Query();
 
-@JsonSerializable(explicitToJson: true)
-class Custom$Query extends JsonSerializable with EquatableMixin {
-  Custom$Query();
+factory CustomList$Query.fromJson(Map<String, dynamic> json) => _$CustomList$QueryFromJson(json);
 
-  factory Custom$Query.fromJson(Map<String, dynamic> json) =>
-      _$Custom$QueryFromJson(json);
+List<CustomList$Query$QList?>? qList;
 
-  Custom$Query$Q? q;
+@override List<Object?> get props => [qList];
 
-  @override
-  List<Object?> get props => [q];
-  @override
-  Map<String, dynamic> toJson() => _$Custom$QueryToJson(this);
+@override Map<String, dynamic> toJson() => _$CustomList$QueryToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class Custom$Query$Q extends JsonSerializable with EquatableMixin {Custom$Query$Q();
 
-@JsonSerializable(explicitToJson: true)
-class CustomList$Query$QList extends JsonSerializable with EquatableMixin {
-  CustomList$Query$QList();
+factory Custom$Query$Q.fromJson(Map<String, dynamic> json) => _$Custom$Query$QFromJson(json);
 
-  factory CustomList$Query$QList.fromJson(Map<String, dynamic> json) =>
-      _$CustomList$Query$QListFromJson(json);
+@JsonKey(unknownEnumValue: MyEnum.unknown) MyEnum? e;
 
-  @JsonKey(unknownEnumValue: MyEnum.unknown)
-  MyEnum? e;
+@override List<Object?> get props => [e];
 
-  @override
-  List<Object?> get props => [e];
-  @override
-  Map<String, dynamic> toJson() => _$CustomList$Query$QListToJson(this);
+@override Map<String, dynamic> toJson() => _$Custom$Query$QToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class Custom$Query extends JsonSerializable with EquatableMixin {Custom$Query();
 
-@JsonSerializable(explicitToJson: true)
-class CustomList$Query extends JsonSerializable with EquatableMixin {
-  CustomList$Query();
+factory Custom$Query.fromJson(Map<String, dynamic> json) => _$Custom$QueryFromJson(json);
 
-  factory CustomList$Query.fromJson(Map<String, dynamic> json) =>
-      _$CustomList$QueryFromJson(json);
+Custom$Query$Q? q;
 
-  List<CustomList$Query$QList?>? qList;
+@override List<Object?> get props => [q];
 
-  @override
-  List<Object?> get props => [qList];
-  @override
-  Map<String, dynamic> toJson() => _$CustomList$QueryToJson(this);
+@override Map<String, dynamic> toJson() => _$Custom$QueryToJson(this);
+
 }
-
 enum MyEnum {
-  @JsonValue('A')
-  a,
-  @JsonValue('B')
-  b,
-  @JsonValue('UNKNOWN')
-  unknown,
-}
-''';
+  @JsonValue('A')a, @JsonValue('B')b, @JsonValue('UNKNOWN')unknown, 
+}''';

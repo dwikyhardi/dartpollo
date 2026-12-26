@@ -237,110 +237,72 @@ final LibraryDefinition libraryDefinitionWithCustomImports = LibraryDefinition(
 );
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
-import 'package:json_annotation/json_annotation.dart';
-import 'package:equatable/equatable.dart';
-import 'package:gql/ast.dart';
-part 'query.graphql.g.dart';
+// dart format off
+import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class Query$SomeObject extends JsonSerializable with EquatableMixin {Query$SomeObject();
 
-@JsonSerializable(explicitToJson: true)
-class Query$SomeObject extends JsonSerializable with EquatableMixin {
-  Query$SomeObject();
+factory Query$SomeObject.fromJson(Map<String, dynamic> json) => _$Query$SomeObjectFromJson(json);
 
-  factory Query$SomeObject.fromJson(Map<String, dynamic> json) =>
-      _$Query$SomeObjectFromJson(json);
+String? a;
 
-  String? a;
+Map<String, dynamic>? b;
 
-  Map<String, dynamic>? b;
+@override List<Object?> get props => [a, b];
 
-  @override
-  List<Object?> get props => [a, b];
-  @override
-  Map<String, dynamic> toJson() => _$Query$SomeObjectToJson(this);
+@override Map<String, dynamic> toJson() => _$Query$SomeObjectToJson(this);
+
 }
 ''';
 
 const generatedFileWithCustomParserFns =
     r'''// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
-import 'package:json_annotation/json_annotation.dart';
-import 'package:equatable/equatable.dart';
-import 'package:gql/ast.dart';
-import 'package:example/src/custom_parser.dart';
-part 'query.graphql.g.dart';
+// dart format off
+import 'package:equatable/equatable.dart';import 'package:example/src/custom_parser.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class Query$SomeObject extends JsonSerializable with EquatableMixin {Query$SomeObject();
 
-@JsonSerializable(explicitToJson: true)
-class Query$SomeObject extends JsonSerializable with EquatableMixin {
-  Query$SomeObject();
+factory Query$SomeObject.fromJson(Map<String, dynamic> json) => _$Query$SomeObjectFromJson(json);
 
-  factory Query$SomeObject.fromJson(Map<String, dynamic> json) =>
-      _$Query$SomeObjectFromJson(json);
+@JsonKey(fromJson: fromGraphQLMyUuidNullableToDartMyDartUuidNullable, toJson: fromDartMyDartUuidNullableToGraphQLMyUuidNullable) MyDartUuid? a;
 
-  @JsonKey(
-      fromJson: fromGraphQLMyUuidNullableToDartMyDartUuidNullable,
-      toJson: fromDartMyDartUuidNullableToGraphQLMyUuidNullable)
-  MyDartUuid? a;
+@override List<Object?> get props => [a];
 
-  @override
-  List<Object?> get props => [a];
-  @override
-  Map<String, dynamic> toJson() => _$Query$SomeObjectToJson(this);
+@override Map<String, dynamic> toJson() => _$Query$SomeObjectToJson(this);
+
 }
 ''';
 
 const generatedFileWithCustomImports =
     r'''// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
-import 'package:json_annotation/json_annotation.dart';
-import 'package:equatable/equatable.dart';
-import 'package:gql/ast.dart';
-import 'package:uuid/uuid.dart';
-import 'package:example/src/custom_parser.dart';
-part 'query.graphql.g.dart';
+// dart format off
+import 'package:equatable/equatable.dart';import 'package:example/src/custom_parser.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';import 'package:uuid/uuid.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class Query$SomeObject extends JsonSerializable with EquatableMixin {Query$SomeObject();
 
-@JsonSerializable(explicitToJson: true)
-class Query$SomeObject extends JsonSerializable with EquatableMixin {
-  Query$SomeObject();
+factory Query$SomeObject.fromJson(Map<String, dynamic> json) => _$Query$SomeObjectFromJson(json);
 
-  factory Query$SomeObject.fromJson(Map<String, dynamic> json) =>
-      _$Query$SomeObjectFromJson(json);
+@JsonKey(fromJson: fromGraphQLMyUuidNullableToDartMyUuidNullable, toJson: fromDartMyUuidNullableToGraphQLMyUuidNullable) MyUuid? a;
 
-  @JsonKey(
-      fromJson: fromGraphQLMyUuidNullableToDartMyUuidNullable,
-      toJson: fromDartMyUuidNullableToGraphQLMyUuidNullable)
-  MyUuid? a;
+@JsonKey(fromJson: fromGraphQLMyUuidToDartMyUuid, toJson: fromDartMyUuidToGraphQLMyUuid) late MyUuid b;
 
-  @JsonKey(
-      fromJson: fromGraphQLMyUuidToDartMyUuid,
-      toJson: fromDartMyUuidToGraphQLMyUuid)
-  late MyUuid b;
+@JsonKey(fromJson: fromGraphQLListMyUuidToDartListMyUuid, toJson: fromDartListMyUuidToGraphQLListMyUuid) late List<MyUuid> c;
 
-  @JsonKey(
-      fromJson: fromGraphQLListMyUuidToDartListMyUuid,
-      toJson: fromDartListMyUuidToGraphQLListMyUuid)
-  late List<MyUuid> c;
+@JsonKey(fromJson: fromGraphQLListNullableMyUuidNullableToDartListNullableMyUuidNullable, toJson: fromDartListNullableMyUuidNullableToGraphQLListNullableMyUuidNullable) List<MyUuid?>? d;
 
-  @JsonKey(
-      fromJson:
-          fromGraphQLListNullableMyUuidNullableToDartListNullableMyUuidNullable,
-      toJson:
-          fromDartListNullableMyUuidNullableToGraphQLListNullableMyUuidNullable)
-  List<MyUuid?>? d;
+@JsonKey(fromJson: fromGraphQLListMyUuidNullableToDartListMyUuidNullable, toJson: fromDartListMyUuidNullableToGraphQLListMyUuidNullable) late List<MyUuid?> e;
 
-  @JsonKey(
-      fromJson: fromGraphQLListMyUuidNullableToDartListMyUuidNullable,
-      toJson: fromDartListMyUuidNullableToGraphQLListMyUuidNullable)
-  late List<MyUuid?> e;
+@JsonKey(fromJson: fromGraphQLListNullableMyUuidToDartListNullableMyUuid, toJson: fromDartListNullableMyUuidToGraphQLListNullableMyUuid) List<MyUuid>? f;
 
-  @JsonKey(
-      fromJson: fromGraphQLListNullableMyUuidToDartListNullableMyUuid,
-      toJson: fromDartListNullableMyUuidToGraphQLListNullableMyUuid)
-  List<MyUuid>? f;
+@override List<Object?> get props => [a, b, c, d, e, f];
 
-  @override
-  List<Object?> get props => [a, b, c, d, e, f];
-  @override
-  Map<String, dynamic> toJson() => _$Query$SomeObjectToJson(this);
+@override Map<String, dynamic> toJson() => _$Query$SomeObjectToJson(this);
+
 }
 ''';

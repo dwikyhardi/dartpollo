@@ -181,273 +181,106 @@ final LibraryDefinition libraryDefinition = LibraryDefinition(
 );
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
-import 'package:dartpollo/dartpollo.dart';
-import 'package:json_annotation/json_annotation.dart';
-import 'package:equatable/equatable.dart';
-import 'package:gql/ast.dart';
-part 'query.graphql.g.dart';
-
-mixin PokemonFragmentMixin {
+// dart format off
+import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';mixin PokemonFragmentMixin {
   String? number;
-  String? name;
+String? name;
+}@JsonSerializable(explicitToJson: true) class GetPokemon$Query$Pokemon extends JsonSerializable with EquatableMixin,PokemonFragmentMixin {GetPokemon$Query$Pokemon();
+
+factory GetPokemon$Query$Pokemon.fromJson(Map<String, dynamic> json) => _$GetPokemon$Query$PokemonFromJson(json);
+
+@override List<Object?> get props => [number, name];
+
+@override Map<String, dynamic> toJson() => _$GetPokemon$Query$PokemonToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class GetPokemon$Query extends JsonSerializable with EquatableMixin {GetPokemon$Query();
 
-@JsonSerializable(explicitToJson: true)
-class GetPokemon$Query$Pokemon extends JsonSerializable
-    with EquatableMixin, PokemonFragmentMixin {
-  GetPokemon$Query$Pokemon();
+factory GetPokemon$Query.fromJson(Map<String, dynamic> json) => _$GetPokemon$QueryFromJson(json);
 
-  factory GetPokemon$Query$Pokemon.fromJson(Map<String, dynamic> json) =>
-      _$GetPokemon$Query$PokemonFromJson(json);
+GetPokemon$Query$Pokemon? pokemon;
 
-  @override
-  List<Object?> get props => [number, name];
-  @override
-  Map<String, dynamic> toJson() => _$GetPokemon$Query$PokemonToJson(this);
+@override List<Object?> get props => [pokemon];
+
+@override Map<String, dynamic> toJson() => _$GetPokemon$QueryToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class GetAllPokemons$Query$Pokemon extends JsonSerializable with EquatableMixin,PokemonFragmentMixin {GetAllPokemons$Query$Pokemon();
 
-@JsonSerializable(explicitToJson: true)
-class GetPokemon$Query extends JsonSerializable with EquatableMixin {
-  GetPokemon$Query();
+factory GetAllPokemons$Query$Pokemon.fromJson(Map<String, dynamic> json) => _$GetAllPokemons$Query$PokemonFromJson(json);
 
-  factory GetPokemon$Query.fromJson(Map<String, dynamic> json) =>
-      _$GetPokemon$QueryFromJson(json);
+@override List<Object?> get props => [number, name];
 
-  GetPokemon$Query$Pokemon? pokemon;
+@override Map<String, dynamic> toJson() => _$GetAllPokemons$Query$PokemonToJson(this);
 
-  @override
-  List<Object?> get props => [pokemon];
-  @override
-  Map<String, dynamic> toJson() => _$GetPokemon$QueryToJson(this);
 }
+@JsonSerializable(explicitToJson: true) class GetAllPokemons$Query extends JsonSerializable with EquatableMixin {GetAllPokemons$Query();
 
-@JsonSerializable(explicitToJson: true)
-class GetAllPokemons$Query$Pokemon extends JsonSerializable
-    with EquatableMixin, PokemonFragmentMixin {
-  GetAllPokemons$Query$Pokemon();
+factory GetAllPokemons$Query.fromJson(Map<String, dynamic> json) => _$GetAllPokemons$QueryFromJson(json);
 
-  factory GetAllPokemons$Query$Pokemon.fromJson(Map<String, dynamic> json) =>
-      _$GetAllPokemons$Query$PokemonFromJson(json);
+List<GetAllPokemons$Query$Pokemon?>? pokemons;
 
-  @override
-  List<Object?> get props => [number, name];
-  @override
-  Map<String, dynamic> toJson() => _$GetAllPokemons$Query$PokemonToJson(this);
+@override List<Object?> get props => [pokemons];
+
+@override Map<String, dynamic> toJson() => _$GetAllPokemons$QueryToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class GetPokemonArguments extends JsonSerializable with EquatableMixin {GetPokemonArguments({required this.name});
 
-@JsonSerializable(explicitToJson: true)
-class GetAllPokemons$Query extends JsonSerializable with EquatableMixin {
-  GetAllPokemons$Query();
+@override factory GetPokemonArguments.fromJson(Map<String, dynamic> json) => _$GetPokemonArgumentsFromJson(json);
 
-  factory GetAllPokemons$Query.fromJson(Map<String, dynamic> json) =>
-      _$GetAllPokemons$QueryFromJson(json);
+late String name;
 
-  List<GetAllPokemons$Query$Pokemon?>? pokemons;
+@override List<Object?> get props => [name];
 
-  @override
-  List<Object?> get props => [pokemons];
-  @override
-  Map<String, dynamic> toJson() => _$GetAllPokemons$QueryToJson(this);
+@override Map<String, dynamic> toJson() => _$GetPokemonArgumentsToJson(this);
+
 }
-
-@JsonSerializable(explicitToJson: true)
-class GetPokemonArguments extends JsonSerializable with EquatableMixin {
-  GetPokemonArguments({required this.name});
-
-  @override
-  factory GetPokemonArguments.fromJson(Map<String, dynamic> json) =>
-      _$GetPokemonArgumentsFromJson(json);
-
-  late String name;
-
-  @override
-  List<Object?> get props => [name];
-  @override
-  Map<String, dynamic> toJson() => _$GetPokemonArgumentsToJson(this);
-}
-
 final GET_POKEMON_QUERY_DOCUMENT_OPERATION_NAME = 'getPokemon';
-final GET_POKEMON_QUERY_DOCUMENT = DocumentNode(definitions: [
-  OperationDefinitionNode(
-    type: OperationType.query,
-    name: NameNode(value: 'getPokemon'),
-    variableDefinitions: [
-      VariableDefinitionNode(
-        variable: VariableNode(name: NameNode(value: 'name')),
-        type: NamedTypeNode(
-          name: NameNode(value: 'String'),
-          isNonNull: true,
-        ),
-        defaultValue: DefaultValueNode(value: null),
-        directives: [],
-      )
-    ],
-    directives: [],
-    selectionSet: SelectionSetNode(selections: [
-      FieldNode(
-        name: NameNode(value: 'pokemon'),
-        alias: null,
-        arguments: [
-          ArgumentNode(
-            name: NameNode(value: 'name'),
-            value: VariableNode(name: NameNode(value: 'name')),
-          )
-        ],
-        directives: [],
-        selectionSet: SelectionSetNode(selections: [
-          FragmentSpreadNode(
-            name: NameNode(value: 'pokemonFragment'),
-            directives: [],
-          )
-        ]),
-      )
-    ]),
-  ),
-  FragmentDefinitionNode(
-    name: NameNode(value: 'pokemonFragment'),
-    typeCondition: TypeConditionNode(
-        on: NamedTypeNode(
-      name: NameNode(value: 'Pokemon'),
-      isNonNull: false,
-    )),
-    directives: [],
-    selectionSet: SelectionSetNode(selections: [
-      FieldNode(
-        name: NameNode(value: 'number'),
-        alias: null,
-        arguments: [],
-        directives: [],
-        selectionSet: null,
-      ),
-      FieldNode(
-        name: NameNode(value: 'name'),
-        alias: null,
-        arguments: [],
-        directives: [],
-        selectionSet: null,
-      ),
-    ]),
-  ),
-]);
+final GET_POKEMON_QUERY_DOCUMENT = 
+DocumentNode(definitions: [OperationDefinitionNode(type: OperationType.query, name: NameNode(value: 'getPokemon'), variableDefinitions: [VariableDefinitionNode(variable: VariableNode(name: NameNode(value: 'name')), type: NamedTypeNode(name: NameNode(value: 'String'), isNonNull: true, ), defaultValue: DefaultValueNode(value: null), directives: [], )], directives: [], selectionSet: SelectionSetNode(selections: [FieldNode(name: NameNode(value: 'pokemon'), alias: null, arguments: [ArgumentNode(name: NameNode(value: 'name'), value: VariableNode(name: NameNode(value: 'name')), )], directives: [], selectionSet: SelectionSetNode(selections: [FragmentSpreadNode(name: NameNode(value: 'pokemonFragment'), directives: [], )]), )]), ), FragmentDefinitionNode(name: NameNode(value: 'pokemonFragment'), typeCondition: TypeConditionNode(on: NamedTypeNode(name: NameNode(value: 'Pokemon'), isNonNull: false, )), directives: [], selectionSet: SelectionSetNode(selections: [FieldNode(name: NameNode(value: 'number'), alias: null, arguments: [], directives: [], selectionSet: null, ), FieldNode(name: NameNode(value: 'name'), alias: null, arguments: [], directives: [], selectionSet: null, ), ]), ), ])
+;class GetPokemonQuery extends GraphQLQuery<GetPokemon$Query, GetPokemonArguments> {GetPokemonQuery({required this.variables});
 
-class GetPokemonQuery
-    extends GraphQLQuery<GetPokemon$Query, GetPokemonArguments> {
-  GetPokemonQuery({required this.variables});
+@override final DocumentNode document = GET_POKEMON_QUERY_DOCUMENT;
 
-  @override
-  final DocumentNode document = GET_POKEMON_QUERY_DOCUMENT;
+@override final String operationName = GET_POKEMON_QUERY_DOCUMENT_OPERATION_NAME;
 
-  @override
-  final String operationName = GET_POKEMON_QUERY_DOCUMENT_OPERATION_NAME;
+@override final GetPokemonArguments variables;
 
-  @override
-  final GetPokemonArguments variables;
+@override List<Object?> get props => [document, operationName, variables];
 
-  @override
-  List<Object?> get props => [document, operationName, variables];
-  @override
-  GetPokemon$Query parse(Map<String, dynamic> json) =>
-      GetPokemon$Query.fromJson(json);
+@override GetPokemon$Query parse(Map<String, dynamic> json) => GetPokemon$Query.fromJson(json);
+
 }
+@JsonSerializable(explicitToJson: true) class GetAllPokemonsArguments extends JsonSerializable with EquatableMixin {GetAllPokemonsArguments({required this.first});
 
-@JsonSerializable(explicitToJson: true)
-class GetAllPokemonsArguments extends JsonSerializable with EquatableMixin {
-  GetAllPokemonsArguments({required this.first});
+@override factory GetAllPokemonsArguments.fromJson(Map<String, dynamic> json) => _$GetAllPokemonsArgumentsFromJson(json);
 
-  @override
-  factory GetAllPokemonsArguments.fromJson(Map<String, dynamic> json) =>
-      _$GetAllPokemonsArgumentsFromJson(json);
+late int first;
 
-  late int first;
+@override List<Object?> get props => [first];
 
-  @override
-  List<Object?> get props => [first];
-  @override
-  Map<String, dynamic> toJson() => _$GetAllPokemonsArgumentsToJson(this);
+@override Map<String, dynamic> toJson() => _$GetAllPokemonsArgumentsToJson(this);
+
 }
-
 final GET_ALL_POKEMONS_QUERY_DOCUMENT_OPERATION_NAME = 'getAllPokemons';
-final GET_ALL_POKEMONS_QUERY_DOCUMENT = DocumentNode(definitions: [
-  OperationDefinitionNode(
-    type: OperationType.query,
-    name: NameNode(value: 'getAllPokemons'),
-    variableDefinitions: [
-      VariableDefinitionNode(
-        variable: VariableNode(name: NameNode(value: 'first')),
-        type: NamedTypeNode(
-          name: NameNode(value: 'Int'),
-          isNonNull: true,
-        ),
-        defaultValue: DefaultValueNode(value: null),
-        directives: [],
-      )
-    ],
-    directives: [],
-    selectionSet: SelectionSetNode(selections: [
-      FieldNode(
-        name: NameNode(value: 'pokemons'),
-        alias: null,
-        arguments: [
-          ArgumentNode(
-            name: NameNode(value: 'first'),
-            value: VariableNode(name: NameNode(value: 'first')),
-          )
-        ],
-        directives: [],
-        selectionSet: SelectionSetNode(selections: [
-          FragmentSpreadNode(
-            name: NameNode(value: 'pokemonFragment'),
-            directives: [],
-          )
-        ]),
-      )
-    ]),
-  ),
-  FragmentDefinitionNode(
-    name: NameNode(value: 'pokemonFragment'),
-    typeCondition: TypeConditionNode(
-        on: NamedTypeNode(
-      name: NameNode(value: 'Pokemon'),
-      isNonNull: false,
-    )),
-    directives: [],
-    selectionSet: SelectionSetNode(selections: [
-      FieldNode(
-        name: NameNode(value: 'number'),
-        alias: null,
-        arguments: [],
-        directives: [],
-        selectionSet: null,
-      ),
-      FieldNode(
-        name: NameNode(value: 'name'),
-        alias: null,
-        arguments: [],
-        directives: [],
-        selectionSet: null,
-      ),
-    ]),
-  ),
-]);
+final GET_ALL_POKEMONS_QUERY_DOCUMENT = 
+DocumentNode(definitions: [OperationDefinitionNode(type: OperationType.query, name: NameNode(value: 'getAllPokemons'), variableDefinitions: [VariableDefinitionNode(variable: VariableNode(name: NameNode(value: 'first')), type: NamedTypeNode(name: NameNode(value: 'Int'), isNonNull: true, ), defaultValue: DefaultValueNode(value: null), directives: [], )], directives: [], selectionSet: SelectionSetNode(selections: [FieldNode(name: NameNode(value: 'pokemons'), alias: null, arguments: [ArgumentNode(name: NameNode(value: 'first'), value: VariableNode(name: NameNode(value: 'first')), )], directives: [], selectionSet: SelectionSetNode(selections: [FragmentSpreadNode(name: NameNode(value: 'pokemonFragment'), directives: [], )]), )]), ), FragmentDefinitionNode(name: NameNode(value: 'pokemonFragment'), typeCondition: TypeConditionNode(on: NamedTypeNode(name: NameNode(value: 'Pokemon'), isNonNull: false, )), directives: [], selectionSet: SelectionSetNode(selections: [FieldNode(name: NameNode(value: 'number'), alias: null, arguments: [], directives: [], selectionSet: null, ), FieldNode(name: NameNode(value: 'name'), alias: null, arguments: [], directives: [], selectionSet: null, ), ]), ), ])
+;class GetAllPokemonsQuery extends GraphQLQuery<GetAllPokemons$Query, GetAllPokemonsArguments> {GetAllPokemonsQuery({required this.variables});
 
-class GetAllPokemonsQuery
-    extends GraphQLQuery<GetAllPokemons$Query, GetAllPokemonsArguments> {
-  GetAllPokemonsQuery({required this.variables});
+@override final DocumentNode document = GET_ALL_POKEMONS_QUERY_DOCUMENT;
 
-  @override
-  final DocumentNode document = GET_ALL_POKEMONS_QUERY_DOCUMENT;
+@override final String operationName = GET_ALL_POKEMONS_QUERY_DOCUMENT_OPERATION_NAME;
 
-  @override
-  final String operationName = GET_ALL_POKEMONS_QUERY_DOCUMENT_OPERATION_NAME;
+@override final GetAllPokemonsArguments variables;
 
-  @override
-  final GetAllPokemonsArguments variables;
+@override List<Object?> get props => [document, operationName, variables];
 
-  @override
-  List<Object?> get props => [document, operationName, variables];
-  @override
-  GetAllPokemons$Query parse(Map<String, dynamic> json) =>
-      GetAllPokemons$Query.fromJson(json);
+@override GetAllPokemons$Query parse(Map<String, dynamic> json) => GetAllPokemons$Query.fromJson(json);
+
 }
 ''';

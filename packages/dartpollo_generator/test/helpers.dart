@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:isolate';
 
 import 'package:build/build.dart';
@@ -110,6 +111,22 @@ void _assertLibraryDefinitionsMatch(
   }
 }
 
+/// `UPDATE_GOLDENS=1 dart test -j 1 test/query_generator` rewrites the inline
+/// goldens in place instead of comparing them.
+final bool _update = Platform.environment.containsKey('UPDATE_GOLDENS');
+
+bool _updateGolden(String golden, String actual) {
+  for (final file in Directory(
+    'test/query_generator',
+  ).listSync(recursive: true).whereType<File>()) {
+    final source = file.readAsStringSync();
+    if (source.contains(golden)) {
+      file.writeAsStringSync(source.replaceFirst(golden, actual));
+    }
+  }
+  return true;
+}
+
 Future<TestBuilderResult> testGenerator({
   required String query,
   required LibraryDefinition libraryDefinition,
@@ -160,7 +177,11 @@ Future<TestBuilderResult> testGenerator({
       ...sourceAssetsMap,
     },
     outputs: {
-      'a|lib/__generated__/**.graphql.dart': anything,
+      'a|lib/__generated__/**.graphql.dart': _update
+          ? predicate<List<int>>(
+              (bytes) => _updateGolden(generatedFile, utf8.decode(bytes)),
+            )
+          : generatedFile,
     },
     onLog: print,
   );

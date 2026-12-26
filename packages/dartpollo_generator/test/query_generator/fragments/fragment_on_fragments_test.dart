@@ -132,64 +132,46 @@ final LibraryDefinition libraryDefinition = LibraryDefinition(
 );
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
-import 'package:json_annotation/json_annotation.dart';
-import 'package:equatable/equatable.dart';
-import 'package:gql/ast.dart';
-part 'query.graphql.g.dart';
-
-mixin PokemonMixin {
+// dart format off
+import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';mixin PokemonMixin {
   late String id;
-  PokemonMixin$Pokemon? evolution;
-}
-mixin PokemonNameMixin {
+PokemonMixin$Pokemon? evolution;
+}mixin PokemonNameMixin {
   String? name;
-}
-mixin PokemonPartsMixin {
+}mixin PokemonPartsMixin {
   String? number;
-  String? name;
+String? name;
+}@JsonSerializable(explicitToJson: true) class Query$Query$Pokemon extends JsonSerializable with EquatableMixin,PokemonMixin,PokemonPartsMixin {Query$Query$Pokemon();
+
+factory Query$Query$Pokemon.fromJson(Map<String, dynamic> json) => _$Query$Query$PokemonFromJson(json);
+
+@override List<Object?> get props => [id, evolution, number, name];
+
+@override Map<String, dynamic> toJson() => _$Query$Query$PokemonToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class Query$Query extends JsonSerializable with EquatableMixin {Query$Query();
 
-@JsonSerializable(explicitToJson: true)
-class Query$Query$Pokemon extends JsonSerializable
-    with EquatableMixin, PokemonMixin, PokemonPartsMixin {
-  Query$Query$Pokemon();
+factory Query$Query.fromJson(Map<String, dynamic> json) => _$Query$QueryFromJson(json);
 
-  factory Query$Query$Pokemon.fromJson(Map<String, dynamic> json) =>
-      _$Query$Query$PokemonFromJson(json);
+Query$Query$Pokemon? pokemon;
 
-  @override
-  List<Object?> get props => [id, evolution, number, name];
-  @override
-  Map<String, dynamic> toJson() => _$Query$Query$PokemonToJson(this);
+@override List<Object?> get props => [pokemon];
+
+@override Map<String, dynamic> toJson() => _$Query$QueryToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class PokemonMixin$Pokemon extends JsonSerializable with EquatableMixin,PokemonNameMixin {PokemonMixin$Pokemon();
 
-@JsonSerializable(explicitToJson: true)
-class Query$Query extends JsonSerializable with EquatableMixin {
-  Query$Query();
+factory PokemonMixin$Pokemon.fromJson(Map<String, dynamic> json) => _$PokemonMixin$PokemonFromJson(json);
 
-  factory Query$Query.fromJson(Map<String, dynamic> json) =>
-      _$Query$QueryFromJson(json);
+@override List<Object?> get props => [name];
 
-  Query$Query$Pokemon? pokemon;
+@override Map<String, dynamic> toJson() => _$PokemonMixin$PokemonToJson(this);
 
-  @override
-  List<Object?> get props => [pokemon];
-  @override
-  Map<String, dynamic> toJson() => _$Query$QueryToJson(this);
-}
-
-@JsonSerializable(explicitToJson: true)
-class PokemonMixin$Pokemon extends JsonSerializable
-    with EquatableMixin, PokemonNameMixin {
-  PokemonMixin$Pokemon();
-
-  factory PokemonMixin$Pokemon.fromJson(Map<String, dynamic> json) =>
-      _$PokemonMixin$PokemonFromJson(json);
-
-  @override
-  List<Object?> get props => [name];
-  @override
-  Map<String, dynamic> toJson() => _$PokemonMixin$PokemonToJson(this);
 }
 ''';

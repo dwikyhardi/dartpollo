@@ -119,151 +119,64 @@ final LibraryDefinition libraryDefinition = LibraryDefinition(
 );
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
-import 'package:dartpollo/dartpollo.dart';
-import 'package:json_annotation/json_annotation.dart';
-import 'package:equatable/equatable.dart';
-import 'package:gql/ast.dart';
-part 'query.graphql.g.dart';
+// dart format off
+import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class BrowseArticles$Query$Article extends JsonSerializable with EquatableMixin {BrowseArticles$Query$Article();
 
-@JsonSerializable(explicitToJson: true)
-class BrowseArticles$Query$Article extends JsonSerializable
-    with EquatableMixin {
-  BrowseArticles$Query$Article();
+factory BrowseArticles$Query$Article.fromJson(Map<String, dynamic> json) => _$BrowseArticles$Query$ArticleFromJson(json);
 
-  factory BrowseArticles$Query$Article.fromJson(Map<String, dynamic> json) =>
-      _$BrowseArticles$Query$ArticleFromJson(json);
+late String id;
 
-  late String id;
+late String title;
 
-  late String title;
+@JsonKey(name: 'article_type', unknownEnumValue: ArticleType.unknown) late ArticleType articleType;
 
-  @JsonKey(name: 'article_type', unknownEnumValue: ArticleType.unknown)
-  late ArticleType articleType;
+@override List<Object?> get props => [id, title, articleType];
 
-  @override
-  List<Object?> get props => [id, title, articleType];
-  @override
-  Map<String, dynamic> toJson() => _$BrowseArticles$Query$ArticleToJson(this);
+@override Map<String, dynamic> toJson() => _$BrowseArticles$Query$ArticleToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class BrowseArticles$Query extends JsonSerializable with EquatableMixin {BrowseArticles$Query();
 
-@JsonSerializable(explicitToJson: true)
-class BrowseArticles$Query extends JsonSerializable with EquatableMixin {
-  BrowseArticles$Query();
+factory BrowseArticles$Query.fromJson(Map<String, dynamic> json) => _$BrowseArticles$QueryFromJson(json);
 
-  factory BrowseArticles$Query.fromJson(Map<String, dynamic> json) =>
-      _$BrowseArticles$QueryFromJson(json);
+List<BrowseArticles$Query$Article>? articles;
 
-  List<BrowseArticles$Query$Article>? articles;
+@override List<Object?> get props => [articles];
 
-  @override
-  List<Object?> get props => [articles];
-  @override
-  Map<String, dynamic> toJson() => _$BrowseArticles$QueryToJson(this);
+@override Map<String, dynamic> toJson() => _$BrowseArticles$QueryToJson(this);
+
 }
-
 enum ArticleType {
-  @JsonValue('NEWS')
-  news,
-  @JsonValue('TUTORIAL')
-  tutorial,
-  @JsonValue('UNKNOWN')
-  unknown,
+  @JsonValue('NEWS')news, @JsonValue('TUTORIAL')tutorial, @JsonValue('UNKNOWN')unknown, 
+}@JsonSerializable(explicitToJson: true) class BrowseArticlesArguments extends JsonSerializable with EquatableMixin {BrowseArticlesArguments({this.article_type_in});
+
+@override factory BrowseArticlesArguments.fromJson(Map<String, dynamic> json) => _$BrowseArticlesArgumentsFromJson(json);
+
+@JsonKey(unknownEnumValue: ArticleType.unknown) final List<ArticleType>? article_type_in;
+
+@override List<Object?> get props => [article_type_in];
+
+@override Map<String, dynamic> toJson() => _$BrowseArticlesArgumentsToJson(this);
+
 }
-
-@JsonSerializable(explicitToJson: true)
-class BrowseArticlesArguments extends JsonSerializable with EquatableMixin {
-  BrowseArticlesArguments({this.article_type_in});
-
-  @override
-  factory BrowseArticlesArguments.fromJson(Map<String, dynamic> json) =>
-      _$BrowseArticlesArgumentsFromJson(json);
-
-  @JsonKey(unknownEnumValue: ArticleType.unknown)
-  final List<ArticleType>? article_type_in;
-
-  @override
-  List<Object?> get props => [article_type_in];
-  @override
-  Map<String, dynamic> toJson() => _$BrowseArticlesArgumentsToJson(this);
-}
-
 final BROWSE_ARTICLES_QUERY_DOCUMENT_OPERATION_NAME = 'BrowseArticles';
-final BROWSE_ARTICLES_QUERY_DOCUMENT = DocumentNode(definitions: [
-  OperationDefinitionNode(
-    type: OperationType.query,
-    name: NameNode(value: 'BrowseArticles'),
-    variableDefinitions: [
-      VariableDefinitionNode(
-        variable: VariableNode(name: NameNode(value: 'article_type_in')),
-        type: ListTypeNode(
-          type: NamedTypeNode(
-            name: NameNode(value: 'ArticleType'),
-            isNonNull: true,
-          ),
-          isNonNull: false,
-        ),
-        defaultValue: DefaultValueNode(value: null),
-        directives: [],
-      )
-    ],
-    directives: [],
-    selectionSet: SelectionSetNode(selections: [
-      FieldNode(
-        name: NameNode(value: 'articles'),
-        alias: null,
-        arguments: [
-          ArgumentNode(
-            name: NameNode(value: 'article_type_in'),
-            value: VariableNode(name: NameNode(value: 'article_type_in')),
-          )
-        ],
-        directives: [],
-        selectionSet: SelectionSetNode(selections: [
-          FieldNode(
-            name: NameNode(value: 'id'),
-            alias: null,
-            arguments: [],
-            directives: [],
-            selectionSet: null,
-          ),
-          FieldNode(
-            name: NameNode(value: 'title'),
-            alias: null,
-            arguments: [],
-            directives: [],
-            selectionSet: null,
-          ),
-          FieldNode(
-            name: NameNode(value: 'article_type'),
-            alias: null,
-            arguments: [],
-            directives: [],
-            selectionSet: null,
-          ),
-        ]),
-      )
-    ]),
-  )
-]);
+final BROWSE_ARTICLES_QUERY_DOCUMENT = 
+DocumentNode(definitions: [OperationDefinitionNode(type: OperationType.query, name: NameNode(value: 'BrowseArticles'), variableDefinitions: [VariableDefinitionNode(variable: VariableNode(name: NameNode(value: 'article_type_in')), type: ListTypeNode(type: NamedTypeNode(name: NameNode(value: 'ArticleType'), isNonNull: true, ), isNonNull: false, ), defaultValue: DefaultValueNode(value: null), directives: [], )], directives: [], selectionSet: SelectionSetNode(selections: [FieldNode(name: NameNode(value: 'articles'), alias: null, arguments: [ArgumentNode(name: NameNode(value: 'article_type_in'), value: VariableNode(name: NameNode(value: 'article_type_in')), )], directives: [], selectionSet: SelectionSetNode(selections: [FieldNode(name: NameNode(value: 'id'), alias: null, arguments: [], directives: [], selectionSet: null, ), FieldNode(name: NameNode(value: 'title'), alias: null, arguments: [], directives: [], selectionSet: null, ), FieldNode(name: NameNode(value: 'article_type'), alias: null, arguments: [], directives: [], selectionSet: null, ), ]), )]), )])
+;class BrowseArticlesQuery extends GraphQLQuery<BrowseArticles$Query, BrowseArticlesArguments> {BrowseArticlesQuery({required this.variables});
 
-class BrowseArticlesQuery
-    extends GraphQLQuery<BrowseArticles$Query, BrowseArticlesArguments> {
-  BrowseArticlesQuery({required this.variables});
+@override final DocumentNode document = BROWSE_ARTICLES_QUERY_DOCUMENT;
 
-  @override
-  final DocumentNode document = BROWSE_ARTICLES_QUERY_DOCUMENT;
+@override final String operationName = BROWSE_ARTICLES_QUERY_DOCUMENT_OPERATION_NAME;
 
-  @override
-  final String operationName = BROWSE_ARTICLES_QUERY_DOCUMENT_OPERATION_NAME;
+@override final BrowseArticlesArguments variables;
 
-  @override
-  final BrowseArticlesArguments variables;
+@override List<Object?> get props => [document, operationName, variables];
 
-  @override
-  List<Object?> get props => [document, operationName, variables];
-  @override
-  BrowseArticles$Query parse(Map<String, dynamic> json) =>
-      BrowseArticles$Query.fromJson(json);
+@override BrowseArticles$Query parse(Map<String, dynamic> json) => BrowseArticles$Query.fromJson(json);
+
 }
 ''';

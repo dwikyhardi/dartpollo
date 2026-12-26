@@ -109,69 +109,48 @@ final LibraryDefinition libraryDefinition = LibraryDefinition(
 );
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
-import 'package:json_annotation/json_annotation.dart';
-import 'package:equatable/equatable.dart';
-import 'package:gql/ast.dart';
-part 'query.graphql.g.dart';
+// dart format off
+import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class SomeQuery$QueryResponse$DeprecatedObject extends JsonSerializable with EquatableMixin {SomeQuery$QueryResponse$DeprecatedObject();
 
-@JsonSerializable(explicitToJson: true)
-class SomeQuery$QueryResponse$DeprecatedObject extends JsonSerializable
-    with EquatableMixin {
-  SomeQuery$QueryResponse$DeprecatedObject();
+factory SomeQuery$QueryResponse$DeprecatedObject.fromJson(Map<String, dynamic> json) => _$SomeQuery$QueryResponse$DeprecatedObjectFromJson(json);
 
-  factory SomeQuery$QueryResponse$DeprecatedObject.fromJson(
-          Map<String, dynamic> json) =>
-      _$SomeQuery$QueryResponse$DeprecatedObjectFromJson(json);
+String? someField;
 
-  String? someField;
+@Deprecated('message 2') String? deprecatedField;
 
-  @Deprecated('message 2')
-  String? deprecatedField;
+@override List<Object?> get props => [someField, deprecatedField];
 
-  @override
-  List<Object?> get props => [someField, deprecatedField];
-  @override
-  Map<String, dynamic> toJson() =>
-      _$SomeQuery$QueryResponse$DeprecatedObjectToJson(this);
+@override Map<String, dynamic> toJson() => _$SomeQuery$QueryResponse$DeprecatedObjectToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class SomeQuery$QueryResponse$SomeObject extends JsonSerializable with EquatableMixin {SomeQuery$QueryResponse$SomeObject();
 
-@JsonSerializable(explicitToJson: true)
-class SomeQuery$QueryResponse$SomeObject extends JsonSerializable
-    with EquatableMixin {
-  SomeQuery$QueryResponse$SomeObject();
+factory SomeQuery$QueryResponse$SomeObject.fromJson(Map<String, dynamic> json) => _$SomeQuery$QueryResponse$SomeObjectFromJson(json);
 
-  factory SomeQuery$QueryResponse$SomeObject.fromJson(
-          Map<String, dynamic> json) =>
-      _$SomeQuery$QueryResponse$SomeObjectFromJson(json);
+String? someField;
 
-  String? someField;
+@Deprecated('message 2') String? deprecatedField;
 
-  @Deprecated('message 2')
-  String? deprecatedField;
+@override List<Object?> get props => [someField, deprecatedField];
 
-  @override
-  List<Object?> get props => [someField, deprecatedField];
-  @override
-  Map<String, dynamic> toJson() =>
-      _$SomeQuery$QueryResponse$SomeObjectToJson(this);
+@override Map<String, dynamic> toJson() => _$SomeQuery$QueryResponse$SomeObjectToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class SomeQuery$QueryResponse extends JsonSerializable with EquatableMixin {SomeQuery$QueryResponse();
 
-@JsonSerializable(explicitToJson: true)
-class SomeQuery$QueryResponse extends JsonSerializable with EquatableMixin {
-  SomeQuery$QueryResponse();
+factory SomeQuery$QueryResponse.fromJson(Map<String, dynamic> json) => _$SomeQuery$QueryResponseFromJson(json);
 
-  factory SomeQuery$QueryResponse.fromJson(Map<String, dynamic> json) =>
-      _$SomeQuery$QueryResponseFromJson(json);
+@Deprecated('message') SomeQuery$QueryResponse$DeprecatedObject? deprecatedObject;
 
-  @Deprecated('message')
-  SomeQuery$QueryResponse$DeprecatedObject? deprecatedObject;
+List<SomeQuery$QueryResponse$SomeObject?>? someObjects;
 
-  List<SomeQuery$QueryResponse$SomeObject?>? someObjects;
+@override List<Object?> get props => [deprecatedObject, someObjects];
 
-  @override
-  List<Object?> get props => [deprecatedObject, someObjects];
-  @override
-  Map<String, dynamic> toJson() => _$SomeQuery$QueryResponseToJson(this);
+@override Map<String, dynamic> toJson() => _$SomeQuery$QueryResponseToJson(this);
+
 }
 ''';

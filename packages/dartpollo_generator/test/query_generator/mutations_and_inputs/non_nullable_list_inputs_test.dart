@@ -111,256 +111,73 @@ void main() {
           ],
         ),
         generatedFile: r'''// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
-import 'package:dartpollo/dartpollo.dart';
-import 'package:json_annotation/json_annotation.dart';
-import 'package:equatable/equatable.dart';
-import 'package:gql/ast.dart';
-part 'query.graphql.g.dart';
+// dart format off
+import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class SomeQuery$Query$SomeObject extends JsonSerializable with EquatableMixin {SomeQuery$Query$SomeObject();
 
-@JsonSerializable(explicitToJson: true)
-class SomeQuery$Query$SomeObject extends JsonSerializable with EquatableMixin {
-  SomeQuery$Query$SomeObject();
+factory SomeQuery$Query$SomeObject.fromJson(Map<String, dynamic> json) => _$SomeQuery$Query$SomeObjectFromJson(json);
 
-  factory SomeQuery$Query$SomeObject.fromJson(Map<String, dynamic> json) =>
-      _$SomeQuery$Query$SomeObjectFromJson(json);
+String? s;
 
-  String? s;
+@override List<Object?> get props => [s];
 
-  @override
-  List<Object?> get props => [s];
-  @override
-  Map<String, dynamic> toJson() => _$SomeQuery$Query$SomeObjectToJson(this);
+@override Map<String, dynamic> toJson() => _$SomeQuery$Query$SomeObjectToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class SomeQuery$Query extends JsonSerializable with EquatableMixin {SomeQuery$Query();
 
-@JsonSerializable(explicitToJson: true)
-class SomeQuery$Query extends JsonSerializable with EquatableMixin {
-  SomeQuery$Query();
+factory SomeQuery$Query.fromJson(Map<String, dynamic> json) => _$SomeQuery$QueryFromJson(json);
 
-  factory SomeQuery$Query.fromJson(Map<String, dynamic> json) =>
-      _$SomeQuery$QueryFromJson(json);
+SomeQuery$Query$SomeObject? someQuery;
 
-  SomeQuery$Query$SomeObject? someQuery;
+@override List<Object?> get props => [someQuery];
 
-  @override
-  List<Object?> get props => [someQuery];
-  @override
-  Map<String, dynamic> toJson() => _$SomeQuery$QueryToJson(this);
+@override Map<String, dynamic> toJson() => _$SomeQuery$QueryToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class SomeQueryArguments extends JsonSerializable with EquatableMixin {SomeQueryArguments({this.i, required this.inn, this.li, this.linn, required this.lnni, required this.lnninn, this.matrix, required this.matrixnn, });
 
-@JsonSerializable(explicitToJson: true)
-class SomeQueryArguments extends JsonSerializable with EquatableMixin {
-  SomeQueryArguments({
-    this.i,
-    required this.inn,
-    this.li,
-    this.linn,
-    required this.lnni,
-    required this.lnninn,
-    this.matrix,
-    required this.matrixnn,
-  });
+@override factory SomeQueryArguments.fromJson(Map<String, dynamic> json) => _$SomeQueryArgumentsFromJson(json);
 
-  @override
-  factory SomeQueryArguments.fromJson(Map<String, dynamic> json) =>
-      _$SomeQueryArgumentsFromJson(json);
+final int? i;
 
-  final int? i;
+late int inn;
 
-  late int inn;
+final List<int?>? li;
 
-  final List<int?>? li;
+final List<int>? linn;
 
-  final List<int>? linn;
+late List<int?> lnni;
 
-  late List<int?> lnni;
+late List<int> lnninn;
 
-  late List<int> lnninn;
+final List<List<int?>?>? matrix;
 
-  final List<List<int?>?>? matrix;
+late List<List<int>> matrixnn;
 
-  late List<List<int>> matrixnn;
+@override List<Object?> get props => [i, inn, li, linn, lnni, lnninn, matrix, matrixnn];
 
-  @override
-  List<Object?> get props => [i, inn, li, linn, lnni, lnninn, matrix, matrixnn];
-  @override
-  Map<String, dynamic> toJson() => _$SomeQueryArgumentsToJson(this);
+@override Map<String, dynamic> toJson() => _$SomeQueryArgumentsToJson(this);
+
 }
-
 final SOME_QUERY_QUERY_DOCUMENT_OPERATION_NAME = 'some_query';
-final SOME_QUERY_QUERY_DOCUMENT = DocumentNode(definitions: [
-  OperationDefinitionNode(
-    type: OperationType.query,
-    name: NameNode(value: 'some_query'),
-    variableDefinitions: [
-      VariableDefinitionNode(
-        variable: VariableNode(name: NameNode(value: 'i')),
-        type: NamedTypeNode(
-          name: NameNode(value: 'Int'),
-          isNonNull: false,
-        ),
-        defaultValue: DefaultValueNode(value: null),
-        directives: [],
-      ),
-      VariableDefinitionNode(
-        variable: VariableNode(name: NameNode(value: 'inn')),
-        type: NamedTypeNode(
-          name: NameNode(value: 'Int'),
-          isNonNull: true,
-        ),
-        defaultValue: DefaultValueNode(value: null),
-        directives: [],
-      ),
-      VariableDefinitionNode(
-        variable: VariableNode(name: NameNode(value: 'li')),
-        type: ListTypeNode(
-          type: NamedTypeNode(
-            name: NameNode(value: 'Int'),
-            isNonNull: false,
-          ),
-          isNonNull: false,
-        ),
-        defaultValue: DefaultValueNode(value: null),
-        directives: [],
-      ),
-      VariableDefinitionNode(
-        variable: VariableNode(name: NameNode(value: 'linn')),
-        type: ListTypeNode(
-          type: NamedTypeNode(
-            name: NameNode(value: 'Int'),
-            isNonNull: true,
-          ),
-          isNonNull: false,
-        ),
-        defaultValue: DefaultValueNode(value: null),
-        directives: [],
-      ),
-      VariableDefinitionNode(
-        variable: VariableNode(name: NameNode(value: 'lnni')),
-        type: ListTypeNode(
-          type: NamedTypeNode(
-            name: NameNode(value: 'Int'),
-            isNonNull: false,
-          ),
-          isNonNull: true,
-        ),
-        defaultValue: DefaultValueNode(value: null),
-        directives: [],
-      ),
-      VariableDefinitionNode(
-        variable: VariableNode(name: NameNode(value: 'lnninn')),
-        type: ListTypeNode(
-          type: NamedTypeNode(
-            name: NameNode(value: 'Int'),
-            isNonNull: true,
-          ),
-          isNonNull: true,
-        ),
-        defaultValue: DefaultValueNode(value: null),
-        directives: [],
-      ),
-      VariableDefinitionNode(
-        variable: VariableNode(name: NameNode(value: 'matrix')),
-        type: ListTypeNode(
-          type: ListTypeNode(
-            type: NamedTypeNode(
-              name: NameNode(value: 'Int'),
-              isNonNull: false,
-            ),
-            isNonNull: false,
-          ),
-          isNonNull: false,
-        ),
-        defaultValue: DefaultValueNode(value: null),
-        directives: [],
-      ),
-      VariableDefinitionNode(
-        variable: VariableNode(name: NameNode(value: 'matrixnn')),
-        type: ListTypeNode(
-          type: ListTypeNode(
-            type: NamedTypeNode(
-              name: NameNode(value: 'Int'),
-              isNonNull: true,
-            ),
-            isNonNull: true,
-          ),
-          isNonNull: true,
-        ),
-        defaultValue: DefaultValueNode(value: null),
-        directives: [],
-      ),
-    ],
-    directives: [],
-    selectionSet: SelectionSetNode(selections: [
-      FieldNode(
-        name: NameNode(value: 'someQuery'),
-        alias: null,
-        arguments: [
-          ArgumentNode(
-            name: NameNode(value: 'i'),
-            value: VariableNode(name: NameNode(value: 'i')),
-          ),
-          ArgumentNode(
-            name: NameNode(value: 'inn'),
-            value: VariableNode(name: NameNode(value: 'inn')),
-          ),
-          ArgumentNode(
-            name: NameNode(value: 'li'),
-            value: VariableNode(name: NameNode(value: 'li')),
-          ),
-          ArgumentNode(
-            name: NameNode(value: 'linn'),
-            value: VariableNode(name: NameNode(value: 'linn')),
-          ),
-          ArgumentNode(
-            name: NameNode(value: 'lnni'),
-            value: VariableNode(name: NameNode(value: 'lnni')),
-          ),
-          ArgumentNode(
-            name: NameNode(value: 'lnninn'),
-            value: VariableNode(name: NameNode(value: 'lnninn')),
-          ),
-          ArgumentNode(
-            name: NameNode(value: 'matrix'),
-            value: VariableNode(name: NameNode(value: 'matrix')),
-          ),
-          ArgumentNode(
-            name: NameNode(value: 'matrixnn'),
-            value: VariableNode(name: NameNode(value: 'matrixnn')),
-          ),
-        ],
-        directives: [],
-        selectionSet: SelectionSetNode(selections: [
-          FieldNode(
-            name: NameNode(value: 's'),
-            alias: null,
-            arguments: [],
-            directives: [],
-            selectionSet: null,
-          )
-        ]),
-      )
-    ]),
-  )
-]);
+final SOME_QUERY_QUERY_DOCUMENT = 
+DocumentNode(definitions: [OperationDefinitionNode(type: OperationType.query, name: NameNode(value: 'some_query'), variableDefinitions: [VariableDefinitionNode(variable: VariableNode(name: NameNode(value: 'i')), type: NamedTypeNode(name: NameNode(value: 'Int'), isNonNull: false, ), defaultValue: DefaultValueNode(value: null), directives: [], ), VariableDefinitionNode(variable: VariableNode(name: NameNode(value: 'inn')), type: NamedTypeNode(name: NameNode(value: 'Int'), isNonNull: true, ), defaultValue: DefaultValueNode(value: null), directives: [], ), VariableDefinitionNode(variable: VariableNode(name: NameNode(value: 'li')), type: ListTypeNode(type: NamedTypeNode(name: NameNode(value: 'Int'), isNonNull: false, ), isNonNull: false, ), defaultValue: DefaultValueNode(value: null), directives: [], ), VariableDefinitionNode(variable: VariableNode(name: NameNode(value: 'linn')), type: ListTypeNode(type: NamedTypeNode(name: NameNode(value: 'Int'), isNonNull: true, ), isNonNull: false, ), defaultValue: DefaultValueNode(value: null), directives: [], ), VariableDefinitionNode(variable: VariableNode(name: NameNode(value: 'lnni')), type: ListTypeNode(type: NamedTypeNode(name: NameNode(value: 'Int'), isNonNull: false, ), isNonNull: true, ), defaultValue: DefaultValueNode(value: null), directives: [], ), VariableDefinitionNode(variable: VariableNode(name: NameNode(value: 'lnninn')), type: ListTypeNode(type: NamedTypeNode(name: NameNode(value: 'Int'), isNonNull: true, ), isNonNull: true, ), defaultValue: DefaultValueNode(value: null), directives: [], ), VariableDefinitionNode(variable: VariableNode(name: NameNode(value: 'matrix')), type: ListTypeNode(type: ListTypeNode(type: NamedTypeNode(name: NameNode(value: 'Int'), isNonNull: false, ), isNonNull: false, ), isNonNull: false, ), defaultValue: DefaultValueNode(value: null), directives: [], ), VariableDefinitionNode(variable: VariableNode(name: NameNode(value: 'matrixnn')), type: ListTypeNode(type: ListTypeNode(type: NamedTypeNode(name: NameNode(value: 'Int'), isNonNull: true, ), isNonNull: true, ), isNonNull: true, ), defaultValue: DefaultValueNode(value: null), directives: [], ), ], directives: [], selectionSet: SelectionSetNode(selections: [FieldNode(name: NameNode(value: 'someQuery'), alias: null, arguments: [ArgumentNode(name: NameNode(value: 'i'), value: VariableNode(name: NameNode(value: 'i')), ), ArgumentNode(name: NameNode(value: 'inn'), value: VariableNode(name: NameNode(value: 'inn')), ), ArgumentNode(name: NameNode(value: 'li'), value: VariableNode(name: NameNode(value: 'li')), ), ArgumentNode(name: NameNode(value: 'linn'), value: VariableNode(name: NameNode(value: 'linn')), ), ArgumentNode(name: NameNode(value: 'lnni'), value: VariableNode(name: NameNode(value: 'lnni')), ), ArgumentNode(name: NameNode(value: 'lnninn'), value: VariableNode(name: NameNode(value: 'lnninn')), ), ArgumentNode(name: NameNode(value: 'matrix'), value: VariableNode(name: NameNode(value: 'matrix')), ), ArgumentNode(name: NameNode(value: 'matrixnn'), value: VariableNode(name: NameNode(value: 'matrixnn')), ), ], directives: [], selectionSet: SelectionSetNode(selections: [FieldNode(name: NameNode(value: 's'), alias: null, arguments: [], directives: [], selectionSet: null, )]), )]), )])
+;class SomeQueryQuery extends GraphQLQuery<SomeQuery$Query, SomeQueryArguments> {SomeQueryQuery({required this.variables});
 
-class SomeQueryQuery extends GraphQLQuery<SomeQuery$Query, SomeQueryArguments> {
-  SomeQueryQuery({required this.variables});
+@override final DocumentNode document = SOME_QUERY_QUERY_DOCUMENT;
 
-  @override
-  final DocumentNode document = SOME_QUERY_QUERY_DOCUMENT;
+@override final String operationName = SOME_QUERY_QUERY_DOCUMENT_OPERATION_NAME;
 
-  @override
-  final String operationName = SOME_QUERY_QUERY_DOCUMENT_OPERATION_NAME;
+@override final SomeQueryArguments variables;
 
-  @override
-  final SomeQueryArguments variables;
+@override List<Object?> get props => [document, operationName, variables];
 
-  @override
-  List<Object?> get props => [document, operationName, variables];
-  @override
-  SomeQuery$Query parse(Map<String, dynamic> json) =>
-      SomeQuery$Query.fromJson(json);
+@override SomeQuery$Query parse(Map<String, dynamic> json) => SomeQuery$Query.fromJson(json);
+
 }
 ''',
         generateHelpers: true,

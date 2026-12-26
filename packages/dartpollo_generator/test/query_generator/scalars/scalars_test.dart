@@ -100,32 +100,28 @@ final LibraryDefinition libraryDefinition = LibraryDefinition(
 );
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
-import 'package:json_annotation/json_annotation.dart';
-import 'package:equatable/equatable.dart';
-import 'package:gql/ast.dart';
-part 'query.graphql.g.dart';
+// dart format off
+import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class SomeQuery$SomeObject extends JsonSerializable with EquatableMixin {SomeQuery$SomeObject();
 
-@JsonSerializable(explicitToJson: true)
-class SomeQuery$SomeObject extends JsonSerializable with EquatableMixin {
-  SomeQuery$SomeObject();
+factory SomeQuery$SomeObject.fromJson(Map<String, dynamic> json) => _$SomeQuery$SomeObjectFromJson(json);
 
-  factory SomeQuery$SomeObject.fromJson(Map<String, dynamic> json) =>
-      _$SomeQuery$SomeObjectFromJson(json);
+int? i;
 
-  int? i;
+double? f;
 
-  double? f;
+String? s;
 
-  String? s;
+bool? b;
 
-  bool? b;
+String? id;
 
-  String? id;
+@override List<Object?> get props => [i, f, s, b, id];
 
-  @override
-  List<Object?> get props => [i, f, s, b, id];
-  @override
-  Map<String, dynamic> toJson() => _$SomeQuery$SomeObjectToJson(this);
+@override Map<String, dynamic> toJson() => _$SomeQuery$SomeObjectToJson(this);
+
 }
 ''';
