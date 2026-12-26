@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
+import 'package:gql/ast.dart';
 import 'package:gql/language.dart';
 import 'package:gql_exec/gql_exec.dart';
 import 'package:gql_link/gql_link.dart';
@@ -16,6 +17,9 @@ import 'in_memory_cache_store.dart';
 /// CacheLink intercepts GraphQL requests and responses, storing them according
 /// to the configured [CachePolicy]. It integrates seamlessly into the gql_link
 /// chain and can be combined with other links like DedupeLink and DioLink.
+///
+/// A subscription always goes to the next link and is never stored, whatever
+/// the policy.
 ///
 /// Example:
 /// ```dart
@@ -54,6 +58,12 @@ class CacheLink extends Link {
 
   @override
   Stream<Response> request(Request request, [NextLink? forward]) async* {
+    // An event is no answer to the next subscription.
+    if (request.operation.getOperationType() == OperationType.subscription) {
+      if (forward != null) yield* forward(request);
+      return;
+    }
+
     final policy =
         request.context.entry<CachePolicyEntry>()?.policy ?? defaultPolicy;
     final ttl = request.context.entry<CacheTtlEntry>()?.ttl ?? defaultTtl;

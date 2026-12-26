@@ -124,7 +124,8 @@ class DartpolloCachedClient {
   /// Streams a [GraphQLQuery], returning a typed response stream.
   ///
   /// Useful for subscriptions or when using [CachePolicy.cacheAndNetwork]
-  /// which yields cached data first, then network data.
+  /// which yields cached data first, then network data. A subscription is never
+  /// answered from the cache or stored in it.
   ///
   /// Example:
   /// ```dart

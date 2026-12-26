@@ -235,6 +235,50 @@ void main() {
       });
     });
 
+    group('subscriptions', () {
+      const subscription = 'subscription Ticks { n }';
+
+      for (final policy in CachePolicy.values) {
+        test('subscribe every time with ${policy.name}', () async {
+          var subscribed = 0;
+          Stream<Response> ticks(Request request) {
+            subscribed++;
+            return Stream.fromIterable([
+              for (final n in [1, 2, 3])
+                Response(data: {'n': n}, response: const {}),
+            ]);
+          }
+
+          final request = _makeRequest(
+            query: subscription,
+            operationName: 'Ticks',
+            context: const Context().withCachePolicy(policy),
+          );
+
+          for (var i = 0; i < 2; i++) {
+            final events = await cacheLink.request(request, ticks).toList();
+            expect(events.map((e) => e.data!['n']), [1, 2, 3]);
+          }
+          expect(subscribed, 2);
+          expect(store.size, 0);
+        });
+      }
+
+      test('do not end in an old entry when the network fails', () {
+        final request = _makeRequest(
+          query: subscription,
+          operationName: 'Ticks',
+          context: const Context().withCachePolicy(CachePolicy.networkFirst),
+        );
+        seedCache(cacheLink.generateCacheKey(request));
+
+        expect(
+          cacheLink.request(request, _errorForward(Exception('lost'))),
+          emitsError(isA<Exception>()),
+        );
+      });
+    });
+
     group('cacheFirst policy', () {
       test('returns cached data when available', () async {
         final request = _makeRequest();
