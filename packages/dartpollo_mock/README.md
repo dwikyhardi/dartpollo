@@ -55,6 +55,7 @@ import 'dart:io';
 
 import 'package:dartpollo/dartpollo.dart';
 import 'package:dartpollo_mock/dartpollo_mock.dart';
+import 'package:shop/__generated__/products.graphql.dart';
 import 'package:test/test.dart';
 
 void main() {
