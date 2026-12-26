@@ -19,6 +19,7 @@
 - Enum values that become the name of an enum member, such as `INDEX` and `VALUES`, get the prefix `kw$`. Values that differ only in case, such as `foo` and `FOO`, keep their case. An enum can have the value `unknown`, or a deprecated `UNKNOWN`. The generated code did not compile
 - An enum or an input type with the name `Function`, or an object type with that name and `naming_scheme: simple`, becomes `Kw$Function`. The generated code did not compile
 - A query and a mutation can have the same name and both have variables. The arguments class of the mutation is then `FooMutationArguments`. Both were `FooArguments`, which did not compile
+- With `optimize_document_nodes`, an operation can contain an empty object, such as `f(filter: {})`. The first use of the document threw an error
 
 ## 0.1.0-alpha.9
 

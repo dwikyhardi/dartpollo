@@ -523,7 +523,8 @@ String _valueNodeToString(ValueNode value) {
     final fields = value.fields
         .map((f) => "'${f.name.value}': ${_valueNodeToString(f.value)}")
         .join(', ');
-    return '{$fields}';
+    // Without fields, Dart infers a map with dynamic keys.
+    return fields.isEmpty ? '<String, dynamic>{}' : '{$fields}';
   }
 
   return 'null'; // Fallback for unsupported types
