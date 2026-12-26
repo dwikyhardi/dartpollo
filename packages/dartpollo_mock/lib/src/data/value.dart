@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'hash.dart';
-import 'samples.dart';
 
 /// What a custom value can use. See [MockValue.custom].
 class MockField {
@@ -44,16 +43,13 @@ sealed class MockValue {
   /// Text in which every `#` becomes a digit and every `?` a letter.
   const factory MockValue.pattern(String pattern) = PatternValue;
 
-  /// A known kind of value, such as `email` or `price`. [kindNames] lists all.
+  /// A known kind of value, such as `email` or `price`.
   const factory MockValue.like(String kind) = LikeValue;
 
   /// The result of a Dart function. It may return a plain value, a map for an
   /// object, a list, or null. Throw a `FieldFailure` to return an error.
   const factory MockValue.custom(Object? Function(MockField field) create) =
       CustomValue;
-
-  /// The kinds [MockValue.like] accepts.
-  static Iterable<String> get kindNames => kinds.keys;
 }
 
 final class OneOfValue extends MockValue {
