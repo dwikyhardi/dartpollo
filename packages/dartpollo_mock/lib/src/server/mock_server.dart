@@ -325,7 +325,14 @@ class MockServer {
   /// Continues with another schema or other settings. Data that was changed
   /// stays. The port, [MockServerSettings.lan] and the data file need a
   /// restart to change.
-  Future<void> useApi(MockApi api) => _use(api);
+  Future<void> useApi(MockApi api) {
+    // One after the other: the first one reads the data file.
+    final done = _using.then((_) => _use(api));
+    _using = done.then((_) {}, onError: (_) {});
+    return done;
+  }
+
+  Future<void> _using = Future.value();
 
   Future<void> _use(MockApi api) async {
     final settings = api.settings.server.copyWith(
@@ -367,12 +374,16 @@ class MockServer {
       await server.close(force: true);
     }
     await _saving;
-    if (_isDirty) await _save();
+    if (_isDirty || _hasFailed) await _save();
   }
 
   // --- Data ------------------------------------------------------------------
 
   bool _isDirty = false;
+
+  /// The last write failed. It is tried again with the next change, or when the
+  /// server closes.
+  bool _hasFailed = false;
   Future<void>? _saving;
 
   Future<void> _loadState(File file, MockStore store, MockApi api) async {
@@ -427,9 +438,17 @@ class MockServer {
     _isDirty = false;
     try {
       final next = File('${file.path}.new');
-      await next.writeAsString(jsonEncode(_link!.store.toJson()), flush: true);
+      final text = jsonEncode(
+        _link!.store.toJson(),
+        // A number such as 1e400 is read as infinity, which JSON cannot hold.
+        toEncodable: (value) =>
+            value is double ? null : (value! as Ref).toJson(),
+      );
+      await next.writeAsString(text, flush: true);
       await next.rename(file.path);
+      _hasFailed = false;
     } on FileSystemException catch (e) {
+      _hasFailed = true;
       _log('Cannot save the data: ${e.message} ${e.path ?? ''}');
     }
   }

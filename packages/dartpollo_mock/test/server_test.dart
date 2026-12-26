@@ -916,6 +916,50 @@ void main() {
       expect(file.lengthSync(), lessThan(1000));
       expect(file.readAsStringSync(), contains('Late'));
     });
+
+    test('saves the other changes when a number is too large', () async {
+      final file = File('${folder.path}/data.json');
+      final server = await start(
+        server: MockServerSettings(stateFile: file.path),
+      );
+      server.link!
+        ..update('User', 'User-1', {'name': 'Kept'})
+        ..update('Post', 'Post-1', {'total': double.infinity});
+      await server.close();
+      expect(file.readAsStringSync(), contains('Kept'));
+    });
+
+    test('tries a failed write again on close', () async {
+      final file = File('${folder.path}/later/data.json');
+      final server = await start(
+        server: MockServerSettings(stateFile: file.path),
+      );
+      server.link!.update('User', 'User-1', {'name': 'Kept'});
+      final watch = Stopwatch()..start();
+      while (lines.isEmpty && watch.elapsed.inSeconds < 10) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(lines.single, startsWith('Cannot save the data'));
+      file.parent.createSync();
+      await server.close();
+      expect(file.readAsStringSync(), contains('Kept'));
+    });
+
+    test('takes the last of two schemas that arrive together', () async {
+      final file = File('${folder.path}/data.json')..writeAsStringSync('{}');
+      final server = await MockServer.startWithoutSchema(
+        MockServerSettings(stateFile: file.path),
+        folder: folder.path,
+        saveSchema: (name, text) => name,
+      );
+      running.add(server);
+      final last = MockApi('type Query { last: Int }');
+      await Future.wait([
+        server.useApi(MockApi('type Query { first: Int }')),
+        server.useApi(last),
+      ]);
+      expect(server.api, last);
+    });
   });
 
   group('only this computer', () {
