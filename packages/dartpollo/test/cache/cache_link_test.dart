@@ -97,6 +97,23 @@ void main() {
           isNot(equals(cacheLink.generateCacheKey(request2))),
         );
       });
+
+      test('produces different keys for different query texts', () {
+        final before = _makeRequest();
+        final after = _makeRequest(query: 'query Test { test id }');
+
+        expect(
+          cacheLink.generateCacheKey(before),
+          isNot(cacheLink.generateCacheKey(after)),
+        );
+      });
+
+      test('produces the same key for the same query parsed twice', () {
+        expect(
+          cacheLink.generateCacheKey(_makeRequest()),
+          cacheLink.generateCacheKey(_makeRequest()),
+        );
+      });
     });
 
     group('cacheFirst policy', () {

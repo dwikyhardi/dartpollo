@@ -1,3 +1,7 @@
+## Unreleased
+
+- The cache key now contains the query text. After you changed the fields of a query, the cache could still answer with the data of the old query. Entries stored by older versions are no longer found
+
 ## 0.1.0-alpha.7
 
 - Link the documentation website from package metadata and the README

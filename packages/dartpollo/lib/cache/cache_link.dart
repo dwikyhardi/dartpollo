@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
+import 'package:gql/language.dart';
 import 'package:gql_exec/gql_exec.dart';
 import 'package:gql_link/gql_link.dart';
 
@@ -75,14 +76,14 @@ class CacheLink extends Link {
   ///
   /// The key is a SHA-256 hash of:
   /// - Operation name
-  /// - Query document string
+  /// - Printed query document
   /// - JSON-encoded variables
   ///
   /// This ensures that identical queries with identical variables
   /// produce the same cache key.
   String generateCacheKey(Request request) {
     final operation = request.operation;
-    final queryString = operation.document.toString();
+    final queryString = printNode(operation.document);
     final variables = request.variables;
     final operationName = operation.operationName ?? '';
 
