@@ -354,7 +354,10 @@ void main() {
 
       // Compare results
       _compareDocuments(individualResult, batchedResult);
-      _validateTypenameFieldsInDocument(batchedResult, '__typename');
+      final operation =
+          batchedResult.definitions.single as OperationDefinitionNode;
+      final root = operation.selectionSet.selections.single as FieldNode;
+      _validateTypenameFieldsInSelectionSet(root.selectionSet!, '__typename');
     });
 
     test('should handle edge cases with empty and minimal documents', () async {
@@ -651,8 +654,7 @@ void _validateTypenameFieldsInDocument(
 }
 
 /// Validate typename fields in a selection set
-/// Note: AppendTypename only adds typename to selection sets that have other fields,
-/// and only at the immediate level, not recursively
+/// Note: this checks only the given level
 void _validateTypenameFieldsInSelectionSet(
   SelectionSetNode selectionSet,
   String typeNameField,

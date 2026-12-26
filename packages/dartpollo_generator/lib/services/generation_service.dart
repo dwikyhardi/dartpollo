@@ -4,6 +4,7 @@ import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:dartpollo_generator/generator/ephemeral_data.dart';
 import 'package:dartpollo_generator/generator/errors.dart';
 import 'package:dartpollo_generator/generator/fragment_processor.dart';
+import 'package:dartpollo_generator/generator/graphql_helpers.dart' as gql;
 import 'package:dartpollo_generator/generator/helpers.dart';
 import 'package:dartpollo_generator/visitor/canonical_visitor.dart';
 import 'package:dartpollo_generator/visitor/generator_visitor.dart';
@@ -315,19 +316,10 @@ class GenerationService {
         suffix = 'Query';
     }
 
-    final rootTypeName =
-        (schemaService.schema.definitions
-                    .whereType<SchemaDefinitionNode>()
-                    .lastOrNull
-                    ?.operationTypes ??
-                [])
-            .firstWhereOrNull((e) => e.operation == operation.type)
-            ?.type
-            .name
-            .value ??
-        suffix;
-
-    return (rootTypeName, suffix);
+    return (
+      gql.rootTypeName(schemaService.schema, operation.type),
+      suffix,
+    );
   }
 
   /// Finds the parent type definition for a root type name.

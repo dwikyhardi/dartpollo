@@ -1,9 +1,26 @@
+import 'package:collection/collection.dart' show IterableExtension;
 import 'package:dartpollo_annotation/schema/schema_options.dart';
 import 'package:dartpollo_generator/generator/errors.dart';
 import 'package:dartpollo_generator/visitor/type_definition_node_visitor.dart';
 import 'package:gql/ast.dart';
 
 import 'data/data.dart';
+
+/// The name of the type in [schema] that holds the operations of [type].
+String rootTypeName(DocumentNode schema, OperationType type) =>
+    schema.definitions
+        .whereType<SchemaDefinitionNode>()
+        .lastOrNull
+        ?.operationTypes
+        .firstWhereOrNull((e) => e.operation == type)
+        ?.type
+        .name
+        .value ??
+    switch (type) {
+      OperationType.query => 'Query',
+      OperationType.mutation => 'Mutation',
+      OperationType.subscription => 'Subscription',
+    };
 
 /// Get a full [TypeDefinitionNode] from a type node.
 TypeDefinitionNode getTypeByName(

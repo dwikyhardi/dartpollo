@@ -1,3 +1,9 @@
+## Unreleased
+
+- **Behavior change:** `append_type_name` adds the type name field to nested selections again, not only to the root of an operation or fragment. Unions and interfaces inside a query no longer need a `__typename` of their own. Expect the field in more requests and generated classes
+- `append_type_name` no longer adds the type name field to the root of a subscription. GraphQL does not allow it there, so servers refused the subscription
+- `append_type_name` no longer removes an aliased type name field, such as `kind: __typename`. The generated class has a field for the alias
+
 ## 0.1.0-alpha.9
 
 - A non-null variable with a default value, such as `$x: Int! = 1`, is now optional in the generated arguments, as the GraphQL spec says. Its field is nullable and left out of the variables when it is null, so the server uses the default
