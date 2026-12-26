@@ -91,7 +91,39 @@ void main() {
       declaration(code, r'Q$Query$U$A'),
       allOf(contains('late String id;'), contains('late int size;')),
     );
-    expect(declaration(code, r'Q$Query$U$B'), contains('late String id;'));
+    expect(declaration(code, r'Q$Query$U$Node'), contains('late String id;'));
+  });
+
+  test('the types that get only the fields of one interface share a class, '
+      'also types that extend adds', () async {
+    final code = await generateCode(
+      schema: '''
+        type Query { u: U }
+        interface Node { id: ID! }
+        union U = A | B
+        type A implements Node { id: ID! }
+        type B { id: ID! size: Int }
+        type C implements Node { id: ID! kind: String }
+        extend type B implements Node
+        extend union U = C
+      ''',
+      query: '''
+        query Q {
+          u { __typename ... on Node { id } ... on C { kind } }
+        }
+      ''',
+    );
+    final union = declaration(code, r'Q$Query$U');
+    expect(
+      union,
+      matches(
+        r"case r'A':\s+case r'B':\s+return Q\$Query\$U\$Node\.fromJson\(json\);",
+      ),
+    );
+    expect(union, contains(r'return Q$Query$U$C.fromJson(json);'));
+    expect(declaration(code, r'Q$Query$U$Node'), contains('late String id;'));
+    expect(declaration(code, r'Q$Query$U$C'), contains('String? kind;'));
+    expect(code, isNot(contains(r'Q$Query$U$A')));
   });
 
   group('a field that @include or @skip can leave out is nullable', () {
@@ -164,6 +196,16 @@ void main() {
       );
     },
   );
+
+  test('an optimized document has a type for each inline fragment', () async {
+    final code = await generateCode(
+      schema: _schema,
+      query: 'query Q { user { ... { id } owner { ... { name } } } }',
+      options: {'optimize_document_nodes': true},
+    );
+    expect(code, contains("inlineFragment('User'"));
+    expect(code, contains("inlineFragment('Owner'"));
+  });
 
   test('a class has the mixins of all nested spreads', () async {
     final code = await _generate('''

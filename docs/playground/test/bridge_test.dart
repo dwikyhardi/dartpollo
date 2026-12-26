@@ -284,6 +284,16 @@ fragment F on Query { echo(text: "f\"\\") }
     expect(operation['text'], isNot(contains('__typename')));
   });
 
+  test('an inline fragment without a type can be sent', () async {
+    final input = problemCase(
+      ('', schema, '{ viewer { ... { id } } }', '', '', null),
+    );
+    final response = await generate(input.buildYaml, input.files);
+    final [operation] = (response['operations']! as List)
+        .cast<Map<String, Object?>>();
+    expect(operation['text'], contains('... on User {'));
+  });
+
   test('the files that a schema glob matches are one schema', () async {
     final input = problemCase(
       (

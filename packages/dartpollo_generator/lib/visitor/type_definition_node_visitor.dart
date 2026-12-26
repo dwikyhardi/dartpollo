@@ -65,6 +65,25 @@ class TypeDefinitionNodeVisitor extends RecursiveVisitor {
     super.visitEnumTypeDefinitionNode(node);
   }
 
+  /// The interfaces that `extend` adds to a type, and the types that it adds to
+  /// a union, by the name of the extended type.
+  final Map<String, Set<String>> extensions = {};
+
+  void _extend(NameNode type, List<NamedTypeNode> added) =>
+      (extensions[type.value] ??= {}).addAll(added.map((e) => e.name.value));
+
+  @override
+  void visitObjectTypeExtensionNode(ObjectTypeExtensionNode node) {
+    _extend(node.name, node.interfaces);
+    super.visitObjectTypeExtensionNode(node);
+  }
+
+  @override
+  void visitUnionTypeExtensionNode(UnionTypeExtensionNode node) {
+    _extend(node.name, node.types);
+    super.visitUnionTypeExtensionNode(node);
+  }
+
   /// Gets type definition node by type name
   TypeDefinitionNode? getByName(String name) => types[name];
 }

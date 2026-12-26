@@ -47,18 +47,20 @@ class GeneratorVisitor extends RecursiveVisitor {
     if (nextContext.currentType is UnionTypeDefinitionNode ||
         nextContext.currentType is InterfaceTypeDefinitionNode) {
       // Filter by requested types
-      final keys = node.selections
-          .whereType<InlineFragmentNode>()
-          .map((n) => n.typeCondition?.on.name.value)
-          .whereType<String>();
-
-      final values = keys.map(
-        (t) => ClassName.fromPath(
-          path: nextContext.withAlias(alias: ClassName(name: t)).fullPathName(),
-        ),
-      );
-
-      possibleTypes.addAll(Map.fromIterables(keys, values));
+      for (final fragment in node.selections.whereType<InlineFragmentNode>()) {
+        final type = fragment.typeCondition!.on.name.value;
+        final className = ClassName.fromPath(
+          path: nextContext
+              .withAlias(alias: ClassName(name: type))
+              .fullPathName(),
+        );
+        final objects = fragment is SharedFragmentNode
+            ? fragment.objectTypes
+            : [type];
+        for (final object in objects) {
+          possibleTypes[object] = className;
+        }
+      }
     }
 
     final partOfUnion = nextContext.ofUnion != null;
@@ -124,7 +126,7 @@ class GeneratorVisitor extends RecursiveVisitor {
   @override
   void visitInlineFragmentNode(InlineFragmentNode node) {
     // [TypedFragmentExpander] leaves only inline fragments on one of the object
-    // types of a union or an interface.
+    // types of a union or an interface, or one that several of them share.
     final typeCondition = node.typeCondition!.on;
     logFn(
       context,

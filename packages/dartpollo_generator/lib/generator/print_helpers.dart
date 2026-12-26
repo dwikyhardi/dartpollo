@@ -37,10 +37,7 @@ String _fromJsonBody(
       '''switch (json['${typeNameField.name}'].toString()) {''',
     );
 
-  for (final p in definition.factoryPossibilities.entries) {
-    buffer.writeln('''      case r'${p.key}':
-        return ${p.value.namePrintable}.fromJson(json);''');
-  }
+  _writeCases(buffer, definition, (name) => '$name.fromJson(json)');
 
   buffer.writeln('''      default:
     }
@@ -56,15 +53,31 @@ String _toJsonBody(
   final typeName = typeNameField.namePrintable;
   buffer.writeln('''switch ($typeName) {''');
 
-  for (final p in definition.factoryPossibilities.entries) {
-    buffer.writeln('''      case r'${p.key}':
-        return (this as ${p.value.namePrintable}).toJson();''');
-  }
+  _writeCases(buffer, definition, (name) => '(this as $name).toJson()');
 
   buffer.writeln('''      default:
     }
     return _\$${definition.name.namePrintable}ToJson(this);''');
   return buffer.toString();
+}
+
+/// Writes the cases of [definition], with one body for the types that share a
+/// class.
+void _writeCases(
+  StringBuffer buffer,
+  ClassDefinition definition,
+  String Function(String className) result,
+) {
+  final typesOf = <String, List<String>>{};
+  definition.factoryPossibilities.forEach(
+    (type, name) => (typesOf[name.namePrintable] ??= []).add(type),
+  );
+  typesOf.forEach((className, types) {
+    for (final type in types) {
+      buffer.writeln("      case r'$type':");
+    }
+    buffer.writeln('        return ${result(className)};');
+  });
 }
 
 Method _propsMethod(Iterable<String> body) {
