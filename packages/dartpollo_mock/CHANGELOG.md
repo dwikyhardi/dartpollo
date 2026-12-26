@@ -9,6 +9,7 @@
 - A query that goes too deep in introspection no longer gets extra errors about fragments and variables that are "never used"
 - Errors now point to the right column after an escaped backslash in a string, and for fragments, variables and directives with unusual spacing such as `...on User` or `... UserFields`
 - An empty selection such as `{ user { } }` is now accepted, like in `graphql-js` 17, and returns an empty object. It gave a syntax error
+- A schema in which the default of an input field uses itself, such as `input A { b: A = {} }`, is now refused with a message. A query with that input crashed
 
 ## 0.1.0-alpha.2
 

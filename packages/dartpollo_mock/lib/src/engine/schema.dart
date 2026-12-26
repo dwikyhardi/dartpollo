@@ -671,6 +671,7 @@ class Schema {
         problems.add('Enum ${type.name} must define one or more values.');
       }
     }
+    _checkInputDefaults(problems);
     if (problems.isNotEmpty) {
       const shown = 10;
       throw SchemaException(
@@ -693,6 +694,53 @@ class Schema {
     }
     for (final MapEntry(:key, :value) in _possible.entries) {
       _possibleNames[key] = {for (final type in value) type.name};
+    }
+  }
+
+  /// Adds input fields whose default uses the same default again, which would
+  /// never end. Follows `graphql-js`.
+  void _checkInputDefaults(List<String> problems) {
+    final done = <String>{};
+    final path = <String>[];
+
+    void visit(SchemaType type, ValueNode value) {
+      if (value is ListValueNode) {
+        for (final item in value.values) {
+          visit(type, item);
+        }
+      }
+      if (value is! ObjectValueNode) return;
+      final given = {for (final f in value.fields) f.name.value: f.value};
+      for (final field in type.inputFields.values) {
+        final inner = types[field.type.named];
+        if (inner?.kind != TypeKind.inputObject) continue;
+        if (given[field.name] case final value?) {
+          visit(inner!, value);
+          continue;
+        }
+        final value = field.defaultValue;
+        if (value == null) continue;
+        final name = '${type.name}.${field.name}';
+        final start = path.indexOf(name);
+        if (start >= 0) {
+          final via = path.skip(start + 1).join(', ');
+          problems.add(
+            'Invalid circular reference. The default value of Input Object '
+            'field $name references itself'
+            '${via.isEmpty ? '' : ' via the default values of: $via'}.',
+          );
+        } else if (done.add(name)) {
+          path.add(name);
+          visit(inner!, value);
+          path.removeLast();
+        }
+      }
+    }
+
+    for (final type in types.values) {
+      if (type.kind == TypeKind.inputObject) {
+        visit(type, const ObjectValueNode());
+      }
     }
   }
 
