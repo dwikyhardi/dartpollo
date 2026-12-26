@@ -1,4 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -79,7 +78,6 @@ void main() {
             offset: Int!
           }
         ''',
-        libraryDefinition: libraryDefinition,
         generatedFile: generatedFile,
         generateHelpers: true,
         builderOptionsMap: {
@@ -94,160 +92,6 @@ void main() {
     );
   });
 }
-
-final LibraryDefinition libraryDefinition = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'VoyagesData$_Query'),
-      operationName: r'VoyagesData',
-      classes: [
-        ClassDefinition(
-          name: ClassName(
-            name: r'VoyagesData$_Query$_voyages$_voyages$_voyage$_arrival',
-          ),
-          mixins: [FragmentName(name: r'DstMixin')],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(
-            name: r'VoyagesData$_Query$_voyages$_voyages$_voyage$_departure',
-          ),
-          mixins: [FragmentName(name: r'DepartureMixin')],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(
-            name: r'VoyagesData$_Query$_voyages$_voyages$_voyage',
-          ),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'DateTime', isNonNull: true),
-              name: const ClassPropertyName(name: r'dateFrom'),
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'DateTime'),
-              name: const ClassPropertyName(name: r'dateTo'),
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'id'),
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r'voyageNumber'),
-            ),
-            ClassProperty(
-              type: TypeName(
-                name: r'VoyagesData$_Query$_voyages$_voyages$_voyage$_arrival',
-                isNonNull: true,
-              ),
-              name: const ClassPropertyName(name: r'arrival'),
-            ),
-            ClassProperty(
-              type: TypeName(
-                name:
-                    r'VoyagesData$_Query$_voyages$_voyages$_voyage$_departure',
-                isNonNull: true,
-              ),
-              name: const ClassPropertyName(name: r'departure'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'VoyagesData$_Query$_voyages$_voyages'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'int', isNonNull: true),
-              name: const ClassPropertyName(name: r'numberOfReports'),
-            ),
-            ClassProperty(
-              type: TypeName(
-                name: r'VoyagesData$_Query$_voyages$_voyages$_voyage',
-                isNonNull: true,
-              ),
-              name: const ClassPropertyName(name: r'voyage'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'VoyagesData$_Query$_voyages'),
-          properties: [
-            ClassProperty(
-              type: ListOfTypeName(
-                typeName: TypeName(
-                  name: r'VoyagesData$_Query$_voyages$_voyages',
-                  isNonNull: true,
-                ),
-              ),
-              name: const ClassPropertyName(name: r'voyages'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'VoyagesData$_Query'),
-          properties: [
-            ClassProperty(
-              type: TypeName(
-                name: r'VoyagesData$_Query$_voyages',
-                isNonNull: true,
-              ),
-              name: const ClassPropertyName(name: r'voyages'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        FragmentClassDefinition(
-          name: FragmentName(name: r'DstMixin'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r'id'),
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r'name'),
-            ),
-          ],
-        ),
-        FragmentClassDefinition(
-          name: FragmentName(name: r'DepartureMixin'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r'id'),
-            ),
-          ],
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'PaginationInput'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'int', isNonNull: true),
-              name: const ClassPropertyName(name: r'limit'),
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'int', isNonNull: true),
-              name: const ClassPropertyName(name: r'offset'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-          isInput: true,
-        ),
-      ],
-      inputs: [
-        QueryInput(
-          type: TypeName(name: r'PaginationInput', isNonNull: true),
-          name: const QueryInputName(name: r'input'),
-        ),
-      ],
-      generateHelpers: true,
-    ),
-  ],
-);
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file

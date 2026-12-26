@@ -1,4 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -35,7 +34,6 @@ void main() {
             _s: String!
           }
         ''',
-        libraryDefinition: libraryDefinition,
         generatedFile: generatedFile,
         generateHelpers: true,
         sourceAssetsMap: {
@@ -61,105 +59,6 @@ mutation _custom($input: _Input!) {
   }
 }
 ''';
-
-final LibraryDefinition libraryDefinition = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'Custom$_MutationRoot'),
-      operationName: r'custom',
-      classes: [
-        ClassDefinition(
-          name: ClassName(name: r'Custom$_MutationRoot$_MutationResponse'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r's'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'Custom$_MutationRoot'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'Custom$_MutationRoot$_MutationResponse'),
-              name: const ClassPropertyName(name: r'mut'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'Input'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r's'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-          isInput: true,
-        ),
-      ],
-      inputs: [
-        QueryInput(
-          type: TypeName(name: r'Input', isNonNull: true),
-          name: const QueryInputName(name: r'input'),
-        ),
-      ],
-      generateHelpers: true,
-      suffix: r'Mutation',
-    ),
-    QueryDefinition(
-      name: QueryName(name: r'$custom$_MutationRoot'),
-      operationName: r'_custom',
-      classes: [
-        ClassDefinition(
-          name: ClassName(name: r'$custom$_MutationRoot$_$MutationResponse'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'_s'),
-              annotations: const [r'''JsonKey(name: '_s')'''],
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'$custom$_MutationRoot'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'$custom$_MutationRoot$_$MutationResponse'),
-              name: const ClassPropertyName(name: r'_mut'),
-              annotations: const [r'''JsonKey(name: '_mut')'''],
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'_Input'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r'_s'),
-              annotations: const [r'''JsonKey(name: '_s')'''],
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-          isInput: true,
-        ),
-      ],
-      inputs: [
-        QueryInput(
-          type: TypeName(name: r'_Input', isNonNull: true),
-          name: const QueryInputName(name: r'input'),
-        ),
-      ],
-      generateHelpers: true,
-      suffix: r'Mutation',
-    ),
-  ],
-);
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file

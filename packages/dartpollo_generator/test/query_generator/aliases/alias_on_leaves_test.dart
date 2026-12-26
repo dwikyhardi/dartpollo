@@ -1,5 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
-import 'package:dartpollo_generator/generator/data/enum_value_definition.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -30,7 +28,6 @@ void main() {
             B
           }
         ''',
-        libraryDefinition: libraryDefinition,
         generatedFile: generatedFile,
       ),
     );
@@ -45,51 +42,6 @@ const query = r'''
           }
         }
         ''';
-
-final LibraryDefinition libraryDefinition = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'SomeQuery$_Response'),
-      operationName: r'some_query',
-      classes: [
-        EnumDefinition(
-          name: EnumName(name: r'MyEnum'),
-          values: [
-            EnumValueDefinition(name: EnumValueName(name: r'A')),
-            EnumValueDefinition(name: EnumValueName(name: r'B')),
-            EnumValueDefinition(name: EnumValueName(name: r'UNKNOWN')),
-          ],
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'SomeQuery$_Response$_SomeObject'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'MyEnum'),
-              name: const ClassPropertyName(name: r'thisIsAnEnum'),
-              annotations: const [r'JsonKey(unknownEnumValue: MyEnum.unknown)'],
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'SomeQuery$_Response'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'thisIsAString'),
-            ),
-            ClassProperty(
-              type: TypeName(name: r'SomeQuery$_Response$_SomeObject'),
-              name: const ClassPropertyName(name: r'o'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-      ],
-    ),
-  ],
-);
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file

@@ -1,4 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -29,7 +28,6 @@ void main() {
             }
           ''',
           query: 'query some_query { i, f, s, b, id }',
-          libraryDefinition: libraryDefinition,
           generatedFile: generatedFile,
         ),
       );
@@ -51,7 +49,6 @@ void main() {
             }
           ''',
           query: query,
-          libraryDefinition: libraryDefinition,
           generatedFile: generatedFile,
         ),
       );
@@ -60,44 +57,6 @@ void main() {
 }
 
 const String query = 'query some_query { i, f, s, b, id }';
-
-final LibraryDefinition libraryDefinition = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'SomeQuery$_SomeObject'),
-      operationName: r'some_query',
-      classes: [
-        ClassDefinition(
-          name: ClassName(name: r'SomeQuery$_SomeObject'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'int'),
-              name: const ClassPropertyName(name: r'i'),
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'double'),
-              name: const ClassPropertyName(name: r'f'),
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r's'),
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'bool'),
-              name: const ClassPropertyName(name: r'b'),
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'id'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-      ],
-    ),
-  ],
-);
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file

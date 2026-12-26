@@ -1,4 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -74,7 +73,6 @@ void main() {
         ''',
         builderOptionsMap: {'fragments_glob': '**.frag'},
         sourceAssetsMap: {'a|fragment.frag': fragmentsString},
-        libraryDefinition: libraryDefinition,
         generatedFile: generatedFile,
         generateHelpers: true,
       ),
@@ -88,97 +86,6 @@ const fragmentsString = '''
     name
   }
 ''';
-
-final LibraryDefinition libraryDefinition = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'GetPokemon$_Query'),
-      operationName: r'getPokemon',
-      classes: [
-        ClassDefinition(
-          name: ClassName(name: r'GetPokemon$_Query$_Pokemon'),
-          mixins: [FragmentName(name: r'PokemonFragmentMixin')],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'GetPokemon$_Query'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'GetPokemon$_Query$_Pokemon'),
-              name: const ClassPropertyName(name: r'pokemon'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        FragmentClassDefinition(
-          name: FragmentName(name: r'PokemonFragmentMixin'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'number'),
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'name'),
-            ),
-          ],
-        ),
-      ],
-      inputs: [
-        QueryInput(
-          type: DartTypeName(name: r'String', isNonNull: true),
-          name: const QueryInputName(name: r'name'),
-        ),
-      ],
-      generateHelpers: true,
-    ),
-    QueryDefinition(
-      name: QueryName(name: r'GetAllPokemons$_Query'),
-      operationName: r'getAllPokemons',
-      classes: [
-        ClassDefinition(
-          name: ClassName(name: r'GetAllPokemons$_Query$_Pokemon'),
-          mixins: [FragmentName(name: r'PokemonFragmentMixin')],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'GetAllPokemons$_Query'),
-          properties: [
-            ClassProperty(
-              type: ListOfTypeName(
-                typeName: TypeName(name: r'GetAllPokemons$_Query$_Pokemon'),
-                isNonNull: false,
-              ),
-              name: const ClassPropertyName(name: r'pokemons'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        FragmentClassDefinition(
-          name: FragmentName(name: r'PokemonFragmentMixin'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'number'),
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'name'),
-            ),
-          ],
-        ),
-      ],
-      inputs: [
-        QueryInput(
-          type: DartTypeName(name: r'int', isNonNull: true),
-          name: const QueryInputName(name: r'first'),
-        ),
-      ],
-      generateHelpers: true,
-    ),
-  ],
-);
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file

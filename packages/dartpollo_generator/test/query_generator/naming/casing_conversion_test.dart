@@ -1,5 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
-import 'package:dartpollo_generator/generator/data/enum_value_definition.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -80,7 +78,6 @@ void main() {
             SCREAMING_SNAKE_CASE
           }
         ''',
-        libraryDefinition: libraryDefinition,
         generatedFile: generatedFile,
         generateHelpers: true,
         namingScheme: 'simple',
@@ -88,116 +85,6 @@ void main() {
     );
   });
 }
-
-final LibraryDefinition libraryDefinition = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'SomeQuery$_Query'),
-      operationName: r'some_query',
-      classes: [
-        EnumDefinition(
-          name: EnumName(name: r'MyEnum'),
-          values: [
-            EnumValueDefinition(name: EnumValueName(name: r'camelCase')),
-            EnumValueDefinition(name: EnumValueName(name: r'PascalCase')),
-            EnumValueDefinition(name: EnumValueName(name: r'snake_case')),
-            EnumValueDefinition(
-              name: EnumValueName(name: r'SCREAMING_SNAKE_CASE'),
-            ),
-            EnumValueDefinition(name: EnumValueName(name: r'UNKNOWN')),
-          ],
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'SomeObject'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'CamelCaseType'),
-              name: const ClassPropertyName(name: r'camelCaseField'),
-            ),
-            ClassProperty(
-              type: TypeName(name: r'PascalCaseType'),
-              name: const ClassPropertyName(name: r'PascalCaseField'),
-              annotations: const [r'''JsonKey(name: 'PascalCaseField')'''],
-            ),
-            ClassProperty(
-              type: TypeName(name: r'SnakeCaseType'),
-              name: const ClassPropertyName(name: r'snake_case_field'),
-              annotations: const [r'''JsonKey(name: 'snake_case_field')'''],
-            ),
-            ClassProperty(
-              type: TypeName(name: r'ScreamingSnakeCaseType'),
-              name: const ClassPropertyName(
-                name: r'SCREAMING_SNAKE_CASE_FIELD',
-              ),
-              annotations: const [
-                r'''JsonKey(name: 'SCREAMING_SNAKE_CASE_FIELD')''',
-              ],
-            ),
-            ClassProperty(
-              type: TypeName(name: r'MyEnum'),
-              name: const ClassPropertyName(name: r'e'),
-              annotations: const [r'JsonKey(unknownEnumValue: MyEnum.unknown)'],
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'SomeQuery$_Query'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'SomeObject'),
-              name: const ClassPropertyName(name: r'query'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'Input'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'camelCaseTypeInput'),
-              name: const ClassPropertyName(name: r'camelCaseField'),
-            ),
-            ClassProperty(
-              type: TypeName(name: r'PascalCaseTypeInput'),
-              name: const ClassPropertyName(name: r'PascalCaseField'),
-              annotations: const [r'''JsonKey(name: 'PascalCaseField')'''],
-            ),
-            ClassProperty(
-              type: TypeName(name: r'snake_case_type_input'),
-              name: const ClassPropertyName(name: r'snake_case_field'),
-              annotations: const [r'''JsonKey(name: 'snake_case_field')'''],
-            ),
-            ClassProperty(
-              type: TypeName(name: r'SCREAMING_SNAKE_CASE_TYPE_INPUT'),
-              name: const ClassPropertyName(
-                name: r'SCREAMING_SNAKE_CASE_FIELD',
-              ),
-              annotations: const [
-                r'''JsonKey(name: 'SCREAMING_SNAKE_CASE_FIELD')''',
-              ],
-            ),
-            ClassProperty(
-              type: TypeName(name: r'MyEnum'),
-              name: const ClassPropertyName(name: r'e'),
-              annotations: const [r'JsonKey(unknownEnumValue: MyEnum.unknown)'],
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-          isInput: true,
-        ),
-      ],
-      inputs: [
-        QueryInput(
-          type: TypeName(name: r'Input', isNonNull: true),
-          name: const QueryInputName(name: r'filter'),
-        ),
-      ],
-      generateHelpers: true,
-    ),
-  ],
-);
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file

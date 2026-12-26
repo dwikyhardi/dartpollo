@@ -1,4 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -23,7 +22,6 @@ void main() {
               b: Json
             }
           ''',
-          libraryDefinition: libraryDefinition,
           generatedFile: generatedFile,
           builderOptionsMap: {
             'scalar_mapping': [
@@ -56,7 +54,6 @@ void main() {
             a: MyUuid
           }
         ''',
-        libraryDefinition: libraryDefinitionWithCustomParserFns,
         generatedFile: generatedFileWithCustomParserFns,
         builderOptionsMap: {
           'scalar_mapping': [
@@ -90,7 +87,6 @@ void main() {
             f: [MyUuid!]
           }
         ''',
-        libraryDefinition: libraryDefinitionWithCustomImports,
         generatedFile: generatedFileWithCustomImports,
         builderOptionsMap: {
           'scalar_mapping': [
@@ -108,133 +104,6 @@ void main() {
     );
   });
 }
-
-final LibraryDefinition libraryDefinition = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'Query$_SomeObject'),
-      operationName: r'query',
-      classes: [
-        ClassDefinition(
-          name: ClassName(name: r'Query$_SomeObject'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'a'),
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'Map<String, dynamic>'),
-              name: const ClassPropertyName(name: r'b'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-      ],
-    ),
-  ],
-);
-
-final LibraryDefinition
-libraryDefinitionWithCustomParserFns = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'Query$_SomeObject'),
-      operationName: r'query',
-      classes: [
-        ClassDefinition(
-          name: ClassName(name: r'Query$_SomeObject'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'MyDartUuid'),
-              name: const ClassPropertyName(name: r'a'),
-              annotations: const [
-                r'JsonKey(fromJson: fromGraphQLMyUuidNullableToDartMyDartUuidNullable, toJson: fromDartMyDartUuidNullableToGraphQLMyUuidNullable)',
-              ],
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-      ],
-    ),
-  ],
-  customImports: const [r'package:example/src/custom_parser.dart'],
-);
-
-final LibraryDefinition libraryDefinitionWithCustomImports = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'Query$_SomeObject'),
-      operationName: r'query',
-      classes: [
-        ClassDefinition(
-          name: ClassName(name: r'Query$_SomeObject'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'MyUuid'),
-              name: const ClassPropertyName(name: r'a'),
-              annotations: const [
-                r'JsonKey(fromJson: fromGraphQLMyUuidNullableToDartMyUuidNullable, toJson: fromDartMyUuidNullableToGraphQLMyUuidNullable)',
-              ],
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'MyUuid', isNonNull: true),
-              name: const ClassPropertyName(name: r'b'),
-              annotations: const [
-                r'JsonKey(fromJson: fromGraphQLMyUuidToDartMyUuid, toJson: fromDartMyUuidToGraphQLMyUuid)',
-              ],
-            ),
-            ClassProperty(
-              type: ListOfTypeName(
-                typeName: DartTypeName(name: r'MyUuid', isNonNull: true),
-              ),
-              name: const ClassPropertyName(name: r'c'),
-              annotations: const [
-                r'JsonKey(fromJson: fromGraphQLListMyUuidToDartListMyUuid, toJson: fromDartListMyUuidToGraphQLListMyUuid)',
-              ],
-            ),
-            ClassProperty(
-              type: ListOfTypeName(
-                typeName: DartTypeName(name: r'MyUuid'),
-                isNonNull: false,
-              ),
-              name: const ClassPropertyName(name: r'd'),
-              annotations: const [
-                r'JsonKey(fromJson: fromGraphQLListNullableMyUuidNullableToDartListNullableMyUuidNullable, toJson: fromDartListNullableMyUuidNullableToGraphQLListNullableMyUuidNullable)',
-              ],
-            ),
-            ClassProperty(
-              type: ListOfTypeName(
-                typeName: DartTypeName(name: r'MyUuid'),
-              ),
-              name: const ClassPropertyName(name: r'e'),
-              annotations: const [
-                r'JsonKey(fromJson: fromGraphQLListMyUuidNullableToDartListMyUuidNullable, toJson: fromDartListMyUuidNullableToGraphQLListMyUuidNullable)',
-              ],
-            ),
-            ClassProperty(
-              type: ListOfTypeName(
-                typeName: DartTypeName(name: r'MyUuid', isNonNull: true),
-                isNonNull: false,
-              ),
-              name: const ClassPropertyName(name: r'f'),
-              annotations: const [
-                r'JsonKey(fromJson: fromGraphQLListNullableMyUuidToDartListNullableMyUuid, toJson: fromDartListNullableMyUuidToGraphQLListNullableMyUuid)',
-              ],
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-      ],
-    ),
-  ],
-  customImports: const [
-    r'package:uuid/uuid.dart',
-    r'package:example/src/custom_parser.dart',
-  ],
-);
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file

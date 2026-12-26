@@ -1,5 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
-import 'package:dartpollo_generator/generator/data/enum_value_definition.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -30,7 +28,6 @@ void main() {
             IN
           }
         ''',
-        libraryDefinition: libraryDefinition,
         generatedFile: generatedFile,
       ),
     );
@@ -45,80 +42,6 @@ const query = r'''
     }
   }
 ''';
-
-final LibraryDefinition libraryDefinition = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'SearchArticles$_Query'),
-      operationName: r'SearchArticles',
-      classes: [
-        EnumDefinition(
-          name: EnumName(name: r'SQLOperator'),
-          values: [
-            EnumValueDefinition(name: EnumValueName(name: r'EQ')),
-            EnumValueDefinition(name: EnumValueName(name: r'IN')),
-            EnumValueDefinition(name: EnumValueName(name: r'UNKNOWN')),
-          ],
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'SearchArticles$_Query$_Article'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r'id'),
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r'title'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'SearchArticles$_Query'),
-          properties: [
-            ClassProperty(
-              type: ListOfTypeName(
-                typeName: TypeName(
-                  name: r'SearchArticles$_Query$_Article',
-                  isNonNull: true,
-                ),
-                isNonNull: false,
-              ),
-              name: const ClassPropertyName(name: r'articles'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'ArticleTitleWhereConditions'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'SQLOperator'),
-              name: const ClassPropertyName(name: r'operator'),
-              annotations: const [
-                r'''JsonKey(name: 'operator', unknownEnumValue: SQLOperator.unknown)''',
-              ],
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'value'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-          isInput: true,
-        ),
-      ],
-      inputs: [
-        QueryInput(
-          type: TypeName(name: r'ArticleTitleWhereConditions'),
-          name: const QueryInputName(name: r'titleWhere'),
-        ),
-      ],
-    ),
-  ],
-);
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file

@@ -1,5 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
-import 'package:dartpollo_generator/generator/data/enum_value_definition.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -57,7 +55,6 @@ void main() {
             H
           }
         ''',
-        libraryDefinition: libraryDefinition,
         generatedFile: generatedFile,
       ),
     );
@@ -71,90 +68,6 @@ const query = r'''
     }
   }
 ''';
-
-final LibraryDefinition libraryDefinition = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'Custom$_QueryRoot'),
-      operationName: r'custom',
-      classes: [
-        EnumDefinition(
-          name: EnumName(name: r'MyEnum'),
-          values: [
-            EnumValueDefinition(name: EnumValueName(name: r'A')),
-            EnumValueDefinition(name: EnumValueName(name: r'B')),
-            EnumValueDefinition(name: EnumValueName(name: r'UNKNOWN')),
-          ],
-        ),
-        EnumDefinition(
-          name: EnumName(name: r'input_enum'),
-          values: [
-            EnumValueDefinition(name: EnumValueName(name: r'C')),
-            EnumValueDefinition(name: EnumValueName(name: r'D')),
-            EnumValueDefinition(name: EnumValueName(name: r'UNKNOWN')),
-          ],
-        ),
-        EnumDefinition(
-          name: EnumName(name: r'_InputInputEnum'),
-          values: [
-            EnumValueDefinition(name: EnumValueName(name: r'_E')),
-            EnumValueDefinition(name: EnumValueName(name: r'_F')),
-            EnumValueDefinition(name: EnumValueName(name: r'_new')),
-            EnumValueDefinition(name: EnumValueName(name: r'new')),
-            EnumValueDefinition(name: EnumValueName(name: r'UNKNOWN')),
-          ],
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'Custom$_QueryRoot$_QueryResponse'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'MyEnum'),
-              name: const ClassPropertyName(name: r'e'),
-              annotations: const [r'JsonKey(unknownEnumValue: MyEnum.unknown)'],
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'Custom$_QueryRoot'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'Custom$_QueryRoot$_QueryResponse'),
-              name: const ClassPropertyName(name: r'q'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'Input'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'_InputInputEnum'),
-              name: const ClassPropertyName(name: r'e'),
-              annotations: const [
-                r'JsonKey(unknownEnumValue: $InputInputEnum.unknown)',
-              ],
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-          isInput: true,
-        ),
-      ],
-      inputs: [
-        QueryInput(
-          type: TypeName(name: r'input_enum', isNonNull: true),
-          name: const QueryInputName(name: r'e'),
-          annotations: const [r'JsonKey(unknownEnumValue: InputEnum.unknown)'],
-        ),
-        QueryInput(
-          type: TypeName(name: r'Input', isNonNull: true),
-          name: const QueryInputName(name: r'i'),
-        ),
-      ],
-    ),
-  ],
-);
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file

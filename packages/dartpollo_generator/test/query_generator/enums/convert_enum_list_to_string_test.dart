@@ -1,4 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -28,7 +27,6 @@ void main() {
             IN
           }
         ''',
-        libraryDefinition: libraryDefinition,
         generatedFile: generatedFile,
         builderOptionsMap: {
           'schema_mapping': [
@@ -52,41 +50,6 @@ const query = r'''
     }
   }
 ''';
-
-final LibraryDefinition libraryDefinition = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'Custom$_QueryRoot'),
-      operationName: r'custom',
-      classes: [
-        ClassDefinition(
-          name: ClassName(name: r'Custom$_QueryRoot$_QueryResponse'),
-          properties: [
-            ClassProperty(
-              type: ListOfTypeName(
-                typeName: TypeName(name: r'String'),
-                isNonNull: false,
-              ),
-              name: const ClassPropertyName(name: r'e'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'Custom$_QueryRoot'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'Custom$_QueryRoot$_QueryResponse'),
-              name: const ClassPropertyName(name: r'q'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-      ],
-    ),
-  ],
-);
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file

@@ -1,5 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
-import 'package:dartpollo_generator/generator/data/enum_value_definition.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -40,93 +38,12 @@ void main() {
             value2
           }
         ''',
-        libraryDefinition: libraryDefinition,
         generatedFile: generatedFile,
         generateHelpers: true,
       ),
     );
   });
 }
-
-final LibraryDefinition libraryDefinition = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'SomeQuery$_QueryRoot'),
-      operationName: r'some_query',
-      classes: [
-        EnumDefinition(
-          name: EnumName(name: r'MyEnum'),
-          values: [
-            EnumValueDefinition(name: EnumValueName(name: r'value1')),
-            EnumValueDefinition(name: EnumValueName(name: r'value2')),
-            EnumValueDefinition(name: EnumValueName(name: r'UNKNOWN')),
-          ],
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'SomeQuery$_QueryRoot$_SomeObject'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r's'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'SomeQuery$_QueryRoot'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'SomeQuery$_QueryRoot$_SomeObject'),
-              name: const ClassPropertyName(name: r'o'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'ComplexInput'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r's'),
-            ),
-            ClassProperty(
-              type: TypeName(name: r'MyEnum'),
-              name: const ClassPropertyName(name: r'e'),
-              annotations: const [r'JsonKey(unknownEnumValue: MyEnum.unknown)'],
-            ),
-            ClassProperty(
-              type: ListOfTypeName(
-                typeName: DartTypeName(name: r'String'),
-                isNonNull: false,
-              ),
-              name: const ClassPropertyName(name: r'ls'),
-            ),
-            ClassProperty(
-              type: ListOfTypeName(
-                typeName: ListOfTypeName(
-                  typeName: DartTypeName(name: r'int'),
-                  isNonNull: false,
-                ),
-                isNonNull: false,
-              ),
-              name: const ClassPropertyName(name: r'i'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-          isInput: true,
-        ),
-      ],
-      inputs: [
-        QueryInput(
-          type: TypeName(name: r'ComplexInput', isNonNull: true),
-          name: const QueryInputName(name: r'filter'),
-        ),
-      ],
-      generateHelpers: true,
-    ),
-  ],
-);
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file

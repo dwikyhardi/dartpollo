@@ -1,4 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -10,7 +9,6 @@ void main() {
       () => testGenerator(
         query: query,
         schema: graphQLSchema,
-        libraryDefinition: libraryDefinition,
         generatedFile: generatedFile,
       ),
     );
@@ -68,98 +66,6 @@ const String graphQLSchema = r'''
     user: User!
   }
 ''';
-
-final LibraryDefinition libraryDefinition = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'Custom$_Query'),
-      operationName: r'custom',
-      classes: [
-        ClassDefinition(
-          name: ClassName(name: r'Custom$_Query$_Node$_User'),
-          extension: ClassName(name: r'Custom$_Query$_Node'),
-          mixins: [FragmentName(name: r'UserFragMixin')],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'Custom$_Query$_Node$_ChatMessage$_User'),
-          mixins: [FragmentName(name: r'UserFragMixin')],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'Custom$_Query$_Node$_ChatMessage'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r'message'),
-            ),
-            ClassProperty(
-              type: TypeName(
-                name: r'Custom$_Query$_Node$_ChatMessage$_User',
-                isNonNull: true,
-              ),
-              name: const ClassPropertyName(name: r'user'),
-            ),
-          ],
-          extension: ClassName(name: r'Custom$_Query$_Node'),
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'Custom$_Query$_Node'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r'id'),
-            ),
-            ClassProperty(
-              type: TypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'__typename'),
-              annotations: const [r'''JsonKey(name: '__typename')'''],
-              isResolveType: true,
-            ),
-          ],
-          factoryPossibilities: {
-            r'User': ClassName(name: r'Custom$_Query$_Node$_User'),
-            r'ChatMessage': ClassName(
-              name: r'Custom$_Query$_Node$_ChatMessage',
-            ),
-          },
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'Custom$_Query'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'Custom$_Query$_Node'),
-              name: const ClassPropertyName(name: r'nodeById'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        FragmentClassDefinition(
-          name: FragmentName(name: r'UserFragMixin'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r'id'),
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r'username'),
-            ),
-          ],
-        ),
-      ],
-      inputs: [
-        QueryInput(
-          type: DartTypeName(name: r'String', isNonNull: true),
-          name: const QueryInputName(name: r'id'),
-        ),
-      ],
-    ),
-  ],
-);
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file

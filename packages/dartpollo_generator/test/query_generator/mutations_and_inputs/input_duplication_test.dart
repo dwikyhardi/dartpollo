@@ -1,4 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -28,7 +27,6 @@ void main() {
             s: String!
           }
         ''',
-        libraryDefinition: libraryDefinition,
         generatedFile: generatedFile,
         sourceAssetsMap: {
           'a|queries/another_query.graphql': anotherQuery,
@@ -54,104 +52,6 @@ mutation customList($input: [Input!]!) {
   }
 }
 ''';
-
-final LibraryDefinition libraryDefinition = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'Custom$_Mutation'),
-      operationName: r'custom',
-      classes: [
-        ClassDefinition(
-          name: ClassName(name: r'Custom$_Mutation$_mut'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r's'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'Custom$_Mutation'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'Custom$_Mutation$_mut'),
-              name: const ClassPropertyName(name: r'mut'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'Input'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r's'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-          isInput: true,
-        ),
-      ],
-      inputs: [
-        QueryInput(
-          type: TypeName(name: r'Input', isNonNull: true),
-          name: const QueryInputName(name: r'input'),
-        ),
-      ],
-      generateHelpers: true,
-      suffix: r'Mutation',
-    ),
-    QueryDefinition(
-      name: QueryName(name: r'CustomList$_Mutation'),
-      operationName: r'customList',
-      classes: [
-        ClassDefinition(
-          name: ClassName(name: r'CustomList$_Mutation$_mutList'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r's'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'CustomList$_Mutation'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'CustomList$_Mutation$_mutList'),
-              name: const ClassPropertyName(name: r'mutList'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'Input'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r's'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-          isInput: true,
-        ),
-      ],
-      inputs: [
-        QueryInput(
-          type: ListOfTypeName(
-            typeName: TypeName(name: r'Input', isNonNull: true),
-          ),
-          name: const QueryInputName(name: r'input'),
-        ),
-      ],
-      generateHelpers: true,
-      suffix: r'Mutation',
-    ),
-  ],
-);
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file

@@ -1,4 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -22,7 +21,6 @@ void main() {
               b: OtherScalar
             }
           ''',
-        libraryDefinition: libraryDefinition,
         generatedFile: generatedFile,
         builderOptionsMap: {
           'scalar_mapping': [
@@ -36,28 +34,6 @@ void main() {
     );
   });
 }
-
-final LibraryDefinition libraryDefinition = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'Query$_SomeObject'),
-      operationName: r'query',
-      classes: [
-        ClassDefinition(
-          name: ClassName(name: r'Query$_SomeObject'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'a'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-      ],
-    ),
-  ],
-);
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file

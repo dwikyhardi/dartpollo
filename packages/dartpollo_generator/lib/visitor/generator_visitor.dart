@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart' show IterableExtension;
 import 'package:dartpollo_generator/generator.dart';
+import 'package:dartpollo_generator/generator/class_generator.dart';
 import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:dartpollo_generator/generator/data/nullable.dart';
 import 'package:dartpollo_generator/generator/enum_generator.dart';
@@ -222,43 +223,18 @@ class GeneratorVisitor extends RecursiveVisitor {
           );
         }
       } else {
-        // Original behavior when convertEnumToString is false
-        final variableNodeType = type;
-        if (variableNodeType is ListTypeNode) {
-          final innerDartTypeName = gql.buildTypeName(
-            variableNodeType.type,
-            context.options,
-            replaceLeafWith: ClassName.fromPath(path: nextClassName),
-            typeDefinitionNodeVisitor: context.typeDefinitionNodeVisitor,
-          );
-          jsonKeyAnnotation['unknownEnumValue'] =
-              '${EnumName(name: innerDartTypeName.name).dartTypeSafe}.${EnumGenerator.unknownEnumValue.name.namePrintable}';
-        } else {
-          jsonKeyAnnotation['unknownEnumValue'] =
-              '${EnumName(name: dartTypeName.name).dartTypeSafe}.${EnumGenerator.unknownEnumValue.name.namePrintable}';
-        }
+        jsonKeyAnnotation['unknownEnumValue'] =
+            '${EnumName(name: dartTypeName.name).dartTypeSafe}.${EnumGenerator.unknownEnumValue.name.namePrintable}';
       }
     } else if (leafType is InputObjectTypeDefinitionNode) {
       addUsedInputObjectsAndEnums(leafType);
     } else if (leafType is ScalarTypeDefinitionNode) {
-      final scalar = gql.getSingleScalarMap(
-        context.options,
-        leafType.name.value,
+      ClassGenerator.addCustomScalarParsers(
+        fieldType: type,
+        dartTypeName: dartTypeName,
+        context: context,
+        jsonKeyAnnotation: jsonKeyAnnotation,
       );
-
-      if (scalar?.customParserImport != null) {
-        final graphqlTypeName = gql.buildTypeName(
-          type,
-          context.options,
-          dartType: false,
-          typeDefinitionNodeVisitor: context.typeDefinitionNodeVisitor,
-        );
-
-        jsonKeyAnnotation['fromJson'] =
-            'fromGraphQL${graphqlTypeName.parserSafe}ToDart${dartTypeName.parserSafe}';
-        jsonKeyAnnotation['toJson'] =
-            'fromDart${dartTypeName.parserSafe}ToGraphQL${graphqlTypeName.parserSafe}';
-      }
     }
 
     final inputName = QueryInputName(name: node.variable.name.value);
@@ -270,24 +246,7 @@ class GeneratorVisitor extends RecursiveVisitor {
     final annotations = <String>[];
 
     if (jsonKeyAnnotation.isNotEmpty) {
-      // Create the JSON key annotation string with consistent ordering
-      final orderedEntries = <String>[];
-      if (jsonKeyAnnotation.containsKey('name')) {
-        orderedEntries.add('name: ${jsonKeyAnnotation['name']}');
-      }
-      if (jsonKeyAnnotation.containsKey('unknownEnumValue')) {
-        orderedEntries.add(
-          'unknownEnumValue: ${jsonKeyAnnotation['unknownEnumValue']}',
-        );
-      }
-      // Add any other entries
-      for (final entry in jsonKeyAnnotation.entries) {
-        if (entry.key != 'name' && entry.key != 'unknownEnumValue') {
-          orderedEntries.add('${entry.key}: ${entry.value}');
-        }
-      }
-      final jsonKey = orderedEntries.join(', ');
-      annotations.add('JsonKey($jsonKey)');
+      annotations.add(ClassGenerator.jsonKeyString(jsonKeyAnnotation));
     }
 
     context.inputsClasses.add(

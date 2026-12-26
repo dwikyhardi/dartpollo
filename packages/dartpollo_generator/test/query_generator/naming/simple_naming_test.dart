@@ -1,4 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -43,7 +42,6 @@ void main() {
           }
 
         ''',
-        libraryDefinition: libraryDefinition,
         generatedFile: generatedFile,
         generateHelpers: true,
         namingScheme: 'simple',
@@ -51,51 +49,6 @@ void main() {
     );
   });
 }
-
-final LibraryDefinition libraryDefinition = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'ClientEventsData$_Query'),
-      operationName: r'ClientEventsData',
-      classes: [
-        ClassDefinition(
-          name: ClassName(name: r'ClientEventItem'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'int', isNonNull: true),
-              name: const ClassPropertyName(name: r'type'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'ClientEventPage'),
-          properties: [
-            ClassProperty(
-              type: ListOfTypeName(
-                typeName: TypeName(name: r'ClientEventItem', isNonNull: true),
-              ),
-              name: const ClassPropertyName(name: r'items'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'ClientEventsData$_Query'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'ClientEventPage', isNonNull: true),
-              name: const ClassPropertyName(name: r'clientEvents'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-      ],
-      generateHelpers: true,
-    ),
-  ],
-);
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file

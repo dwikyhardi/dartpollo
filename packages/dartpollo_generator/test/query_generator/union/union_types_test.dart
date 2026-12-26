@@ -1,4 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -9,7 +8,6 @@ void main() {
     () => testGenerator(
       query: query,
       schema: graphQLSchema,
-      libraryDefinition: libraryDefinition,
       generatedFile: generatedFile,
     ),
   );
@@ -72,137 +70,6 @@ const String graphQLSchema = '''
     IN: String
   }
 ''';
-
-final LibraryDefinition libraryDefinition = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'SomeQuery$_SomeObject'),
-      operationName: r'some_query',
-      classes: [
-        ClassDefinition(
-          name: ClassName(name: r'SomeQuery$_SomeObject$_SomeUnion$_TypeA'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'int'),
-              name: const ClassPropertyName(name: r'a'),
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'_'),
-              annotations: const [r'''JsonKey(name: '_')'''],
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'_a'),
-              annotations: const [r'''JsonKey(name: '_a')'''],
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'_a_a'),
-              annotations: const [r'''JsonKey(name: '_a_a')'''],
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'_a_a_'),
-              annotations: const [r'''JsonKey(name: '_a_a_')'''],
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'_new'),
-              annotations: const [r'''JsonKey(name: '_new')'''],
-            ),
-            ClassProperty(
-              type: TypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'__typename'),
-              annotations: const [r'''JsonKey(name: '__typename')'''],
-              isResolveType: true,
-            ),
-          ],
-          extension: ClassName(name: r'SomeQuery$_SomeObject$_SomeUnion'),
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'SomeQuery$_SomeObject$_SomeUnion$_TypeB'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'int'),
-              name: const ClassPropertyName(name: r'b'),
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'_'),
-              annotations: const [r'''JsonKey(name: '_')'''],
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'_b'),
-              annotations: const [r'''JsonKey(name: '_b')'''],
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'_b_b'),
-              annotations: const [r'''JsonKey(name: '_b_b')'''],
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'_b_b_'),
-              annotations: const [r'''JsonKey(name: '_b_b_')'''],
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'new'),
-              annotations: const [r'''JsonKey(name: 'new')'''],
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'IN'),
-              annotations: const [r'''JsonKey(name: 'IN')'''],
-            ),
-            ClassProperty(
-              type: TypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'__typename'),
-              annotations: const [r'''JsonKey(name: '__typename')'''],
-              isResolveType: true,
-            ),
-          ],
-          extension: ClassName(name: r'SomeQuery$_SomeObject$_SomeUnion'),
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'SomeQuery$_SomeObject$_SomeUnion'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'__typename'),
-              annotations: const [r'''JsonKey(name: '__typename')'''],
-              isResolveType: true,
-            ),
-          ],
-          factoryPossibilities: {
-            r'TypeA': ClassName(
-              name: r'SomeQuery$_SomeObject$_SomeUnion$_TypeA',
-            ),
-            r'TypeB': ClassName(
-              name: r'SomeQuery$_SomeObject$_SomeUnion$_TypeB',
-            ),
-          },
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'SomeQuery$_SomeObject'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'SomeQuery$_SomeObject$_SomeUnion'),
-              name: const ClassPropertyName(name: r'o'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-      ],
-    ),
-  ],
-);
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file

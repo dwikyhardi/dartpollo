@@ -1,5 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
-import 'package:dartpollo_generator/generator/data/enum_value_definition.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -10,7 +8,6 @@ void main() {
       'Enums as lists are generated correctly',
       () => testGenerator(
         query: query,
-        libraryDefinition: libraryDefinition,
         generatedFile: generatedFile,
         schema: r'''
           schema {
@@ -41,50 +38,6 @@ query custom {
   }
 }
 ''';
-
-final LibraryDefinition libraryDefinition = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'Custom$_QueryRoot'),
-      operationName: r'custom',
-      classes: [
-        EnumDefinition(
-          name: EnumName(name: r'MyEnum'),
-          values: [
-            EnumValueDefinition(name: EnumValueName(name: r'A')),
-            EnumValueDefinition(name: EnumValueName(name: r'B')),
-            EnumValueDefinition(name: EnumValueName(name: r'UNKNOWN')),
-          ],
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'Custom$_QueryRoot$_QueryResponse'),
-          properties: [
-            ClassProperty(
-              type: ListOfTypeName(
-                typeName: TypeName(name: r'MyEnum'),
-                isNonNull: false,
-              ),
-              name: const ClassPropertyName(name: r'le'),
-              annotations: const [r'JsonKey(unknownEnumValue: MyEnum.unknown)'],
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'Custom$_QueryRoot'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'Custom$_QueryRoot$_QueryResponse'),
-              name: const ClassPropertyName(name: r'q'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-      ],
-    ),
-  ],
-);
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file

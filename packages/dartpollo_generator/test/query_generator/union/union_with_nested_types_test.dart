@@ -1,4 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -9,7 +8,6 @@ void main() {
     () => testGenerator(
       query: query,
       schema: graphQLSchema,
-      libraryDefinition: libraryDefinition,
       generatedFile: generatedFile,
     ),
   );
@@ -83,125 +81,6 @@ const String graphQLSchema = '''
       ): Node
   }
 ''';
-
-final LibraryDefinition libraryDefinition = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'CheckoutById$_QueryRoot'),
-      operationName: r'checkoutById',
-      classes: [
-        ClassDefinition(
-          name: ClassName(
-            name:
-                r'CheckoutById$_QueryRoot$_Node$_Checkout$_CheckoutLineItemConnection$_CheckoutLineItemEdge$_ImageConnection',
-          ),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'id'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(
-            name:
-                r'CheckoutById$_QueryRoot$_Node$_Checkout$_CheckoutLineItemConnection$_CheckoutLineItemEdge',
-          ),
-          properties: [
-            ClassProperty(
-              type: ListOfTypeName(
-                typeName: TypeName(
-                  name:
-                      r'CheckoutById$_QueryRoot$_Node$_Checkout$_CheckoutLineItemConnection$_CheckoutLineItemEdge$_ImageConnection',
-                ),
-                isNonNull: false,
-              ),
-              name: const ClassPropertyName(name: r'edges'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(
-            name:
-                r'CheckoutById$_QueryRoot$_Node$_Checkout$_CheckoutLineItemConnection',
-          ),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r'id'),
-            ),
-            ClassProperty(
-              type: ListOfTypeName(
-                typeName: TypeName(
-                  name:
-                      r'CheckoutById$_QueryRoot$_Node$_Checkout$_CheckoutLineItemConnection$_CheckoutLineItemEdge',
-                  isNonNull: true,
-                ),
-              ),
-              name: const ClassPropertyName(name: r'edges'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'CheckoutById$_QueryRoot$_Node$_Checkout'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r'id'),
-            ),
-            ClassProperty(
-              type: TypeName(
-                name:
-                    r'CheckoutById$_QueryRoot$_Node$_Checkout$_CheckoutLineItemConnection',
-                isNonNull: true,
-              ),
-              name: const ClassPropertyName(name: r'lineItems'),
-            ),
-          ],
-          extension: ClassName(name: r'CheckoutById$_QueryRoot$_Node'),
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'CheckoutById$_QueryRoot$_Node'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'__typename'),
-              annotations: const [r'''JsonKey(name: '__typename')'''],
-              isResolveType: true,
-            ),
-          ],
-          factoryPossibilities: {
-            r'Checkout': ClassName(
-              name: r'CheckoutById$_QueryRoot$_Node$_Checkout',
-            ),
-          },
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'CheckoutById$_QueryRoot'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'CheckoutById$_QueryRoot$_Node'),
-              name: const ClassPropertyName(name: r'node'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-      ],
-      inputs: [
-        QueryInput(
-          type: DartTypeName(name: r'String', isNonNull: true),
-          name: const QueryInputName(name: r'checkoutId'),
-        ),
-      ],
-    ),
-  ],
-);
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file

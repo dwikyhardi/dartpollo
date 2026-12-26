@@ -1,4 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -37,7 +36,6 @@ void main() {
             name: String
           }
         ''',
-        libraryDefinition: libraryDefinition,
         generatedFile: generatedFile,
         builderOptionsMap: {
           'fragments_glob': '**.frag',
@@ -97,110 +95,6 @@ const queryString = '''
       }
   }
 ''';
-
-final LibraryDefinition libraryDefinition = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'Query$_Query'),
-      operationName: r'query',
-      classes: [
-        ClassDefinition(
-          name: ClassName(name: r'Query$_Query$_Pokemon$_Pokemon'),
-          mixins: [FragmentName(name: r'PokemonMixin')],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'Query$_Query$_Pokemon'),
-          properties: [
-            ClassProperty(
-              type: ListOfTypeName(
-                typeName: TypeName(name: r'Query$_Query$_Pokemon$_Pokemon'),
-                isNonNull: false,
-              ),
-              name: const ClassPropertyName(name: r'evolutions'),
-            ),
-          ],
-          mixins: [FragmentName(name: r'PokemonMixin')],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'Query$_Query'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'Query$_Query$_Pokemon'),
-              name: const ClassPropertyName(name: r'pokemon'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'PokemonMixin$_PokemonDimension'),
-          mixins: [FragmentName(name: r'WeightMixin')],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'PokemonMixin$_PokemonAttack'),
-          mixins: [FragmentName(name: r'PokemonAttackMixin')],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        FragmentClassDefinition(
-          name: FragmentName(name: r'PokemonMixin'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r'id'),
-            ),
-            ClassProperty(
-              type: TypeName(name: r'PokemonMixin$_PokemonDimension'),
-              name: const ClassPropertyName(name: r'weight'),
-            ),
-            ClassProperty(
-              type: TypeName(name: r'PokemonMixin$_PokemonAttack'),
-              name: const ClassPropertyName(name: r'attacks'),
-            ),
-          ],
-        ),
-        FragmentClassDefinition(
-          name: FragmentName(name: r'WeightMixin'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'minimum'),
-            ),
-          ],
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'PokemonAttackMixin$_Attack'),
-          mixins: [FragmentName(name: r'AttackMixin')],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        FragmentClassDefinition(
-          name: FragmentName(name: r'PokemonAttackMixin'),
-          properties: [
-            ClassProperty(
-              type: ListOfTypeName(
-                typeName: TypeName(name: r'PokemonAttackMixin$_Attack'),
-                isNonNull: false,
-              ),
-              name: const ClassPropertyName(name: r'special'),
-            ),
-          ],
-        ),
-        FragmentClassDefinition(
-          name: FragmentName(name: r'AttackMixin'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'name'),
-            ),
-          ],
-        ),
-      ],
-      generateHelpers: true,
-    ),
-  ],
-);
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file

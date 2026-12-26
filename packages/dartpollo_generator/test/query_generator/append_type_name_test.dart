@@ -1,7 +1,6 @@
 import 'package:build/build.dart';
 import 'package:build_test/build_test.dart';
 import 'package:dartpollo_generator/builder.dart';
-import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:test/test.dart';
 
 import '../helpers.dart';
@@ -33,49 +32,6 @@ void main() {
               e: String
             }
             ''',
-        libraryDefinition: LibraryDefinition(
-          basename: r'**.graphql',
-          queries: [
-            QueryDefinition(
-              name: QueryName(name: r'Custom$_QueryRoot'),
-              operationName: r'custom',
-              classes: [
-                ClassDefinition(
-                  name: ClassName(name: r'Custom$_QueryRoot$_q'),
-                  properties: [
-                    ClassProperty(
-                      type: DartTypeName(name: r'String'),
-                      name: const ClassPropertyName(name: r'e'),
-                    ),
-                    ClassProperty(
-                      type: TypeName(name: r'String'),
-                      name: const ClassPropertyName(name: r'__typename'),
-                      annotations: const [r'''JsonKey(name: '__typename')'''],
-                      isResolveType: true,
-                    ),
-                  ],
-                  typeNameField: const ClassPropertyName(name: r'__typename'),
-                ),
-                ClassDefinition(
-                  name: ClassName(name: r'Custom$_QueryRoot'),
-                  properties: [
-                    ClassProperty(
-                      type: TypeName(name: r'Custom$_QueryRoot$_q'),
-                      name: const ClassPropertyName(name: r'q'),
-                    ),
-                    ClassProperty(
-                      type: TypeName(name: r'String'),
-                      name: const ClassPropertyName(name: r'__typename'),
-                      annotations: const [r'''JsonKey(name: '__typename')'''],
-                      isResolveType: true,
-                    ),
-                  ],
-                  typeNameField: const ClassPropertyName(name: r'__typename'),
-                ),
-              ],
-            ),
-          ],
-        ),
         generatedFile: r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -139,49 +95,6 @@ Custom$QueryRoot$Q? q;
               e: String
             }
             ''',
-        libraryDefinition: LibraryDefinition(
-          basename: r'**.graphql',
-          queries: [
-            QueryDefinition(
-              name: QueryName(name: r'Custom$_QueryRoot'),
-              operationName: r'custom',
-              classes: [
-                ClassDefinition(
-                  name: ClassName(name: r'Custom$_QueryRoot$_q'),
-                  properties: [
-                    ClassProperty(
-                      type: DartTypeName(name: r'String'),
-                      name: const ClassPropertyName(name: r'e'),
-                    ),
-                    ClassProperty(
-                      type: TypeName(name: r'String'),
-                      name: const ClassPropertyName(name: r'__typename'),
-                      annotations: const [r'''JsonKey(name: '__typename')'''],
-                      isResolveType: true,
-                    ),
-                  ],
-                  typeNameField: const ClassPropertyName(name: r'__typename'),
-                ),
-                ClassDefinition(
-                  name: ClassName(name: r'Custom$_QueryRoot'),
-                  properties: [
-                    ClassProperty(
-                      type: TypeName(name: r'Custom$_QueryRoot$_q'),
-                      name: const ClassPropertyName(name: r'q'),
-                    ),
-                    ClassProperty(
-                      type: TypeName(name: r'String'),
-                      name: const ClassPropertyName(name: r'__typename'),
-                      annotations: const [r'''JsonKey(name: '__typename')'''],
-                      isResolveType: true,
-                    ),
-                  ],
-                  typeNameField: const ClassPropertyName(name: r'__typename'),
-                ),
-              ],
-            ),
-          ],
-        ),
         generatedFile: r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -247,61 +160,6 @@ Custom$QueryRoot$Q? q;
               e: String
             }
             ''',
-        libraryDefinition: LibraryDefinition(
-          basename: r'**.graphql',
-          queries: [
-            QueryDefinition(
-              name: QueryName(name: r'Custom$_QueryRoot'),
-              operationName: r'custom',
-              classes: [
-                ClassDefinition(
-                  name: ClassName(name: r'Custom$_QueryRoot$_q'),
-                  properties: [
-                    ClassProperty(
-                      type: TypeName(name: r'String'),
-                      name: const ClassPropertyName(name: r'__typename'),
-                      annotations: const [r'''JsonKey(name: '__typename')'''],
-                      isResolveType: true,
-                    ),
-                  ],
-                  mixins: [FragmentName(name: r'QueryResponseMixin')],
-                  typeNameField: const ClassPropertyName(name: r'__typename'),
-                ),
-                ClassDefinition(
-                  name: ClassName(name: r'Custom$_QueryRoot'),
-                  properties: [
-                    ClassProperty(
-                      type: TypeName(name: r'Custom$_QueryRoot$_q'),
-                      name: const ClassPropertyName(name: r'q'),
-                    ),
-                    ClassProperty(
-                      type: TypeName(name: r'String'),
-                      name: const ClassPropertyName(name: r'__typename'),
-                      annotations: const [r'''JsonKey(name: '__typename')'''],
-                      isResolveType: true,
-                    ),
-                  ],
-                  typeNameField: const ClassPropertyName(name: r'__typename'),
-                ),
-                FragmentClassDefinition(
-                  name: FragmentName(name: r'QueryResponseMixin'),
-                  properties: [
-                    ClassProperty(
-                      type: DartTypeName(name: r'String'),
-                      name: const ClassPropertyName(name: r'e'),
-                    ),
-                    ClassProperty(
-                      type: TypeName(name: r'String'),
-                      name: const ClassPropertyName(name: r'__typename'),
-                      annotations: const [r'''JsonKey(name: '__typename')'''],
-                      isResolveType: true,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ],
-        ),
         generatedFile: r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -376,83 +234,6 @@ Custom$QueryRoot$Q? q;
               b: Int
             }
             ''',
-        libraryDefinition: LibraryDefinition(
-          basename: r'**.graphql',
-          queries: [
-            QueryDefinition(
-              name: QueryName(name: r'Custom$_QueryRoot'),
-              operationName: r'custom',
-              classes: [
-                ClassDefinition(
-                  name: ClassName(name: r'Custom$_QueryRoot$_q$_typeA'),
-                  properties: [
-                    ClassProperty(
-                      type: DartTypeName(name: r'int'),
-                      name: const ClassPropertyName(name: r'a'),
-                    ),
-                    ClassProperty(
-                      type: TypeName(name: r'String'),
-                      name: const ClassPropertyName(name: r'__typename'),
-                      annotations: const [r'''JsonKey(name: '__typename')'''],
-                      isResolveType: true,
-                    ),
-                  ],
-                  extension: ClassName(name: r'Custom$_QueryRoot$_q'),
-                  typeNameField: const ClassPropertyName(name: r'__typename'),
-                ),
-                ClassDefinition(
-                  name: ClassName(name: r'Custom$_QueryRoot$_q$_typeB'),
-                  properties: [
-                    ClassProperty(
-                      type: DartTypeName(name: r'int'),
-                      name: const ClassPropertyName(name: r'b'),
-                    ),
-                    ClassProperty(
-                      type: TypeName(name: r'String'),
-                      name: const ClassPropertyName(name: r'__typename'),
-                      annotations: const [r'''JsonKey(name: '__typename')'''],
-                      isResolveType: true,
-                    ),
-                  ],
-                  extension: ClassName(name: r'Custom$_QueryRoot$_q'),
-                  typeNameField: const ClassPropertyName(name: r'__typename'),
-                ),
-                ClassDefinition(
-                  name: ClassName(name: r'Custom$_QueryRoot$_q'),
-                  properties: [
-                    ClassProperty(
-                      type: TypeName(name: r'String'),
-                      name: const ClassPropertyName(name: r'__typename'),
-                      annotations: const [r'''JsonKey(name: '__typename')'''],
-                      isResolveType: true,
-                    ),
-                  ],
-                  factoryPossibilities: {
-                    r'TypeA': ClassName(name: r'Custom$_QueryRoot$_q$_TypeA'),
-                    r'TypeB': ClassName(name: r'Custom$_QueryRoot$_q$_TypeB'),
-                  },
-                  typeNameField: const ClassPropertyName(name: r'__typename'),
-                ),
-                ClassDefinition(
-                  name: ClassName(name: r'Custom$_QueryRoot'),
-                  properties: [
-                    ClassProperty(
-                      type: TypeName(name: r'Custom$_QueryRoot$_q'),
-                      name: const ClassPropertyName(name: r'q'),
-                    ),
-                    ClassProperty(
-                      type: TypeName(name: r'String'),
-                      name: const ClassPropertyName(name: r'__typename'),
-                      annotations: const [r'''JsonKey(name: '__typename')'''],
-                      isResolveType: true,
-                    ),
-                  ],
-                  typeNameField: const ClassPropertyName(name: r'__typename'),
-                ),
-              ],
-            ),
-          ],
-        ),
         generatedFile: r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
 // ignore_for_file: type=lint
@@ -552,62 +333,6 @@ Custom$QueryRoot$Q? q;
             e: String
           }
         ''',
-        libraryDefinition: LibraryDefinition(
-          basename: r'**.graphql',
-          queries: [
-            QueryDefinition(
-              name: QueryName(name: r'Custom$_QueryRoot'),
-              operationName: r'custom',
-              classes: [
-                ClassDefinition(
-                  name: ClassName(name: r'Custom$_QueryRoot$_QueryResponse'),
-                  properties: [
-                    ClassProperty(
-                      type: TypeName(name: r'String'),
-                      name: const ClassPropertyName(name: r'__typename'),
-                      annotations: const [r'''JsonKey(name: '__typename')'''],
-                      isResolveType: true,
-                    ),
-                  ],
-                  mixins: [FragmentName(name: r'QueryResponseMixin')],
-                  typeNameField: const ClassPropertyName(name: r'__typename'),
-                ),
-                ClassDefinition(
-                  name: ClassName(name: r'Custom$_QueryRoot'),
-                  properties: [
-                    ClassProperty(
-                      type: TypeName(name: r'Custom$_QueryRoot$_QueryResponse'),
-                      name: const ClassPropertyName(name: r'q'),
-                    ),
-                    ClassProperty(
-                      type: TypeName(name: r'String'),
-                      name: const ClassPropertyName(name: r'__typename'),
-                      annotations: const [r'''JsonKey(name: '__typename')'''],
-                      isResolveType: true,
-                    ),
-                  ],
-                  typeNameField: const ClassPropertyName(name: r'__typename'),
-                ),
-                FragmentClassDefinition(
-                  name: FragmentName(name: r'QueryResponseMixin'),
-                  properties: [
-                    ClassProperty(
-                      type: DartTypeName(name: r'String'),
-                      name: const ClassPropertyName(name: r'e'),
-                    ),
-                    ClassProperty(
-                      type: TypeName(name: r'String'),
-                      name: const ClassPropertyName(name: r'__typename'),
-                      annotations: const [r'''JsonKey(name: '__typename')'''],
-                      isResolveType: true,
-                    ),
-                  ],
-                ),
-              ],
-              generateHelpers: true,
-            ),
-          ],
-        ),
         generatedFile: r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
 // ignore_for_file: type=lint

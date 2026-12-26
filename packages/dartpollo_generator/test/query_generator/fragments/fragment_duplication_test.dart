@@ -1,4 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -27,7 +26,6 @@ void main() {
             evolution: Pokemon
           }
         ''',
-        libraryDefinition: libraryDefinition,
         generatedFile: generatedFile,
         builderOptionsMap: {'fragments_glob': '**.frag'},
         sourceAssetsMap: {
@@ -73,145 +71,6 @@ const anotherQueryString = '''
       }
   }
 ''';
-
-final LibraryDefinition libraryDefinition = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'PokemonData$_Query'),
-      operationName: r'PokemonData',
-      classes: [
-        ClassDefinition(
-          name: ClassName(name: r'PokemonData$_Query$_pokemon'),
-          mixins: [
-            FragmentName(name: r'PokemonMixin'),
-            FragmentName(name: r'PokemonPartsMixin'),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'PokemonData$_Query'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'PokemonData$_Query$_pokemon'),
-              name: const ClassPropertyName(name: r'pokemon'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'PokemonMixin$_evolution'),
-          mixins: [FragmentName(name: r'PokemonNameMixin')],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        FragmentClassDefinition(
-          name: FragmentName(name: r'PokemonMixin'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r'id'),
-            ),
-            ClassProperty(
-              type: TypeName(name: r'PokemonMixin$_evolution'),
-              name: const ClassPropertyName(name: r'evolution'),
-            ),
-          ],
-        ),
-        FragmentClassDefinition(
-          name: FragmentName(name: r'PokemonNameMixin'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'name'),
-            ),
-          ],
-        ),
-        FragmentClassDefinition(
-          name: FragmentName(name: r'PokemonPartsMixin'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'number'),
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'name'),
-            ),
-          ],
-        ),
-      ],
-    ),
-    QueryDefinition(
-      name: QueryName(name: r'AllPokemonsData$_Query'),
-      operationName: r'AllPokemonsData',
-      classes: [
-        ClassDefinition(
-          name: ClassName(name: r'AllPokemonsData$_Query$_allPokemons'),
-          mixins: [
-            FragmentName(name: r'PokemonMixin'),
-            FragmentName(name: r'PokemonPartsMixin'),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'AllPokemonsData$_Query'),
-          properties: [
-            ClassProperty(
-              type: ListOfTypeName(
-                typeName: TypeName(
-                  name: r'AllPokemonsData$_Query$_allPokemons',
-                ),
-                isNonNull: false,
-              ),
-              name: const ClassPropertyName(name: r'allPokemons'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'PokemonMixin$_evolution'),
-          mixins: [FragmentName(name: r'PokemonNameMixin')],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        FragmentClassDefinition(
-          name: FragmentName(name: r'PokemonMixin'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r'id'),
-            ),
-            ClassProperty(
-              type: TypeName(name: r'PokemonMixin$_evolution'),
-              name: const ClassPropertyName(name: r'evolution'),
-            ),
-          ],
-        ),
-        FragmentClassDefinition(
-          name: FragmentName(name: r'PokemonNameMixin'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'name'),
-            ),
-          ],
-        ),
-        FragmentClassDefinition(
-          name: FragmentName(name: r'PokemonPartsMixin'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'number'),
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'name'),
-            ),
-          ],
-        ),
-      ],
-    ),
-  ],
-);
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file

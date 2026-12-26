@@ -1,4 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -37,7 +36,6 @@ void main() {
             createThing(input: CreateThingInput): CreateThingResponse
           }
         ''',
-        libraryDefinition: libraryDefinition,
         generatedFile: generatedFile,
       ),
     );
@@ -54,100 +52,6 @@ mutation createThing($createThingInput: CreateThingInput) {
   }
 }
 ''';
-
-final LibraryDefinition libraryDefinition = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'CreateThing$_MutationRoot'),
-      operationName: r'createThing',
-      classes: [
-        ClassDefinition(
-          name: ClassName(
-            name: r'CreateThing$_MutationRoot$_CreateThingResponse$_Thing',
-          ),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r'id'),
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'message'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(
-            name: r'CreateThing$_MutationRoot$_CreateThingResponse',
-          ),
-          properties: [
-            ClassProperty(
-              type: TypeName(
-                name: r'CreateThing$_MutationRoot$_CreateThingResponse$_Thing',
-              ),
-              name: const ClassPropertyName(name: r'thing'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'CreateThing$_MutationRoot'),
-          properties: [
-            ClassProperty(
-              type: TypeName(
-                name: r'CreateThing$_MutationRoot$_CreateThingResponse',
-              ),
-              name: const ClassPropertyName(name: r'createThing'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'CreateThingInput'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r'clientId'),
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'message'),
-            ),
-            ClassProperty(
-              type: ListOfTypeName(
-                typeName: TypeName(name: r'OtherObjectInput', isNonNull: true),
-                isNonNull: false,
-              ),
-              name: const ClassPropertyName(name: r'shares'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-          isInput: true,
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'OtherObjectInput'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r'id'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-          isInput: true,
-        ),
-      ],
-      inputs: [
-        QueryInput(
-          type: TypeName(name: r'CreateThingInput'),
-          name: const QueryInputName(name: r'createThingInput'),
-        ),
-      ],
-      suffix: r'Mutation',
-    ),
-  ],
-);
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file

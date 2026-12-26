@@ -1,4 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -29,7 +28,6 @@ void main() {
             idNullabe: MyUuid
           }
           ''',
-        libraryDefinition: libraryDefinition,
         generatedFile: generatedFile,
         generateHelpers: true,
         builderOptionsMap: {
@@ -56,88 +54,6 @@ mutation custom($input: Input!, $previousId: MyUuid, $listIds: [MyUuid]) {
   }
 }
 ''';
-
-final LibraryDefinition libraryDefinition = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'Custom$_MutationRoot'),
-      operationName: r'custom',
-      classes: [
-        ClassDefinition(
-          name: ClassName(name: r'Custom$_MutationRoot$_MutationResponse'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r's'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'Custom$_MutationRoot'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'Custom$_MutationRoot$_MutationResponse'),
-              name: const ClassPropertyName(name: r'mut'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'Input'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'MyUuid', isNonNull: true),
-              name: const ClassPropertyName(name: r'id'),
-              annotations: const [
-                r'JsonKey(fromJson: fromGraphQLMyUuidToDartMyUuid, toJson: fromDartMyUuidToGraphQLMyUuid)',
-              ],
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'MyUuid'),
-              name: const ClassPropertyName(name: r'idNullabe'),
-              annotations: const [
-                r'JsonKey(fromJson: fromGraphQLMyUuidNullableToDartMyUuidNullable, toJson: fromDartMyUuidNullableToGraphQLMyUuidNullable)',
-              ],
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-          isInput: true,
-        ),
-      ],
-      inputs: [
-        QueryInput(
-          type: TypeName(name: r'Input', isNonNull: true),
-          name: const QueryInputName(name: r'input'),
-        ),
-        QueryInput(
-          type: DartTypeName(name: r'MyUuid'),
-          name: const QueryInputName(name: r'previousId'),
-          annotations: const [
-            r'JsonKey(fromJson: fromGraphQLMyUuidNullableToDartMyUuidNullable, toJson: fromDartMyUuidNullableToGraphQLMyUuidNullable)',
-          ],
-        ),
-        QueryInput(
-          type: ListOfTypeName(
-            typeName: DartTypeName(name: r'MyUuid'),
-            isNonNull: false,
-          ),
-          name: const QueryInputName(name: r'listIds'),
-          annotations: const [
-            r'JsonKey(fromJson: fromGraphQLListNullableMyUuidNullableToDartListNullableMyUuidNullable, toJson: fromDartListNullableMyUuidNullableToGraphQLListNullableMyUuidNullable)',
-          ],
-        ),
-      ],
-      generateHelpers: true,
-      suffix: r'Mutation',
-    ),
-  ],
-  customImports: const [
-    r'package:uuid/uuid.dart',
-    r'package:example/src/custom_parser.dart',
-  ],
-);
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file

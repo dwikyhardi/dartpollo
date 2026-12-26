@@ -1,4 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -25,7 +24,6 @@ void main() {
             str: String
           }
         ''',
-        libraryDefinition: libraryDefinition,
         generatedFile: generatedFile,
       ),
     );
@@ -43,61 +41,6 @@ const query = r'''
     }
   }
 ''';
-
-final LibraryDefinition libraryDefinition = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'SomeQuery$_QueryResponse'),
-      operationName: r'some_query',
-      classes: [
-        ClassDefinition(
-          name: ClassName(name: r'SomeQuery$_QueryResponse$_SomeObject'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'st'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'SomeQuery$_QueryResponse$_anotherObject'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'str'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'SomeQuery$_QueryResponse'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r's'),
-            ),
-            ClassProperty(
-              type: TypeName(name: r'SomeQuery$_QueryResponse$_SomeObject'),
-              name: const ClassPropertyName(name: r'o'),
-            ),
-            ClassProperty(
-              type: ListOfTypeName(
-                typeName: TypeName(
-                  name: r'SomeQuery$_QueryResponse$_anotherObject',
-                ),
-                isNonNull: false,
-              ),
-              name: const ClassPropertyName(name: r'anotherObject'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-      ],
-    ),
-  ],
-);
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file

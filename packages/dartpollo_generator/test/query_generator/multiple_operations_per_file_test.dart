@@ -1,4 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:test/test.dart';
 
 import '../helpers.dart';
@@ -37,7 +36,6 @@ void main() {
             s: String!
           }
         ''',
-        libraryDefinition: libraryDefinition,
         generatedFile: generatedFile,
         generateHelpers: true,
       ),
@@ -60,106 +58,6 @@ query QueData($intsNonNullable: [Int]!, $stringNullable: String) {
   }
 }
 ''';
-
-final LibraryDefinition libraryDefinition = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'MutData$_Mutation'),
-      operationName: r'MutData',
-      classes: [
-        ClassDefinition(
-          name: ClassName(name: r'MutData$_Mutation$_MutationResponse'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r's'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'MutData$_Mutation'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'MutData$_Mutation$_MutationResponse'),
-              name: const ClassPropertyName(name: r'mut'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'Input'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r's'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-          isInput: true,
-        ),
-      ],
-      inputs: [
-        QueryInput(
-          type: TypeName(name: r'Input', isNonNull: true),
-          name: const QueryInputName(name: r'input'),
-        ),
-      ],
-      generateHelpers: true,
-      suffix: r'Mutation',
-    ),
-    QueryDefinition(
-      name: QueryName(name: r'QueData$_Query'),
-      operationName: r'QueData',
-      classes: [
-        ClassDefinition(
-          name: ClassName(name: r'QueData$_Query$_QueryResponse'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r's'),
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'int'),
-              name: const ClassPropertyName(name: r'i'),
-            ),
-            ClassProperty(
-              type: ListOfTypeName(
-                typeName: DartTypeName(name: r'int'),
-              ),
-              name: const ClassPropertyName(name: r'list'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'QueData$_Query'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'QueData$_Query$_QueryResponse'),
-              name: const ClassPropertyName(name: r'que'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-      ],
-      inputs: [
-        QueryInput(
-          type: ListOfTypeName(
-            typeName: DartTypeName(name: r'int'),
-          ),
-          name: const QueryInputName(name: r'intsNonNullable'),
-        ),
-        QueryInput(
-          type: DartTypeName(name: r'String'),
-          name: const QueryInputName(name: r'stringNullable'),
-        ),
-      ],
-      generateHelpers: true,
-    ),
-  ],
-);
 
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file

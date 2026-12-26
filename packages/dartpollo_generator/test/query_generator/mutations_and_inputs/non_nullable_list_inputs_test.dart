@@ -1,4 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -24,92 +23,6 @@ void main() {
           s: String
         }
       ''',
-        libraryDefinition: LibraryDefinition(
-          basename: r'**.graphql',
-          queries: [
-            QueryDefinition(
-              name: QueryName(name: r'SomeQuery$_Query'),
-              operationName: r'some_query',
-              classes: [
-                ClassDefinition(
-                  name: ClassName(name: r'SomeQuery$_Query$_SomeObject'),
-                  properties: [
-                    ClassProperty(
-                      type: DartTypeName(name: r'String'),
-                      name: const ClassPropertyName(name: r's'),
-                    ),
-                  ],
-                  typeNameField: const ClassPropertyName(name: r'__typename'),
-                ),
-                ClassDefinition(
-                  name: ClassName(name: r'SomeQuery$_Query'),
-                  properties: [
-                    ClassProperty(
-                      type: TypeName(name: r'SomeQuery$_Query$_SomeObject'),
-                      name: const ClassPropertyName(name: r'someQuery'),
-                    ),
-                  ],
-                  typeNameField: const ClassPropertyName(name: r'__typename'),
-                ),
-              ],
-              inputs: [
-                QueryInput(
-                  type: DartTypeName(name: r'int'),
-                  name: const QueryInputName(name: r'i'),
-                ),
-                QueryInput(
-                  type: DartTypeName(name: r'int', isNonNull: true),
-                  name: const QueryInputName(name: r'inn'),
-                ),
-                QueryInput(
-                  type: ListOfTypeName(
-                    typeName: DartTypeName(name: r'int'),
-                    isNonNull: false,
-                  ),
-                  name: const QueryInputName(name: r'li'),
-                ),
-                QueryInput(
-                  type: ListOfTypeName(
-                    typeName: DartTypeName(name: r'int', isNonNull: true),
-                    isNonNull: false,
-                  ),
-                  name: const QueryInputName(name: r'linn'),
-                ),
-                QueryInput(
-                  type: ListOfTypeName(
-                    typeName: DartTypeName(name: r'int'),
-                  ),
-                  name: const QueryInputName(name: r'lnni'),
-                ),
-                QueryInput(
-                  type: ListOfTypeName(
-                    typeName: DartTypeName(name: r'int', isNonNull: true),
-                  ),
-                  name: const QueryInputName(name: r'lnninn'),
-                ),
-                QueryInput(
-                  type: ListOfTypeName(
-                    typeName: ListOfTypeName(
-                      typeName: DartTypeName(name: r'int'),
-                      isNonNull: false,
-                    ),
-                    isNonNull: false,
-                  ),
-                  name: const QueryInputName(name: r'matrix'),
-                ),
-                QueryInput(
-                  type: ListOfTypeName(
-                    typeName: ListOfTypeName(
-                      typeName: DartTypeName(name: r'int', isNonNull: true),
-                    ),
-                  ),
-                  name: const QueryInputName(name: r'matrixnn'),
-                ),
-              ],
-              generateHelpers: true,
-            ),
-          ],
-        ),
         generatedFile: r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
 // ignore_for_file: type=lint
