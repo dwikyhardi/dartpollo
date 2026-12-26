@@ -242,7 +242,10 @@ class GenerationService {
     // [path] can be a glob, which is no name for an unnamed operation.
     final file = _fileOf(operation.selectionSet) ?? path;
     final basename = FileService.extractBasename(file).split('.').first;
-    final operationName = operation.name?.value ?? basename;
+    // A file name can have characters that a GraphQL name cannot have.
+    final operationName =
+        operation.name?.value ??
+        basename.replaceAll(RegExp(r'^(?=\d)|\W'), '_');
 
     final (rootTypeName, suffix) = _determineRootTypeAndSuffix(operation);
     final parentType = _findParentType(rootTypeName);
@@ -288,7 +291,23 @@ class GenerationService {
     return QueryDefinition(
       name: name,
       operationName: operationName,
-      document: DocumentNode(definitions: definitions),
+      document: DocumentNode(
+        definitions: [
+          for (final definition in definitions)
+            // The request names the operation, so the document must do so too.
+            if (definition == operation && operation.name == null)
+              OperationDefinitionNode(
+                type: operation.type,
+                name: NameNode(value: operationName),
+                variableDefinitions: operation.variableDefinitions,
+                directives: operation.directives,
+                selectionSet: operation.selectionSet,
+                span: operation.span,
+              )
+            else
+              definition,
+        ],
+      ),
       classes: [
         // Include enum definitions if convertEnumToString is false
         if (!schemaMap.convertEnumToString)

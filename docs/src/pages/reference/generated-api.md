@@ -42,7 +42,7 @@ final name = VIEWER_QUERY_DOCUMENT_OPERATION_NAME;
 final query = ViewerQuery();
 ```
 
-Anonymous operations receive fallback names, but named operations are strongly recommended.
+An anonymous operation gets the name of its file, also in the document that is sent. Named operations are strongly recommended.
 
 ## Response and nested models
 

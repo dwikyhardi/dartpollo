@@ -20,6 +20,7 @@
 - An enum or an input type with the name `Function`, or an object type with that name and `naming_scheme: simple`, becomes `Kw$Function`. The generated code did not compile
 - A query and a mutation can have the same name and both have variables. The arguments class of the mutation is then `FooMutationArguments`. Both were `FooArguments`, which did not compile
 - With `optimize_document_nodes`, an operation can contain an empty object, such as `f(filter: {})`. The first use of the document threw an error
+- An operation without a name is sent under the name that its classes have, which comes from the file name: `query { f }` in `viewer.graphql` is sent as `query viewer { f }`. Before, only the request had that name, so servers answered that the operation is unknown
 
 ## 0.1.0-alpha.9
 
