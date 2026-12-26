@@ -67,7 +67,7 @@ A non-null variable is required unless the operation gives it a default. A varia
 
 `VIEWER_QUERY_DOCUMENT` is already a `DocumentNode`. Pass it directly to an AST-compatible client; do not call `gql()` around it. The matching operation-name constant is the exact generated selection name to pass when a document contains or may contain multiple operations.
 
-Keep `optimize_document_nodes: false` in `alpha.9`. Enabling it can:
+Keep `optimize_document_nodes: false` in `0.2.0`. Enabling it can:
 
 - Replace inline enum arguments such as `status: ACTIVE` with `status: null`.
 - Drop selection directives such as `@include` and `@skip`.
