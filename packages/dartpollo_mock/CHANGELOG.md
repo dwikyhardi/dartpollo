@@ -14,6 +14,7 @@
 - A number that is too large, such as `1e400`, is now refused as a `Float` variable, and no longer stops the request
 - `MockLink` now answers with a GraphQL error when a custom value cannot be sent as JSON, like the server. It threw a raw JSON error
 - Cancelling a request that waits for a `timeout` or `status` failure of `MockLink` now ends quietly. It waited for the delay and then threw the failure
+- The time in `MockTimeoutException` and `MockRequest.duration` now includes the delays of failures when a test controls the clock with `fake_async`. It was about 0
 
 ## 0.1.0-alpha.2
 

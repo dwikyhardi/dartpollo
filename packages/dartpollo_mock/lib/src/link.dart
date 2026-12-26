@@ -78,12 +78,15 @@ class MockRequest {
 
 /// The answer to one operation, before it is sent.
 class MockReply {
-  const MockReply(this.status, this.result);
+  const MockReply(this.status, this.result, {this.waited = Duration.zero});
 
   /// The HTTP status. 0 means that there is no answer.
   final int status;
 
   final ExecutionResult result;
+
+  /// How long a request without an answer waited.
+  final Duration waited;
 }
 
 /// [result] as JSON text, and the result that the text holds.
@@ -315,7 +318,6 @@ class MockLink extends Link {
         originalStackTrace: stack,
       );
     }
-    final started = Stopwatch()..start();
     final reply = await answer(
       // A real link sends the printed text, so read that. Generated code can
       // hold escapes in a StringValueNode that only printing turns into text.
@@ -331,7 +333,7 @@ class MockLink extends Link {
       response: body,
       context: request.context,
     );
-    if (reply.status == 0) throw MockTimeoutException(started.elapsed);
+    if (reply.status == 0) throw MockTimeoutException(reply.waited);
     if (reply.status >= 300) {
       throw ServerException(
         parsedResponse: response,
@@ -360,6 +362,8 @@ class MockLink extends Link {
     final reply = call.run();
     if (call.delay > Duration.zero) await Future<void>.delayed(call.delay);
     final operation = call.operation;
+    // A test can move the clock, which a stopwatch does not notice.
+    final elapsed = watch.elapsed;
     requests.add(
       MockRequest(
         time: DateTime.now(),
@@ -378,7 +382,7 @@ class MockLink extends Link {
             for (final error in reply.result.errors) error.message,
         ],
         failures: call.applied.toList(),
-        duration: watch.elapsed,
+        duration: elapsed < call.delay ? call.delay : elapsed,
       ),
     );
     if (requests.length > keepRequests) {
@@ -477,7 +481,7 @@ class _Answer {
       _allNull |= failure.isNull;
       if (failure.timeout case final timeout?) {
         delay += timeout;
-        return MockReply(0, ExecutionResult());
+        return MockReply(0, ExecutionResult(), waited: delay);
       }
       if (failure.status case final status?) {
         instead ??= _refuse(

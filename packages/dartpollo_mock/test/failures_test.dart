@@ -242,4 +242,28 @@ void main() {
       });
     }
   });
+
+  test('times follow the clock of the test', () {
+    fakeAsync((async) {
+      mock.fail(const MockFailure(timeout: Duration(seconds: 10)));
+      Object? error;
+      send('{ viewer { id } }').then<void>(
+        (_) {},
+        onError: (Object e) => error = e,
+      );
+      async.elapse(const Duration(seconds: 10));
+      expect(
+        error,
+        isA<MockTimeoutException>().having(
+          (e) => e.after,
+          'after',
+          const Duration(seconds: 10),
+        ),
+      );
+      expect(
+        mock.requests.single.duration,
+        greaterThanOrEqualTo(const Duration(seconds: 10)),
+      );
+    });
+  });
 }
