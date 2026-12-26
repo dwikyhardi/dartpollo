@@ -8,6 +8,8 @@
 .dart_tool/
 .packages
 build/
+# Written and deleted by tool/test_bundled.dart
+.bundle/
 # If you're building an application, you may want to check-in your pubspec.lock
 /pubspec.lock
 

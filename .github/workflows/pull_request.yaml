@@ -86,7 +86,7 @@ jobs:
           sdk: 3.14.0
       - uses: bluefireteam/melos-action@v3
       - name: Test
-        run: melos run test
+        run: melos run test:bundled
 
   analyze:
     runs-on: ubuntu-latest
