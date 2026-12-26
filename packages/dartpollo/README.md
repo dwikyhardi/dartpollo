@@ -218,7 +218,8 @@ print('Cache size: ${stats['size']}');
 - `CacheLink` — GQL link that intercepts requests for caching
 - `CachePolicy` — Cache behavior policies (`cacheFirst`, `networkFirst`, `cacheOnly`, `networkOnly`, `cacheAndNetwork`)
 - `CacheEntry` — Individual cache entries with data, timestamp, and TTL
-- `CacheContext` — Context entries and extensions for per-request cache configuration
+- `CacheContextExtension` — Methods on `Context` for per-request cache configuration
+- `CachePolicyEntry` and `CacheTtlEntry` — The context entries that those methods add
 
 ### Context Extensions
 
