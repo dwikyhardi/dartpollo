@@ -145,23 +145,28 @@ class GenerationService {
         customImports: customImports,
         schemaMap: schemaMap,
       );
-    } catch (e) {
-      // Preserve original exception types for backward compatibility
-      if (e is GenerationProcessError ||
-          e is DuplicatedClassesException ||
-          e is MissingRootTypeException ||
-          e is MissingFragmentException ||
-          e is MissingOperationException ||
-          e is MissingScalarConfigurationException) {
-        rethrow;
-      }
-      throw GenerationProcessError(
-        'Failed to generate library: $e',
-        context: 'Path: $path, Documents: ${gqlDocs.length}',
-        suggestion: 'Check your GraphQL documents and schema for errors',
+    } on Object catch (e, stackTrace) {
+      Error.throwWithStackTrace(
+        _documentedError(e, path, gqlDocs.length),
+        stackTrace,
       );
     }
   }
+
+  /// [error] itself when it is of a documented type.
+  Object _documentedError(Object error, String path, int documents) =>
+      error is GenerationProcessError ||
+          error is DuplicatedClassesException ||
+          error is MissingRootTypeException ||
+          error is MissingFragmentException ||
+          error is MissingOperationException ||
+          error is MissingScalarConfigurationException
+      ? error
+      : GenerationProcessError(
+          'Failed to generate library: $error',
+          context: 'Path: $path, Documents: $documents',
+          suggestion: 'Check your GraphQL documents and schema for errors',
+        );
 
   /// Generates query definitions from a single GraphQL document.
   ///
@@ -187,21 +192,23 @@ class GenerationService {
     required List<FragmentDefinitionNode> fragmentsCommon,
     required CanonicalVisitor canonicalVisitor,
   }) {
-    final operations = document.definitions
-        .whereType<OperationDefinitionNode>()
-        .toList();
-
-    return operations.map((operation) {
-      return _generateSingleQueryDefinition(
-        path: path,
-        document: document,
-        operation: operation,
-        options: options,
-        schemaMap: schemaMap,
-        fragmentsCommon: fragmentsCommon,
-        canonicalVisitor: canonicalVisitor,
-      );
-    });
+    try {
+      return [
+        for (final operation
+            in document.definitions.whereType<OperationDefinitionNode>())
+          _generateSingleQueryDefinition(
+            path: path,
+            document: document,
+            operation: operation,
+            options: options,
+            schemaMap: schemaMap,
+            fragmentsCommon: fragmentsCommon,
+            canonicalVisitor: canonicalVisitor,
+          ),
+      ];
+    } on Object catch (e, stackTrace) {
+      Error.throwWithStackTrace(_documentedError(e, path, 1), stackTrace);
+    }
   }
 
   /// The path of the file that [selectionSet] was read from.

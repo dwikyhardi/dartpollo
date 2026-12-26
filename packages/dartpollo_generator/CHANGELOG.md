@@ -23,6 +23,7 @@
 - An operation without a name is sent under the name that its classes have, which comes from the file name: `query { f }` in `viewer.graphql` is sent as `query viewer { f }`. Before, only the request had that name, so servers answered that the operation is unknown
 - When `schema` is a glob, the files it matches form one schema. Only the first file was read
 - The build stops with a clear message when no file of a `queries_glob` has an operation, as the documentation says. It wrote a library that does not compile
+- `generateDefinitions` throws its errors when it is called, as a `GenerationProcessError`. They came while the caller read the result
 
 ## 0.1.0-alpha.9
 
