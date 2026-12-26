@@ -65,29 +65,49 @@ class TypeDefinitionNodeVisitor extends RecursiveVisitor {
     super.visitEnumTypeDefinitionNode(node);
   }
 
-  /// The interfaces that `extend` adds to a type, and the types that it adds to
-  /// a union, by the name of the extended type.
-  final Map<String, Set<String>> extensions = {};
-
-  void _extend(NameNode type, List<NamedTypeNode> added) =>
-      (extensions[type.value] ??= {}).addAll(added.map((e) => e.name.value));
-
+  /// Adds what `extend` adds to a type to the definition of the type.
   @override
-  void visitObjectTypeExtensionNode(ObjectTypeExtensionNode node) {
-    _extend(node.name, node.interfaces);
-    super.visitObjectTypeExtensionNode(node);
-  }
-
-  @override
-  void visitInterfaceTypeExtensionNode(InterfaceTypeExtensionNode node) {
-    _extend(node.name, node.interfaces);
-    super.visitInterfaceTypeExtensionNode(node);
-  }
-
-  @override
-  void visitUnionTypeExtensionNode(UnionTypeExtensionNode node) {
-    _extend(node.name, node.types);
-    super.visitUnionTypeExtensionNode(node);
+  void visitDocumentNode(DocumentNode node) {
+    super.visitDocumentNode(node);
+    for (final extension in node.definitions.whereType<TypeExtensionNode>()) {
+      final name = extension.name.value;
+      final extended = switch ((types[name], extension)) {
+        (
+          final ObjectTypeDefinitionNode type,
+          ObjectTypeExtensionNode(:final interfaces, :final fields),
+        ) =>
+          ObjectTypeDefinitionNode(
+            name: type.name,
+            description: type.description,
+            directives: type.directives,
+            interfaces: [...type.interfaces, ...interfaces],
+            fields: [...type.fields, ...fields],
+          ),
+        (
+          final InterfaceTypeDefinitionNode type,
+          InterfaceTypeExtensionNode(:final interfaces, :final fields),
+        ) =>
+          InterfaceTypeDefinitionNode(
+            name: type.name,
+            description: type.description,
+            directives: type.directives,
+            interfaces: [...type.interfaces, ...interfaces],
+            fields: [...type.fields, ...fields],
+          ),
+        (
+          final UnionTypeDefinitionNode type,
+          UnionTypeExtensionNode(types: final members),
+        ) =>
+          UnionTypeDefinitionNode(
+            name: type.name,
+            description: type.description,
+            directives: type.directives,
+            types: [...type.types, ...members],
+          ),
+        _ => null,
+      };
+      if (extended != null) types[name] = extended;
+    }
   }
 
   /// Gets type definition node by type name
