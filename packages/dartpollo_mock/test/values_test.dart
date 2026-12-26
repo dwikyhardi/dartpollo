@@ -52,6 +52,22 @@ void main() {
     }
   });
 
+  test('a number between two others has two decimals when they fit', () async {
+    final mock = MockApi(
+      'type Query { all: [Rate!]! } type Rate { id: ID! rate: Float! }',
+      settings: const MockSettings(
+        types: {
+          'Rate': MockType(fields: {'rate': MockValue.between(1.125, 9)}),
+        },
+      ),
+    ).link();
+    final data = await mock.ask('{ all { rate } }');
+    for (final rate in (data['all']! as List).cast<Json>()) {
+      final value = rate['rate']! as double;
+      expect(value, double.parse(value.toStringAsFixed(2)));
+    }
+  });
+
   test('rules inside a fixed list give their value', () async {
     final mock = MockApi(
       '''

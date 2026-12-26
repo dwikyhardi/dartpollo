@@ -310,6 +310,33 @@ void main() {
     }
   });
 
+  test('a new object gets a free value of the rule for its ID', () async {
+    const codes = ['USD', 'EUR', 'GBP', 'JPY', 'IDR', 'SGD', 'AUD', 'CHF'];
+    final mock = MockApi(
+      '''
+        type Query { all: [Money!]! }
+        type Money { code: ID! text: String }
+        type Mutation { createMoney(text: String): Money! }
+      ''',
+      settings: const MockSettings(
+        types: {
+          'Money': MockType(
+            key: 'code',
+            count: 3,
+            fields: {'code': MockValue.oneOf(codes)},
+          ),
+        },
+      ),
+    ).link();
+    final start = mock.ids('Money').length;
+    for (var i = start; i < codes.length; i++) {
+      await mock.ask('mutation { createMoney(text: "x") { code } }');
+    }
+    expect(mock.ids('Money'), unorderedEquals(codes));
+    await mock.ask('mutation { createMoney(text: "x") { code } }');
+    expect(mock.ids('Money').toSet(), hasLength(codes.length + 1));
+  });
+
   test('a new object gets the time that the input left out', () async {
     final mock = MockApi('''
       scalar DateTime
