@@ -137,8 +137,10 @@ void main() {
         expect(userField.selectionSet, isNotNull);
 
         final nestedSelections = userField.selectionSet!.selections;
-        // AppendTypename only adds __typename at top level, not nested
-        expect(nestedSelections, hasLength(2)); // id, name
+        expect(
+          nestedSelections.map((s) => (s as FieldNode).name.value),
+          ['id', 'name', '__typename'],
+        );
       });
 
       test('should handle custom typename field name', () async {
@@ -372,8 +374,10 @@ void main() {
         expect(profileField.selectionSet, isNotNull);
 
         final nestedSelections = profileField.selectionSet!.selections;
-        // AppendTypename doesn't recurse into nested selections
-        expect(nestedSelections, hasLength(2)); // name, email
+        expect(
+          nestedSelections.map((s) => (s as FieldNode).name.value),
+          ['name', 'email', '__typename'],
+        );
       });
 
       test('should handle fragments with mixed transformers', () async {

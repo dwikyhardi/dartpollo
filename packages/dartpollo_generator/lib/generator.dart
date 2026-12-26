@@ -181,6 +181,18 @@ ClassProperty createClassProperty({
 }) {
   // Handle __typename field
   if (fieldName.name == context.schemaMap.typeNameField) {
+    // append_type_name adds the plain field beside an alias, so the alias
+    // needs its own property.
+    if (fieldAlias != null && context.schemaMap.appendTypeName) {
+      return ClassProperty(
+        type: TypeName(name: 'String'),
+        name: fieldAlias,
+        annotations: [
+          if (fieldAlias.namePrintable != fieldAlias.name)
+            "JsonKey(name: '${fieldAlias.name}')",
+        ],
+      );
+    }
     return ClassProperty(
       type: TypeName(name: 'String'),
       name: fieldName,

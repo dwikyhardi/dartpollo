@@ -131,29 +131,12 @@ class EnumGenerator {
             : [],
       );
     } else {
-      // For single enums, we'll return a String
-      // Create the JSON key annotation string with consistent ordering
-      final orderedEntries = <String>[];
-      if (jsonKeyAnnotation.containsKey('name')) {
-        orderedEntries.add('name: ${jsonKeyAnnotation['name']}');
-      }
-      if (jsonKeyAnnotation.containsKey('unknownEnumValue')) {
-        orderedEntries.add(
-          'unknownEnumValue: ${jsonKeyAnnotation['unknownEnumValue']}',
-        );
-      }
-      // Add any other entries
-      for (final entry in jsonKeyAnnotation.entries) {
-        if (entry.key != 'name' && entry.key != 'unknownEnumValue') {
-          orderedEntries.add('${entry.key}: ${entry.value}');
-        }
-      }
-      final jsonKey = orderedEntries.join(', ');
-
       return ClassProperty(
         type: TypeName(name: 'String', isNonNull: dartTypeName.isNonNull),
         name: name,
-        annotations: jsonKeyAnnotation.isEmpty ? [] : ['JsonKey($jsonKey)'],
+        annotations: name.namePrintable != name.name
+            ? ['JsonKey(name: \'${name.name}\')']
+            : [],
       );
     }
   }

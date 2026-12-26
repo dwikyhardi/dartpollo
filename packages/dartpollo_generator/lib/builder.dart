@@ -18,6 +18,7 @@ import 'package:source_gen/source_gen.dart';
 import 'generator.dart';
 import 'generator/data/library_definition.dart';
 import 'generator/errors.dart';
+import 'generator/graphql_helpers.dart';
 import 'generator/graphql_source.dart';
 import 'generator/print_helpers.dart';
 import 'optimization/batched_ast_processor.dart';
@@ -367,7 +368,12 @@ class GraphQLQueryBuilder implements SharedPartBuilder {
     // Apply transformations using BatchedASTProcessor for optimal performance
     final transformers = <TransformingVisitor>[];
     if (schemaMap.appendTypeName) {
-      transformers.add(AppendTypename(schemaMap.typeNameField));
+      transformers.add(
+        AppendTypename(
+          schemaMap.typeNameField,
+          subscriptionType: subscriptionTypeName(gqlSchema.first),
+        ),
+      );
     }
 
     if (transformers.isNotEmpty) {

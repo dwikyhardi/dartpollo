@@ -243,6 +243,25 @@ fragment F on Query { echo(text: "f\"\\") }
     expect(names(b), 'B');
   });
 
+  test('the root of a subscription gets no type name', () async {
+    final input = problemCase(
+      (
+        '',
+        'schema { query: Query subscription: Events } '
+            'type Query { n: Int } type Events { n: Int }',
+        'subscription S { ...F }',
+        'fragment F on Events { n }',
+        '',
+        null,
+      ),
+      options: '              append_type_name: true\n',
+    );
+    final response = await generate(input.buildYaml, input.files);
+    final [operation] = (response['operations']! as List)
+        .cast<Map<String, Object?>>();
+    expect(operation['text'], isNot(contains('__typename')));
+  });
+
   test(
     'the readable view is the same code, and the output is untouched',
     () async {

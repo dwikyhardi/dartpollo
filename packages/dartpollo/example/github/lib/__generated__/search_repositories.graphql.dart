@@ -10,7 +10,7 @@ factory SearchRepositories$Query$SearchResultItemConnection$SearchResultItem$Rep
 
 late String name;
 
-@override List<Object?> get props => [name];
+@override List<Object?> get props => [...super.props, name];
 
 @override Map<String, dynamic> toJson() => _$SearchRepositories$Query$SearchResultItemConnection$SearchResultItem$RepositoryToJson(this);
 

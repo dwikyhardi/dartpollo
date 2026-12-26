@@ -161,7 +161,12 @@ Spec classDefinitionToSpec(
         refer('EquatableMixin'),
         ...definition.mixins.map((i) => refer(i.namePrintable)),
       ])
-      ..methods.addAll([_propsMethod(props)])
+      ..methods.addAll([
+        _propsMethod([
+          if (definition.extension != null) '...super.props',
+          ...props,
+        ]),
+      ])
       ..extend = definition.extension != null
           ? refer(definition.extension!.namePrintable)
           : refer('JsonSerializable')

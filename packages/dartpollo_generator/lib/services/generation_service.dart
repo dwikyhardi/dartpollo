@@ -4,9 +4,11 @@ import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:dartpollo_generator/generator/ephemeral_data.dart';
 import 'package:dartpollo_generator/generator/errors.dart';
 import 'package:dartpollo_generator/generator/fragment_processor.dart';
+import 'package:dartpollo_generator/generator/graphql_helpers.dart' as gql;
 import 'package:dartpollo_generator/generator/helpers.dart';
 import 'package:dartpollo_generator/visitor/canonical_visitor.dart';
 import 'package:dartpollo_generator/visitor/generator_visitor.dart';
+import 'package:dartpollo_generator/visitor/typed_fragment_expander.dart';
 import 'package:gql/ast.dart';
 
 import 'file_service.dart';
@@ -254,6 +256,11 @@ class GenerationService {
       ], schemaMap.namingScheme),
     );
 
+    final classDefinitions = TypedFragmentExpander(
+      schemaService.typeVisitor,
+      definitions,
+    ).expand(parentType.name.value);
+
     // Create context for generation
     final context = Context(
       schema: schemaService.schema,
@@ -269,20 +276,21 @@ class GenerationService {
       currentClassName: null,
       generatedClasses: [],
       inputsClasses: [],
-      fragments: fragmentsCommon,
+      fragments: identical(classDefinitions, definitions)
+          ? fragmentsCommon
+          : classDefinitions.whereType<FragmentDefinitionNode>().toList(),
       usedEnums: {},
       usedInputObjects: {},
     );
 
     // Generate the query definition
     final visitor = GeneratorVisitor(context: context);
-    final documentDefinitions = DocumentNode(definitions: definitions)
-      ..accept(visitor);
+    DocumentNode(definitions: classDefinitions).accept(visitor);
 
     return QueryDefinition(
       name: name,
       operationName: operationName,
-      document: documentDefinitions,
+      document: DocumentNode(definitions: definitions),
       classes: [
         // Include enum definitions if convertEnumToString is false
         if (!schemaMap.convertEnumToString)
@@ -315,19 +323,10 @@ class GenerationService {
         suffix = 'Query';
     }
 
-    final rootTypeName =
-        (schemaService.schema.definitions
-                    .whereType<SchemaDefinitionNode>()
-                    .lastOrNull
-                    ?.operationTypes ??
-                [])
-            .firstWhereOrNull((e) => e.operation == operation.type)
-            ?.type
-            .name
-            .value ??
-        suffix;
-
-    return (rootTypeName, suffix);
+    return (
+      gql.rootTypeName(schemaService.schema, operation.type),
+      suffix,
+    );
   }
 
   /// Finds the parent type definition for a root type name.

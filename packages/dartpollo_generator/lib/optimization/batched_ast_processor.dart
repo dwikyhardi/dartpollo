@@ -655,17 +655,6 @@ class BatchedASTProcessor {
         }
       }
 
-      // AppendTypename-specific validation
-      final appendTypename = _getAppendTypenameTransformer(transformers);
-      if (appendTypename != null) {
-        _validateAppendTypenameTransformation(
-          original,
-          transformed,
-          appendTypename,
-          documentName,
-        );
-      }
-
       _logDebug(
         'Transformation correctness validation passed',
         context: {
@@ -689,61 +678,6 @@ class BatchedASTProcessor {
         validationStart,
       );
     }
-  }
-
-  /// Validate AppendTypename transformation specifically
-  void _validateAppendTypenameTransformation(
-    DocumentNode original,
-    DocumentNode transformed,
-    AppendTypename transformer,
-    String documentName,
-  ) {
-    final typeNameField = transformer.typeName;
-
-    // Check each operation definition for typename field
-    for (var i = 0; i < transformed.definitions.length; i++) {
-      final definition = transformed.definitions[i];
-
-      if (definition is OperationDefinitionNode) {
-        final hasTypenameField = _hasTypenameFieldInSelectionSet(
-          definition.selectionSet,
-          typeNameField,
-        );
-
-        if (!hasTypenameField) {
-          throw AppendTypenameProcessingError(
-            'Expected typename field "$typeNameField" not found in operation',
-            documentName: documentName,
-          );
-        }
-      } else if (definition is FragmentDefinitionNode) {
-        final hasTypenameField = _hasTypenameFieldInSelectionSet(
-          definition.selectionSet,
-          typeNameField,
-        );
-
-        if (!hasTypenameField) {
-          throw AppendTypenameProcessingError(
-            'Expected typename field "$typeNameField" not found in fragment "${definition.name.value}"',
-            documentName: documentName,
-            fragmentName: definition.name.value,
-          );
-        }
-      }
-    }
-  }
-
-  /// Check if a selection set contains the typename field
-  bool _hasTypenameFieldInSelectionSet(
-    SelectionSetNode selectionSet,
-    String typeNameField,
-  ) {
-    return selectionSet.selections.any((selection) {
-      if (selection is FieldNode) {
-        return selection.name.value == typeNameField;
-      }
-      return false;
-    });
   }
 
   /// Attempt to recover from batch processing failures
@@ -883,13 +817,6 @@ class BatchedASTProcessor {
   /// Check if any transformer in the list is an AppendTypename transformer
   bool _hasAppendTypenameTransformer(List<TransformingVisitor> transformers) {
     return transformers.any((transformer) => transformer is AppendTypename);
-  }
-
-  /// Get the AppendTypename transformer from the list
-  AppendTypename? _getAppendTypenameTransformer(
-    List<TransformingVisitor> transformers,
-  ) {
-    return transformers.whereType<AppendTypename>().firstOrNull;
   }
 
   /// Process documents batch with AppendTypename transformation
@@ -1154,7 +1081,7 @@ class BatchedASTProcessor {
   /// Get transformer-specific parameters for cache key generation
   String _getTransformerParams(TransformingVisitor transformer) {
     if (transformer is AppendTypename) {
-      return ':${transformer.typeName}';
+      return ':${transformer.typeName}:${transformer.subscriptionType}';
     }
     return '';
   }
@@ -1227,32 +1154,6 @@ class BatchedASTProcessor {
         transformed.typeCondition.on.name.value) {
       throw TransformationInconsistencyError(
         'Fragment type condition changed during transformation: ${original.typeCondition.on.name.value} -> ${transformed.typeCondition.on.name.value}',
-      );
-    }
-
-    // Validate AppendTypename-specific changes
-    final appendTypename = _getAppendTypenameTransformer(transformers);
-    if (appendTypename != null) {
-      _validateFragmentTypenameFieldsAdded(
-        transformed,
-        appendTypename.typeName,
-      );
-    }
-  }
-
-  /// Validate that typename fields were properly added to fragment
-  void _validateFragmentTypenameFieldsAdded(
-    FragmentDefinitionNode fragment,
-    String typeNameField,
-  ) {
-    // Check if the fragment has the typename field in its selection set
-    final hasTypenameField = fragment.selectionSet.selections
-        .whereType<FieldNode>()
-        .any((field) => field.name.value == typeNameField);
-
-    if (!hasTypenameField) {
-      throw AppendTypenameProcessingError(
-        'Expected typename field "$typeNameField" not found in fragment "${fragment.name.value}"',
       );
     }
   }
