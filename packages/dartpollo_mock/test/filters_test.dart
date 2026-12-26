@@ -128,4 +128,158 @@ void main() {
       expect(await idsOf(mock, 'pagination: {page: 2}'), range(21, 30));
     });
   });
+
+  group('paging names in a filter', () {
+    final mock = items(
+      'first: Int, after: String, before: String, count: Int, '
+      'filter: Where, where: Where, createdAt: Dates, pagination: Paging, '
+      'input: Input',
+      fields: 'count: Int! createdAt: DateTime! status: String! author: User!',
+      types: '''
+        type User { id: ID! size: Int! }
+        input Dates { after: DateTime before: DateTime }
+        input Numbers { max: Int gt: Int }
+        input Users { size: Int }
+        input Where {
+          count: Int createdAt: Dates created: Dates likes: Numbers
+          author: Users not: Where or: [Where!] status: String limit: Int
+        }
+        input Paging { first: Int after: String size: Int page: Int }
+        input Input { count: Int first: Int status: String filter: Where }
+      ''',
+      records: [
+        for (final (i, count) in [3, 7, 3, 7, 7, 3].indexed)
+          {
+            'count': count,
+            'createdAt': '2025-0${i + 1}-01T00:00:00Z',
+            'status': i < 4 ? 'A' : 'B',
+            'author': 'User-${i + 1}',
+          },
+      ],
+    );
+
+    test('compare dates', () async {
+      const date = '"2025-03-01T00:00:00Z"';
+      for (final name in const ['filter', 'where']) {
+        expect(
+          await idsOf(mock, '$name: {createdAt: {after: $date}}'),
+          range(4, 6),
+        );
+        expect(
+          await idsOf(mock, '$name: {createdAt: {before: $date}}'),
+          range(1, 2),
+        );
+      }
+      expect(await idsOf(mock, 'createdAt: {after: $date}'), range(4, 6));
+      expect(
+        await idsOf(mock, 'filter: {not: {createdAt: {after: $date}}}'),
+        range(1, 3),
+      );
+    });
+
+    test('compare numbers', () async {
+      const threes = ['P-1', 'P-3', 'P-6'];
+      expect(await idsOf(mock, 'filter: {count: 3}'), threes);
+      expect(await idsOf(mock, 'filter: {or: [{count: 3}]}'), threes);
+      expect(await idsOf(mock, 'filter: {not: {count: 7}}'), threes);
+      expect(await idsOf(mock, 'input: {filter: {count: 3}}'), threes);
+    });
+
+    test('belong to the related object', () async {
+      final data = await mock.ask('{ ps { author { size } } }');
+      final size =
+          (((data['ps']! as List)[4] as Json)['author']! as Json)['size'];
+      final found = await idsOf(mock, 'filter: {author: {size: $size}}');
+      expect(found, contains('P-5'));
+      expect(found.length, lessThan(6));
+    });
+
+    test('do nothing when the filter is not understood', () async {
+      expect(
+        await idsOf(mock, 'filter: {created: {after: "2025-03-01"}}'),
+        range(1, 6),
+      );
+      expect(await idsOf(mock, 'filter: {likes: {max: 2}}'), range(1, 6));
+    });
+
+    test('do not disturb the paging next to it', () async {
+      expect(
+        await idsOf(
+          mock,
+          'filter: {createdAt: {after: "2025-01-15T00:00:00Z"}}, '
+          'pagination: {first: 2}',
+        ),
+        ['P-2', 'P-3'],
+      );
+      expect(
+        await idsOf(mock, 'filter: {count: 3}, pagination: {size: 1, page: 2}'),
+        ['P-3'],
+      );
+      expect(await idsOf(mock, 'filter: {count: 7}, first: 2'), ['P-2', 'P-4']);
+    });
+
+    test('page when they are not in a filter', () async {
+      expect(await idsOf(mock, 'count: 2'), range(1, 2));
+      expect(await idsOf(mock, 'input: {first: 2, status: "B"}'), range(5, 6));
+      expect(await idsOf(mock, 'input: {count: 2}'), range(1, 2));
+      expect(await idsOf(mock, 'filter: {status: "A", limit: 3}'), range(1, 3));
+    });
+  });
+
+  test('after and before are cursors outside a filter', () async {
+    final mock = MockApi(
+      '''
+      type P { id: ID! createdAt: String! }
+      type Edge { cursor: String! node: P! }
+      type Page { edges: [Edge!]! }
+      input Paging { after: String before: String }
+      type Query {
+        ps(after: String, before: String, pagination: Paging): Page!
+      }
+      ''',
+      settings: const MockSettings(types: {'P': MockType(count: 5)}),
+    ).link();
+    Future<List<Json>> edges(String args) async {
+      final data = await mock.ask(
+        '{ ps$args { edges { cursor node { id } } } }',
+      );
+      return ((data['ps']! as Json)['edges']! as List).cast<Json>();
+    }
+
+    Object? id(Json edge) => (edge['node']! as Json)['id'];
+    final all = await edges('');
+    final second = '"${all[1]['cursor']}"';
+    final fourth = '"${all[3]['cursor']}"';
+    expect(
+      (await edges('(after: $second, before: $fourth)')).map(id),
+      ['P-3'],
+    );
+    expect(
+      (await edges('(pagination: {after: $second})')).map(id),
+      range(3, 5),
+    );
+    expect(await mock.errors('{ ps(after: "x") { edges { cursor } } }'), [
+      '"x" is not a cursor of this list.',
+    ]);
+  });
+
+  test('a filter works on the types of an interface', () async {
+    final mock = MockApi(
+      '''
+      interface Item { id: ID! count: Int! }
+      type A implements Item { id: ID! count: Int! }
+      type B implements Item { id: ID! count: Int! }
+      input Where { count: Int }
+      type Query { ps(filter: Where): [Item!]! }
+      ''',
+      settings: const MockSettings(
+        types: {
+          'A': MockType(count: 4, fields: {'count': 1}),
+          'B': MockType(count: 4, fields: {'count': 2}),
+        },
+      ),
+    ).link();
+    final data = await mock.ask('{ ps(filter: {count: 2}) { __typename } }');
+    expect(data['ps'], List.filled(4, {'__typename': 'B'}));
+  });
 }

@@ -772,7 +772,7 @@ class Objects {
   ) {
     final slice = Slice.of(
       items,
-      args,
+      Filter(this, shape.element).pagingOf(args),
       idOf: (item) => switch (item) {
         MockObject(:final type, :final id) when model.isEntity(type) => id,
         _ => null,
