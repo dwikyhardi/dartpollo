@@ -8,7 +8,6 @@ import 'package:collection/collection.dart';
 import 'package:dartpollo_mock/src/engine/document.dart';
 import 'package:dartpollo_mock/src/engine/execute.dart';
 import 'package:dartpollo_mock/src/engine/schema.dart';
-import 'package:gql/ast.dart';
 import 'package:test/test.dart';
 
 typedef Json = Map<String, Object?>;
@@ -40,24 +39,16 @@ void main() {
     test('${item['group']} #$index: $query $variables', () {
       final schema = schemas[item['schema']]!;
       final document = checkSource(schema, query);
-      final ExecutionResult result;
-      if (document.operations.length == 1 &&
-          document.operations.single.type == OperationType.subscription &&
-          document.errors.isEmpty) {
-        markTestSkipped('Subscriptions are refused before they run.');
-        return;
-      } else {
-        result = execute(
-          schema: schema,
-          document: document,
-          operationName: item['operationName'] as String?,
-          variables: variables,
-          root: item['root'] ?? root,
-          resolve: _resolve,
-          resolveType: (_, value) =>
-              value is Map ? value['__typename'] as String? : null,
-        );
-      }
+      final result = execute(
+        schema: schema,
+        document: document,
+        operationName: item['operationName'] as String?,
+        variables: variables,
+        root: item['root'] ?? root,
+        resolve: _resolve,
+        resolveType: (_, value) =>
+            value is Map ? value['__typename'] as String? : null,
+      );
       final actual = jsonDecode(jsonEncode(result.toJson())) as Json;
       final expected = item['expected']! as Json;
       if (expected.remove('syntax') == true) {

@@ -12,18 +12,14 @@ import 'values.dart';
 /// One field that needs a value.
 class FieldCall {
   FieldCall._(
-    this.schema,
     this.operation,
     this.parentType,
     this.source,
     this.field,
     this.args,
     this._path,
-    this._nodes,
-    this._executor,
   );
 
-  final Schema schema;
   final OperationDefinitionNode operation;
 
   /// The object type the field belongs to.
@@ -35,8 +31,6 @@ class FieldCall {
   final FieldDef field;
   final Map<String, Object?> args;
   final _Path _path;
-  final List<FieldNode> _nodes;
-  final _Execution _executor;
 
   /// Response keys and list positions from the root to this field.
   List<Object> get path => _path.toList();
@@ -46,33 +40,6 @@ class FieldCall {
 
   /// The name of the field in the response.
   String get responseKey => _path.key as String;
-
-  String? get operationName => operation.name?.value;
-
-  /// The names of the fields selected below this one, for any type.
-  Set<String> get selectedFields {
-    final names = <String>{};
-    final seen = <String>{};
-    void visit(SelectionSetNode set) {
-      for (final selection in set.selections) {
-        switch (selection) {
-          case FieldNode(:final name):
-            names.add(name.value);
-          case InlineFragmentNode(:final selectionSet):
-            visit(selectionSet);
-          case FragmentSpreadNode(:final name):
-            if (seen.add(name.value)) {
-              visit(_executor.document.fragments[name.value]!.selectionSet);
-            }
-        }
-      }
-    }
-
-    for (final node in _nodes) {
-      if (node.selectionSet case final set?) visit(set);
-    }
-    return names;
-  }
 }
 
 /// Thrown by a resolver to put an error on its field.
@@ -172,17 +139,6 @@ OperationDefinitionNode selectOperation(
 ) {
   final coerced = <String, Object?>{};
   final errors = <GraphQLError>[];
-  _coerceVariables(values, operation, inputs, coerced, errors);
-  return (coerced, errors);
-}
-
-void _coerceVariables(
-  InputValues values,
-  OperationDefinitionNode operation,
-  Map<String, Object?> inputs,
-  Map<String, Object?> coerced,
-  List<GraphQLError> errors,
-) {
   for (final definition in operation.variableDefinitions) {
     final name = definition.variable.name.value;
     final type = readTypeNode(definition.type);
@@ -221,6 +177,7 @@ void _coerceVariables(
     );
     if (!identical(value, invalid)) coerced[name] = value;
   }
+  return (coerced, errors);
 }
 
 String _printPath(List<Object> path) => path.isEmpty
@@ -418,19 +375,16 @@ class _Execution {
       final args = _arguments(node.arguments, field.args, '$type.$name');
       final Object? value;
       if (type.name.startsWith('__') || name.startsWith('__')) {
-        value = resolveIntrospection(schema, type, source, name, args);
+        value = resolveIntrospection(schema, source, name, args);
       } else {
         value = resolve(
           FieldCall._(
-            schema,
             operation,
             type,
             source,
             field,
             args,
             path,
-            nodes,
-            this,
           ),
         );
       }

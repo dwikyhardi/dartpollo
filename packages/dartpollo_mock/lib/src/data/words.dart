@@ -71,18 +71,17 @@ final List<String> streets = [
 ];
 
 /// City, region, country, country code, time zone, latitude and longitude.
-const List<
-  ({
-    String city,
-    String region,
-    String country,
-    String code,
-    String zone,
-    double latitude,
-    double longitude,
-  })
->
-places = [
+typedef Place = ({
+  String city,
+  String region,
+  String country,
+  String code,
+  String zone,
+  double latitude,
+  double longitude,
+});
+
+const List<Place> places = [
   (
     city: 'Jakarta',
     region: 'DKI Jakarta',

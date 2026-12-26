@@ -11,7 +11,6 @@ import 'source.dart';
 /// Resolves the fields of `__schema`, `__type` and the types below them.
 Object? resolveIntrospection(
   Schema schema,
-  SchemaType type,
   Object? source,
   String field,
   Map<String, Object?> args,
@@ -33,7 +32,6 @@ Object? resolveIntrospection(
       schema,
       of,
     ),
-    (TypeRef(), _) => null,
 
     (final SchemaType t, 'kind') => t.kind.graphqlName,
     (final SchemaType t, 'name') => t.name,
@@ -53,7 +51,6 @@ Object? resolveIntrospection(
       t.inputFields.values.where((f) => all || f.deprecationReason == null),
     (final SchemaType t, 'isOneOf') when t.kind == TypeKind.inputObject =>
       t.isOneOf,
-    (SchemaType(), _) => null,
 
     (final FieldDef f, 'name') => f.name,
     (final FieldDef f, 'description') => f.description,

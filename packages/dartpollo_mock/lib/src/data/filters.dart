@@ -6,8 +6,6 @@ import 'model.dart';
 import 'objects.dart';
 import 'samples.dart';
 
-String _plain(String name) => name.replaceAll('_', '').toLowerCase();
-
 /// Arguments that hold other arguments, such as `input` and `pagination`,
 /// with all values on one level. The outer value wins when names repeat.
 Map<String, Object?> flatten(Map<String, Object?> args) {
@@ -135,7 +133,7 @@ class Slice {
     final last = items.isEmpty ? null : cursorOf(items.length - 1);
     final pages = size < 1 ? 0 : (total / size).ceil();
     final page = size < 1 ? 1 : start ~/ size + 1;
-    return switch (_plain(name)) {
+    return switch (plainName(name)) {
       'total' ||
       'totalcount' ||
       'totalitems' ||
@@ -180,7 +178,7 @@ bool isPageValue(String name) => const {
   'total', 'totalcount', 'totalitems', 'totalresults', 'totalpages', //
   'hasnextpage', 'hasnext', 'hasmore', 'endcursor', 'nextcursor',
   'currentpage', 'pagecount', 'perpage', 'pagesize', 'nextpage',
-}.contains(_plain(name));
+}.contains(plainName(name));
 
 /// Compares objects with arguments such as `status` or `filter`.
 class Filter {
@@ -237,7 +235,7 @@ class Filter {
             value != '' &&
             !(inFilter && value is! int) &&
             !((inFilter || type != element) && field != null)) {
-          paging.putIfAbsent(_plain(name), () => value);
+          paging.putIfAbsent(plainName(name), () => value);
         }
       }
       // The outer value wins when names repeat.
@@ -269,7 +267,7 @@ class Filter {
   }) {
     for (final MapEntry(key: name, :value) in args.entries) {
       if (value == null) continue;
-      final plain = _plain(name);
+      final plain = plainName(name);
       switch (value) {
         case final List<Object?> options when plain == 'or':
           final maps = options.whereType<Map<String, Object?>>();
@@ -368,7 +366,7 @@ class Filter {
     final order = _order(actual, value);
     String text() => '$actual'.toLowerCase();
     String part() => '$value'.toLowerCase().replaceAll('%', '');
-    return switch (_plain(operator)) {
+    return switch (plainName(operator)) {
       'eq' || 'equals' || 'equal' || 'is' || 'equalto' => _same(actual, value),
       'ne' ||
       'neq' ||

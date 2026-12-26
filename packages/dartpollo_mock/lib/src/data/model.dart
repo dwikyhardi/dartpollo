@@ -128,10 +128,8 @@ class Model {
     for (final field in type.fields.values) {
       final parent = schema.types[field.type.named]!;
       if (field.type.isList ||
-          parent.kind != TypeKind.object ||
           parent.name == type.name ||
-          !isEntity(parent) ||
-          !parent.fields.values.any((f) => inverseOf(parent, f) == field)) {
+          !isInverse(type, field)) {
         continue;
       }
       final above = 1 + _depth(parent, seen);
@@ -332,7 +330,7 @@ List<String> singulars(String word) => [
   ],
 ];
 
-String _plainName(String name) => name.replaceAll('_', '').toLowerCase();
+String plainName(String name) => name.replaceAll('_', '').toLowerCase();
 
 const Set<String> sizeNames = {
   'first', 'limit', 'take', 'size', 'pagesize', 'perpage', 'count', 'max', //
@@ -346,7 +344,7 @@ const Set<String> afterNames = {
 const Set<String> beforeNames = {'before', 'beforecursor'};
 
 bool isPagingName(String name) {
-  final plain = _plainName(name);
+  final plain = plainName(name);
   return sizeNames.contains(plain) ||
       skipNames.contains(plain) ||
       pageNames.contains(plain) ||
@@ -358,4 +356,4 @@ bool isPagingName(String name) {
 bool isTotalName(String name) => const {
   'total', 'totalcount', 'totalitems', 'totalresults', 'totalpages', //
   'hasmore', 'hasnext', 'hasnextpage', 'nextcursor', 'pageinfo',
-}.contains(_plainName(name));
+}.contains(plainName(name));
