@@ -790,7 +790,10 @@ class Objects {
     final ids = model.idsOf(type);
     if (nth >= ids.length) return null;
     final id = ids[(nth + offset) % ids.length];
-    return store.isDeleted(type.name, id) ? null : object(type, id);
+    // A list of the query already starts with the created objects.
+    final isListed =
+        schema.isRoot(parent.type.name) && store.isCreated(type.name, id);
+    return isListed || store.isDeleted(type.name, id) ? null : object(type, id);
   }
 
   /// Cuts the page out of [items] that the arguments ask for.

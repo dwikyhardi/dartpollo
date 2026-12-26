@@ -116,4 +116,25 @@ void main() {
       'tags': {...tags, 'total': 30},
     });
   });
+
+  test('a list of a union shows a created object once', () async {
+    final mock = MockApi('''
+      type Query { all: [Item!]! books: [Book!]! shelf: Shelf! }
+      type Shelf { id: ID! items: [Item!]! }
+      union Item = Book | Film
+      type Book { id: ID! title: String! }
+      type Film { id: ID! }
+    ''').link();
+    const query = '{ all { ... on Book { id } ... on Film { id } } }';
+    Future<List<Object?>> ids() async => [
+      for (final item in ((await mock.ask(query))['all']! as List).cast<Json>())
+        item['id'],
+    ];
+    final before = await ids();
+    expect(before, contains('Book-1'));
+    mock.create('Book', {'id': 'Book-1', 'title': 'New'});
+    final after = await ids();
+    expect(after.first, 'Book-1');
+    expect(after, unorderedEquals(before));
+  });
 }
