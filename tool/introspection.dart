@@ -210,8 +210,8 @@ String introspectionJsonToSdl(String jsonString) {
     switch (kind) {
       case 'SCALAR':
         buffer.writeln('scalar $name');
-      case 'OBJECT':
-        buffer.write('type $name');
+      case 'OBJECT' || 'INTERFACE':
+        buffer.write('${kind == 'OBJECT' ? 'type' : 'interface'} $name');
         final interfaces =
             (type['interfaces'] as List?)?.cast<Map<String, dynamic>>() ?? [];
         if (interfaces.isNotEmpty) {
@@ -239,17 +239,6 @@ String introspectionJsonToSdl(String jsonString) {
           if (deprecation != null) buffer.write(' $deprecation');
           buffer.writeln();
         }
-        buffer.writeln('}');
-      case 'INTERFACE':
-        buffer.write('interface $name');
-        final interfaces =
-            (type['interfaces'] as List?)?.cast<Map<String, dynamic>>() ?? [];
-        if (interfaces.isNotEmpty) {
-          final names = interfaces.map(_typeRefToString).toList();
-          buffer.write(' implements ${names.join(' & ')}');
-        }
-        buffer.writeln(' {');
-        _writeFields(buffer, type['fields'] as List?);
         buffer.writeln('}');
       case 'UNION':
         final possibleTypes =

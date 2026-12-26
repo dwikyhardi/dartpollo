@@ -7,6 +7,8 @@ import 'package:dartpollo_annotation/schema/schema_options.dart';
 import 'package:dartpollo_generator/builder.dart';
 import 'package:dartpollo_generator/generator/fragment_processor.dart';
 import 'package:dartpollo_generator/generator/graphql_source.dart';
+import 'package:dartpollo_generator/generator/helpers.dart'
+    show graphqlStringContent;
 import 'package:dartpollo_generator/optimization/batched_ast_processor.dart';
 import 'package:dartpollo_generator/transformer/add_typename_transformer.dart';
 import 'package:glob/glob.dart';
@@ -166,18 +168,7 @@ Future<List<Map<String, Object?>>> _mappingOperations(
 class _SendableText extends TransformingVisitor {
   @override
   StringValueNode visitStringValueNode(StringValueNode node) => StringValueNode(
-    value: node.value.replaceAllMapped(
-      RegExp(r'["\\\x00-\x1f]'),
-      (match) => switch (match[0]!) {
-        '"' => r'\"',
-        r'\' => r'\\',
-        '\n' => r'\n',
-        '\r' => r'\r',
-        '\t' => r'\t',
-        final other =>
-          '\\u${other.codeUnitAt(0).toRadixString(16).padLeft(4, '0')}',
-      },
-    ),
+    value: graphqlStringContent(node.value),
     isBlock: false,
   );
 }

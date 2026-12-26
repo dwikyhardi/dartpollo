@@ -1,4 +1,4 @@
-import { chromium, type Browser, type BrowserContextOptions, type LaunchOptions, type Page } from 'playwright-core';
+import { chromium, type Browser, type BrowserContextOptions, type Page } from 'playwright-core';
 
 /** Everything a browser context did on the network, and what went wrong. */
 export interface Recording {
@@ -15,8 +15,7 @@ export interface Recording {
 }
 
 /** Starts the installed Chrome without a window. Nothing is downloaded. */
-export const startBrowser = (options: LaunchOptions = {}): Promise<Browser> =>
-  chromium.launch({ channel: 'chrome', ...options });
+export const startBrowser = (): Promise<Browser> => chromium.launch({ channel: 'chrome' });
 
 /** Opens a page in a new, empty profile and records it from before its first request. */
 export async function openPage(

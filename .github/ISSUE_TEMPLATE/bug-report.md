@@ -7,8 +7,6 @@ assignees: ''
 
 ---
 
-**Before reporting a bug, please test the beta branch!**
-
 ## Bug description
 Please describe what happened wrong and the expected behaviour/output.
 
