@@ -59,7 +59,6 @@ class GeneratorVisitor extends RecursiveVisitor {
     }
 
     final partOfUnion = nextContext.ofUnion != null;
-    if (partOfUnion) {}
 
     final name = ClassName.fromPath(path: nextContext.fullPathName());
     logFn(
@@ -247,8 +246,7 @@ class GeneratorVisitor extends RecursiveVisitor {
         leafType.name.value,
       );
 
-      if (scalar?.customParserImport != null &&
-          leafType.name.value == scalar?.graphQLType) {
+      if (scalar?.customParserImport != null) {
         final graphqlTypeName = gql.buildTypeName(
           type,
           context.options,

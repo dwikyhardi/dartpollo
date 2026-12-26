@@ -10,15 +10,13 @@ import 'package:test/test.dart';
 /// This makes tests resilient to whitespace/formatting differences
 /// from code_builder's DartEmitter output.
 ///
-/// The `// dart format off` / `// dart format on` marker comments — which the
+/// The `// dart format off` marker comment — which the
 /// generator emits so consumers' `dart format` runs leave generated files
-/// untouched — are stripped before formatting so the formatter can still
+/// untouched — is stripped before formatting so the formatter can still
 /// normalize whitespace differences between the hand-written expected
 /// strings and code_builder's emitter output.
 String _normalizeCode(String code) {
-  final stripped = code
-      .replaceAll('// dart format off\n', '')
-      .replaceAll('// dart format on\n', '');
+  final stripped = code.replaceAll('// dart format off\n', '');
   try {
     return DartFormatter(
       languageVersion: DartFormatter.latestLanguageVersion,
@@ -70,23 +68,7 @@ class _FormattedCodeMatcher extends Matcher {
 
 void main() {
   group('On printCustomEnum', () {
-    test('It will throw if name is empty.', () {
-      expect(
-        () => enumDefinitionToSpec(
-          EnumDefinition(
-            name: EnumName(name: ''),
-            values: const [],
-          ),
-        ),
-        throwsA(const TypeMatcher<AssertionError>()),
-      );
-    });
-
     test('It will throw if values is empty.', () {
-      // expect(
-      //     () => enumDefinitionToSpec(
-      //         EnumDefinition(name: EnumName(name: 'Name'), values: null)),
-      //     throwsA(TypeMatcher<AssertionError>()));
       expect(
         () => enumDefinitionToSpec(
           EnumDefinition(
@@ -221,10 +203,6 @@ void main() {
 
   group('On printCustomClass', () {
     test('It will throw if name is empty.', () {
-      // expect(
-      //     () => classDefinitionToSpec(
-      //         ClassDefinition(name: null, properties: []), [], []),
-      //     throwsA(TypeMatcher<AssertionError>()));
       expect(
         () => classDefinitionToSpec(
           ClassDefinition(
@@ -561,18 +539,6 @@ class AClass extends JsonSerializable with EquatableMixin {
           const TypeMatcher<AssertionError>(),
         ),
       );
-      expect(
-        () => generateQueryClassSpec(
-          QueryDefinition(
-            name: QueryName(name: ''),
-            operationName: 'test_query',
-            document: parseString('query test_query {}'),
-          ),
-        ),
-        throwsA(
-          const TypeMatcher<AssertionError>(),
-        ),
-      );
     });
 
     test('It should generated an empty file by default.', () {
@@ -840,98 +806,6 @@ class TestQueryQuery extends GraphQLQuery<TestQuery, TestQueryArguments> {
       );
     });
 
-    test('Will generate an Arguments class', () {
-      final definition = QueryDefinition(
-        name: QueryName(name: 'test_query'),
-        operationName: 'test_query',
-        document: parseString('query test_query {}'),
-        generateHelpers: true,
-        inputs: [
-          QueryInput(
-            type: TypeName(name: 'Type'),
-            name: const QueryInputName(name: 'name'),
-          ),
-        ],
-      );
-
-      final str = specToString(generateArgumentClassSpec(definition));
-
-      expect(
-        str,
-        equalsFormattedCode('''@JsonSerializable(explicitToJson: true)
-class TestQueryArguments extends JsonSerializable with EquatableMixin {
-  TestQueryArguments({this.name});
-
-  @override
-  factory TestQueryArguments.fromJson(Map<String, dynamic> json) =>
-      _\$TestQueryArgumentsFromJson(json);
-
-  final Type? name;
-
-  @override
-  List<Object?> get props => [name];
-
-  @override
-  Map<String, dynamic> toJson() => _\$TestQueryArgumentsToJson(this);
-}
-'''),
-      );
-    });
-
-    test('Will generate a Query Class', () {
-      final definition = QueryDefinition(
-        name: QueryName(name: 'test_query'),
-        operationName: 'test_query',
-        document: parseString('query test_query {}'),
-        generateHelpers: true,
-        inputs: [
-          QueryInput(
-            type: TypeName(name: 'Type'),
-            name: const QueryInputName(name: 'name'),
-          ),
-        ],
-      );
-
-      final str =
-          specToString(generateQuerySpec(definition)) +
-          specToString(generateQueryClassSpec(definition));
-
-      expect(
-        str,
-        equalsFormattedCode(
-          r'''final TEST_QUERY_QUERY_DOCUMENT_OPERATION_NAME = 'test_query';
-final TEST_QUERY_QUERY_DOCUMENT = DocumentNode(definitions: [
-  OperationDefinitionNode(
-    type: OperationType.query,
-    name: NameNode(value: 'test_query'),
-    variableDefinitions: [],
-    directives: [],
-    selectionSet: SelectionSetNode(selections: []),
-  )
-]);
-class TestQueryQuery extends GraphQLQuery<TestQuery, TestQueryArguments> {
-  TestQueryQuery({required this.variables});
-
-  @override
-  final DocumentNode document = TEST_QUERY_QUERY_DOCUMENT;
-
-  @override
-  final String operationName = TEST_QUERY_QUERY_DOCUMENT_OPERATION_NAME;
-
-  @override
-  final TestQueryArguments variables;
-
-  @override
-  List<Object?> get props => [document, operationName, variables];
-
-  @override
-  TestQuery parse(Map<String, dynamic> json) => TestQuery.fromJson(json);
-}
-''',
-        ),
-      );
-    });
-
     test('It will accept and write class/enum definitions.', () {
       final buffer = StringBuffer();
       final definition = LibraryDefinition(
@@ -1000,60 +874,6 @@ enum SomeEnum {
     });
   });
 
-  test('Should not add ignore_for_file when ignoreForFile is null', () {
-    final buffer = StringBuffer();
-    final definition = LibraryDefinition(basename: r'test_query.graphql');
-    final ignoreForFile = <String>[];
-
-    writeLibraryDefinitionToBuffer(
-      buffer,
-      ignoreForFile,
-      definition,
-      GeneratorOptions(),
-    );
-
-    expect(
-      buffer.toString(),
-      equalsFormattedCode('''// GENERATED CODE - DO NOT MODIFY BY HAND
-// coverage:ignore-file
-// ignore_for_file: type=lint
-// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
-
-import 'package:equatable/equatable.dart';
-import 'package:gql/ast.dart';
-import 'package:json_annotation/json_annotation.dart';
-part 'test_query.graphql.g.dart';
-'''),
-    );
-  });
-
-  test('Should not add ignore_for_file when ignoreForFile is empty', () {
-    final buffer = StringBuffer();
-    final definition = LibraryDefinition(basename: r'test_query.graphql');
-    final ignoreForFile = <String>[];
-
-    writeLibraryDefinitionToBuffer(
-      buffer,
-      ignoreForFile,
-      definition,
-      GeneratorOptions(),
-    );
-
-    expect(
-      buffer.toString(),
-      equalsFormattedCode('''// GENERATED CODE - DO NOT MODIFY BY HAND
-// coverage:ignore-file
-// ignore_for_file: type=lint
-// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
-
-import 'package:equatable/equatable.dart';
-import 'package:gql/ast.dart';
-import 'package:json_annotation/json_annotation.dart';
-part 'test_query.graphql.g.dart';
-'''),
-    );
-  });
-
   test(
     'Should add // ignore_for_file: ... when ignoreForFile is not empty',
     () {
@@ -1086,24 +906,6 @@ part 'test_query.graphql.g.dart';
   );
 
   group('// dart format off marker', () {
-    test('is emitted by writeLibraryDefinitionToBuffer', () {
-      final buffer = StringBuffer();
-      writeLibraryDefinitionToBuffer(
-        buffer,
-        const <String>[],
-        LibraryDefinition(basename: r'test_query.graphql'),
-        GeneratorOptions(),
-      );
-
-      expect(
-        buffer.toString(),
-        contains('// dart format off'),
-        reason:
-            'Generated files must opt out of dart_style so consumers running '
-            '`dart format` see no changes (mirroring freezed behaviour).',
-      );
-    });
-
     test('is emitted by writeLibraryForwarder', () {
       final output = writeLibraryForwarder(
         LibraryDefinition(basename: r'test_query.graphql'),

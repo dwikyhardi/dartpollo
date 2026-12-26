@@ -27,20 +27,16 @@ TypeDefinitionNode getTypeByName(
   TypeDefinitionNodeVisitor typeDefinitionNodeVisitor,
   TypeNode typeNode,
 ) {
-  late NamedTypeNode namedNode;
-
   if (typeNode is ListTypeNode) {
     return getTypeByName(typeDefinitionNodeVisitor, typeNode.type);
   }
 
-  if (typeNode is NamedTypeNode) {
-    namedNode = typeNode;
-  }
+  final name = (typeNode as NamedTypeNode).name.value;
 
-  final type = typeDefinitionNodeVisitor.getByName(namedNode.name.value);
+  final type = typeDefinitionNodeVisitor.getByName(name);
 
   if (type == null) {
-    throw Exception('''Type ${namedNode.name.value} was not found in schema.
+    throw Exception('''Type $name was not found in schema.
 Make sure your query is correct and your schema is updated.''');
   }
 
@@ -82,11 +78,10 @@ TypeName buildTypeName(
         return TypeName(name: type.name.value, isNonNull: node.isNonNull);
       }
 
-      if (replaceLeafWith != null) {
-        return TypeName(name: replaceLeafWith.name, isNonNull: node.isNonNull);
-      } else {
-        return TypeName(name: type.name.value, isNonNull: node.isNonNull);
-      }
+      return TypeName(
+        name: replaceLeafWith?.name ?? type.name.value,
+        isNonNull: node.isNonNull,
+      );
     }
 
     return TypeName(name: node.name.value, isNonNull: node.isNonNull);

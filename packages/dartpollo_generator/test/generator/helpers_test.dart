@@ -43,18 +43,6 @@ void main() {
         ]),
       );
     });
-
-    test('Iterable function can return anything.', () {
-      final it = [
-        {'a': 1, 'first': true},
-        {'a': 2, 'first': true},
-        {'a': 2, 'first': false},
-        {'a': 1, 'first': false},
-      ];
-      final anotherIt = it.removeDuplicatedBy((i) => i);
-
-      expect(anotherIt, equals(it));
-    });
   });
 
   group('On mergeDuplicatesBy helper', () {

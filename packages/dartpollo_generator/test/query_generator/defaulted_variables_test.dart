@@ -1,40 +1,19 @@
 import 'dart:convert';
-import 'dart:isolate';
 
 import 'package:build/build.dart';
 import 'package:build_test/build_test.dart';
-import 'package:dartpollo_generator/builder.dart';
 import 'package:json_serializable/builder.dart';
 import 'package:test/test.dart';
+
+import '../helpers.dart';
 
 /// Builds [schema] and [query] with dartpollo and then json_serializable, and
 /// gives the generated library as one file.
 Future<String> _build(String schema, String query) async {
-  late String library;
-  await testBuilder(
-    graphQLQueryBuilder(
-      const BuilderOptions({
-        'schema_mapping': [
-          {
-            'schema': 'api.schema.graphql',
-            'queries_glob': 'queries/**.graphql',
-          },
-        ],
-      }),
-    ),
-    {'a|api.schema.graphql': schema, 'a|queries/query.graphql': query},
-    outputs: {
-      'a|lib/__generated__/**.graphql.dart': decodedMatches(
-        predicate<String>((text) {
-          library = text.replaceFirst(
-            RegExp("part '[^']*';"),
-            "part 'q.g.dart';",
-          );
-          return true;
-        }),
-      ),
-    },
-  );
+  final library = (await generateText({
+    'a|api.schema.graphql': schema,
+    'a|queries/query.graphql': query,
+  })).replaceFirst(RegExp("part '[^']*';"), "part 'q.g.dart';");
 
   late String part;
   // json_serializable resolves the imports of the library.
@@ -66,24 +45,14 @@ import 'dart:isolate';
 $library
 void main(List<String> _, SendPort port) => port.send(jsonEncode($arguments.toJson()));
 ''';
-  final port = ReceivePort();
-  await Isolate.spawnUri(
-    Uri.dataFromString(
+  return jsonDecode(
+    await runProgram(
       program.replaceFirst(
         "import 'package:dartpollo/dartpollo.dart';",
         "import 'dart:convert';\nimport 'package:dartpollo/dartpollo.dart';",
       ),
-      mimeType: 'application/dart',
-      encoding: utf8,
     ),
-    [],
-    port.sendPort,
-    onError: port.sendPort,
-    packageConfig: await Isolate.packageConfig,
   );
-  final answer = await port.first;
-  port.close();
-  return answer is String ? jsonDecode(answer) : throw StateError('$answer');
 }
 
 void main() {

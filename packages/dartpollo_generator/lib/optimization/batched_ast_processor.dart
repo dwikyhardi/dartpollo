@@ -835,7 +835,6 @@ class BatchedASTProcessor {
     );
 
     final results = <DocumentNode>[];
-    final failedDocuments = <String>[];
 
     // Separate AppendTypename transformers from others for proper sequencing
     final appendTypenameTransformers = transformers
@@ -849,89 +848,62 @@ class BatchedASTProcessor {
       final doc = documents[i];
       final documentName = 'document_$i';
 
-      try {
-        final docKey = _generateDocumentKey(doc);
-        final cacheKey = '$docKey|${_generateTransformersKey(transformers)}';
+      final docKey = _generateDocumentKey(doc);
+      final cacheKey = '$docKey|${_generateTransformersKey(transformers)}';
 
-        // Check AppendTypename-specific cache
-        if (_appendTypenameCache[cacheKey] case (
-          final source,
-          final cached,
-        ) when source == doc) {
-          _metrics.cacheHits++;
-          results.add(cached);
-          continue;
-        }
-
-        _metrics.cacheMisses++;
-
-        // Apply transformations with proper sequencing:
-        // 1. Apply other transformers first
-        // 2. Apply AppendTypename transformers last to ensure they work on the final structure
-        var transformed = doc;
-
-        // Apply non-AppendTypename transformers first
-        for (final transformer in otherTransformers) {
-          try {
-            transformed = _applyTransformerToDocument(transformed, transformer);
-          } catch (e) {
-            throw AppendTypenameProcessingError(
-              'Failed to apply transformer ${transformer.runtimeType}',
-              documentName: documentName,
-              originalError: e,
-            );
-          }
-        }
-
-        // Apply AppendTypename transformers last
-        for (final transformer in appendTypenameTransformers) {
-          try {
-            transformed = _applyTransformerToDocument(transformed, transformer);
-          } catch (e) {
-            throw AppendTypenameProcessingError(
-              'Failed to apply AppendTypename transformer',
-              documentName: documentName,
-              originalError: e,
-            );
-          }
-        }
-
-        // Validate transformation result
-        _validateTransformationCorrectness(
-          doc,
-          transformed,
-          transformers,
-          documentName,
-        );
-
-        _appendTypenameCache[cacheKey] = (doc, transformed);
-        results.add(transformed);
-      } on Exception catch (e) {
-        failedDocuments.add(documentName);
-        _logError(
-          'Failed to process document with AppendTypename',
-          e,
-          context: {
-            'documentName': documentName,
-            'documentIndex': i,
-          },
-        );
-
-        // For individual document failures, add original document and continue
-        // This allows partial batch success
-        results.add(doc);
+      // Check AppendTypename-specific cache
+      if (_appendTypenameCache[cacheKey] case (
+        final source,
+        final cached,
+      ) when source == doc) {
+        _metrics.cacheHits++;
+        results.add(cached);
+        continue;
       }
-    }
 
-    if (failedDocuments.isNotEmpty) {
-      _logError(
-        'Some documents failed AppendTypename processing',
-        null,
-        context: {
-          'failedDocuments': failedDocuments,
-          'totalDocuments': documents.length,
-        },
+      _metrics.cacheMisses++;
+
+      // Apply transformations with proper sequencing:
+      // 1. Apply other transformers first
+      // 2. Apply AppendTypename transformers last to ensure they work on the final structure
+      var transformed = doc;
+
+      // Apply non-AppendTypename transformers first
+      for (final transformer in otherTransformers) {
+        try {
+          transformed = _applyTransformerToDocument(transformed, transformer);
+        } catch (e) {
+          throw AppendTypenameProcessingError(
+            'Failed to apply transformer ${transformer.runtimeType}',
+            documentName: documentName,
+            originalError: e,
+          );
+        }
+      }
+
+      // Apply AppendTypename transformers last
+      for (final transformer in appendTypenameTransformers) {
+        try {
+          transformed = _applyTransformerToDocument(transformed, transformer);
+        } catch (e) {
+          throw AppendTypenameProcessingError(
+            'Failed to apply AppendTypename transformer',
+            documentName: documentName,
+            originalError: e,
+          );
+        }
+      }
+
+      // Validate transformation result
+      _validateTransformationCorrectness(
+        doc,
+        transformed,
+        transformers,
+        documentName,
       );
+
+      _appendTypenameCache[cacheKey] = (doc, transformed);
+      results.add(transformed);
     }
 
     return results;
@@ -953,109 +925,58 @@ class BatchedASTProcessor {
     );
 
     final results = <FragmentDefinitionNode>[];
-    final failedFragments = <String>[];
 
     // Separate AppendTypename transformers from others for proper sequencing
     final appendTypenameTransformers = transformers
         .whereType<AppendTypename>()
-        .toList();
-    final otherTransformers = transformers
-        .where((t) => t is! AppendTypename)
         .toList();
 
     for (var i = 0; i < fragments.length; i++) {
       final fragment = fragments[i];
       final fragmentName = fragment.name.value;
 
-      try {
-        final fragmentKey = _generateFragmentKey(fragment);
-        final cacheKey =
-            '$fragmentKey|${_generateTransformersKey(transformers)}';
+      final fragmentKey = _generateFragmentKey(fragment);
+      final cacheKey = '$fragmentKey|${_generateTransformersKey(transformers)}';
 
-        // Check fragment AppendTypename-specific cache
-        if (_fragmentAppendTypenameCache[cacheKey] case (
-          final source,
-          final cached,
-        ) when source == fragment) {
-          _metrics.cacheHits++;
-          results.add(cached);
-          continue;
-        }
+      // Check fragment AppendTypename-specific cache
+      if (_fragmentAppendTypenameCache[cacheKey] case (
+        final source,
+        final cached,
+      ) when source == fragment) {
+        _metrics.cacheHits++;
+        results.add(cached);
+        continue;
+      }
 
-        _metrics.cacheMisses++;
+      _metrics.cacheMisses++;
 
-        // Apply transformations with proper sequencing to maintain consistency with document processing
-        var transformed = fragment;
+      // Apply transformations with proper sequencing to maintain consistency with document processing
+      var transformed = fragment;
 
-        // Apply non-AppendTypename transformers first
-        for (final transformer in otherTransformers) {
-          // Only apply transformers that can handle fragments
-          if (_canTransformerHandleFragment(transformer)) {
-            try {
-              transformed = _applyTransformerToFragment(
-                transformed,
-                transformer,
-              );
-            } catch (e) {
-              throw AppendTypenameProcessingError(
-                'Failed to apply transformer ${transformer.runtimeType} to fragment',
-                fragmentName: fragmentName,
-                originalError: e,
-              );
-            }
-          }
-        }
-
-        // Apply AppendTypename transformers last to ensure they work on the final structure
-        for (final transformer in appendTypenameTransformers) {
-          try {
-            transformed = _applyTransformerToFragment(transformed, transformer);
-          } catch (e) {
-            throw AppendTypenameProcessingError(
-              'Failed to apply AppendTypename transformer to fragment',
-              fragmentName: fragmentName,
-              originalError: e,
-            );
-          }
-        }
-
-        // Validate fragment transformation result
-        if (enableValidation) {
-          _validateFragmentTransformationResult(
-            fragment,
-            transformed,
-            transformers,
+      // Apply AppendTypename transformers last to ensure they work on the final structure
+      for (final transformer in appendTypenameTransformers) {
+        try {
+          transformed = _applyTransformerToFragment(transformed, transformer);
+        } catch (e) {
+          throw AppendTypenameProcessingError(
+            'Failed to apply AppendTypename transformer to fragment',
+            fragmentName: fragmentName,
+            originalError: e,
           );
         }
-
-        _fragmentAppendTypenameCache[cacheKey] = (fragment, transformed);
-        results.add(transformed);
-      } on Exception catch (e) {
-        failedFragments.add(fragmentName);
-        _logError(
-          'Failed to process fragment with AppendTypename',
-          e,
-          context: {
-            'fragmentName': fragmentName,
-            'fragmentIndex': i,
-          },
-        );
-
-        // For individual fragment failures, add original fragment and continue
-        // This allows partial batch success
-        results.add(fragment);
       }
-    }
 
-    if (failedFragments.isNotEmpty) {
-      _logError(
-        'Some fragments failed AppendTypename processing',
-        null,
-        context: {
-          'failedFragments': failedFragments,
-          'totalFragments': fragments.length,
-        },
-      );
+      // Validate fragment transformation result
+      if (enableValidation) {
+        _validateFragmentTransformationResult(
+          fragment,
+          transformed,
+          transformers,
+        );
+      }
+
+      _fragmentAppendTypenameCache[cacheKey] = (fragment, transformed);
+      results.add(transformed);
     }
 
     return results;

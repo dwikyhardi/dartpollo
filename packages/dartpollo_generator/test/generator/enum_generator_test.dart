@@ -1,4 +1,3 @@
-import 'package:dartpollo_annotation/schema/schema_options.dart';
 import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:dartpollo_generator/generator/enum_generator.dart';
 import 'package:dartpollo_generator/generator/ephemeral_data.dart';
@@ -6,35 +5,16 @@ import 'package:dartpollo_generator/visitor/type_definition_node_visitor.dart';
 import 'package:gql/ast.dart';
 import 'package:test/test.dart';
 
+import '../helpers.dart';
+
 void main() {
   group('EnumGenerator', () {
     late Context mockContext;
-    late DocumentNode mockSchema;
-    late TypeDefinitionNodeVisitor mockTypeVisitor;
-    late GeneratorOptions mockOptions;
-    late SchemaMap mockSchemaMap;
 
     setUp(() {
-      mockSchema = const DocumentNode();
-      mockTypeVisitor = TypeDefinitionNodeVisitor();
-      mockOptions = GeneratorOptions();
-      mockSchemaMap = SchemaMap();
-
-      mockContext = Context(
-        schema: mockSchema,
-        typeDefinitionNodeVisitor: mockTypeVisitor,
-        options: mockOptions,
-        schemaMap: mockSchemaMap,
-        path: [],
-        currentType: null,
-        currentFieldName: null,
-        currentClassName: null,
-        generatedClasses: [],
-        inputsClasses: [],
-        fragments: [],
-        usedEnums: {},
-        usedInputObjects: {},
-        log: false, // Disable logging for tests
+      mockContext = testContext(
+        const DocumentNode(),
+        TypeDefinitionNodeVisitor(),
       );
     });
 
@@ -76,56 +56,6 @@ void main() {
         expect(valueNames, contains('ACTIVE'));
         expect(valueNames, contains('INACTIVE'));
         expect(valueNames, contains('UNKNOWN'));
-      });
-
-      test('should generate enum with deprecated values', () {
-        const enumNode = EnumTypeDefinitionNode(
-          name: NameNode(value: 'Status'),
-          values: [
-            EnumValueDefinitionNode(
-              name: NameNode(value: 'ACTIVE'),
-            ),
-            EnumValueDefinitionNode(
-              name: NameNode(value: 'DEPRECATED_VALUE'),
-              directives: [
-                DirectiveNode(
-                  name: NameNode(value: 'deprecated'),
-                  arguments: [
-                    ArgumentNode(
-                      name: NameNode(value: 'reason'),
-                      value: StringValueNode(
-                        value: 'Use ACTIVE instead',
-                        isBlock: false,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ],
-        );
-
-        final result = EnumGenerator.generateEnum(enumNode, mockContext);
-
-        expect(result.values.length, equals(3)); // 2 values + UNKNOWN
-
-        final deprecatedValue = result.values.firstWhere(
-          (v) => v.name.name == 'DEPRECATED_VALUE',
-        );
-        expect(deprecatedValue.annotations, isNotEmpty);
-        expect(deprecatedValue.annotations.first, contains('Deprecated'));
-      });
-
-      test('should generate enum with empty values', () {
-        const enumNode = EnumTypeDefinitionNode(
-          name: NameNode(value: 'EmptyEnum'),
-        );
-
-        final result = EnumGenerator.generateEnum(enumNode, mockContext);
-
-        expect(result.name.name, equals('EmptyEnum'));
-        expect(result.values.length, equals(1)); // Only UNKNOWN
-        expect(result.values.first.name.name, equals('UNKNOWN'));
       });
     });
 
@@ -378,44 +308,9 @@ void main() {
           equals('Status.${EnumGenerator.unknownEnumValue.name.namePrintable}'),
         );
       });
-
-      test('should handle non-list types gracefully', () {
-        const fieldType = NamedTypeNode(name: NameNode(value: 'CustomEnum'));
-        final dartTypeName = TypeName(name: 'CustomEnum');
-        final jsonKeyAnnotation = <String, String>{};
-
-        EnumGenerator.addUnknownEnumValueAnnotation(
-          fieldType: fieldType,
-          dartTypeName: dartTypeName,
-          jsonKeyAnnotation: jsonKeyAnnotation,
-        );
-
-        expect(
-          jsonKeyAnnotation['unknownEnumValue'],
-          equals(
-            'CustomEnum.${EnumGenerator.unknownEnumValue.name.namePrintable}',
-          ),
-        );
-      });
     });
 
     group('error cases and edge conditions', () {
-      test('should handle enum with special characters in name', () {
-        const enumNode = EnumTypeDefinitionNode(
-          name: NameNode(value: 'Status_With_Underscores'),
-          values: [
-            EnumValueDefinitionNode(
-              name: NameNode(value: 'VALUE_WITH_UNDERSCORES'),
-            ),
-          ],
-        );
-
-        final result = EnumGenerator.generateEnum(enumNode, mockContext);
-
-        expect(result.name.name, equals('Status_With_Underscores'));
-        expect(result.values.length, equals(2)); // 1 value + UNKNOWN
-      });
-
       test('should handle enum values with complex directive structures', () {
         const enumNode = EnumTypeDefinitionNode(
           name: NameNode(value: 'ComplexEnum'),

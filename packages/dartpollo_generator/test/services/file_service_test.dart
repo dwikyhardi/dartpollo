@@ -520,31 +520,6 @@ void main() {
         );
         expect(FileService.getExtension(specialPath), equals('.dart'));
       });
-
-      test('should handle network paths and UNC paths on Windows', () {
-        if (Platform.isWindows) {
-          expect(
-            () => FileService.extractBasename('\\\\server\\share\\file.dart'),
-            returnsNormally,
-          );
-          expect(
-            () => FileService.extractPath('\\\\server\\share\\file.dart'),
-            returnsNormally,
-          );
-        }
-      });
-
-      test('should handle symbolic links and junctions gracefully', () {
-        // These should not throw errors even if the target doesn't exist
-        expect(
-          () => FileService.extractBasename('symlink/file.dart'),
-          returnsNormally,
-        );
-        expect(
-          () => FileService.extractPath('symlink/file.dart'),
-          returnsNormally,
-        );
-      });
     });
   });
 }

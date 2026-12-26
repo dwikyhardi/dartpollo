@@ -69,9 +69,7 @@ Method _propsMethod(Iterable<String> body) {
       ..annotations.add(const CodeExpression(Code('override')))
       ..name = 'props'
       ..lambda = true
-      ..body = Code(
-        '[${body.mergeDuplicatesBy((i) => i, (a, b) => a).join(', ')}]',
-      ),
+      ..body = Code('[${body.toSet().join(', ')}]'),
   );
 }
 
@@ -81,51 +79,39 @@ Spec classDefinitionToSpec(
   Iterable<FragmentClassDefinition> fragments,
   Iterable<ClassDefinition> classes,
 ) {
-  final fromJson = definition.factoryPossibilities.isNotEmpty
-      ? Constructor(
-          (b) => b
-            ..factory = true
-            ..name = 'fromJson'
-            ..requiredParameters.add(
-              Parameter(
-                (p) => p
-                  ..type = refer('Map<String, dynamic>')
-                  ..name = 'json',
-              ),
-            )
-            ..body = Code(_fromJsonBody(definition)),
-        )
-      : Constructor(
-          (b) => b
-            ..factory = true
-            ..name = 'fromJson'
-            ..lambda = true
-            ..requiredParameters.add(
-              Parameter(
-                (p) => p
-                  ..type = refer('Map<String, dynamic>')
-                  ..name = 'json',
-              ),
-            )
-            ..body = Code('_\$${definition.name.namePrintable}FromJson(json)'),
-        );
+  final hasPossibilities = definition.factoryPossibilities.isNotEmpty;
 
-  final toJson = definition.factoryPossibilities.isNotEmpty
-      ? Method(
-          (m) => m
-            ..name = 'toJson'
-            ..annotations.add(const CodeExpression(Code('override')))
-            ..returns = refer('Map<String, dynamic>')
-            ..body = Code(_toJsonBody(definition)),
-        )
-      : Method(
-          (m) => m
-            ..name = 'toJson'
-            ..lambda = true
-            ..annotations.add(const CodeExpression(Code('override')))
-            ..returns = refer('Map<String, dynamic>')
-            ..body = Code('_\$${definition.name.namePrintable}ToJson(this)'),
-        );
+  final fromJson = Constructor(
+    (b) => b
+      ..factory = true
+      ..name = 'fromJson'
+      ..lambda = !hasPossibilities
+      ..requiredParameters.add(
+        Parameter(
+          (p) => p
+            ..type = refer('Map<String, dynamic>')
+            ..name = 'json',
+        ),
+      )
+      ..body = Code(
+        hasPossibilities
+            ? _fromJsonBody(definition)
+            : '_\$${definition.name.namePrintable}FromJson(json)',
+      ),
+  );
+
+  final toJson = Method(
+    (m) => m
+      ..name = 'toJson'
+      ..lambda = !hasPossibilities
+      ..annotations.add(const CodeExpression(Code('override')))
+      ..returns = refer('Map<String, dynamic>')
+      ..body = Code(
+        hasPossibilities
+            ? _toJsonBody(definition)
+            : '_\$${definition.name.namePrintable}ToJson(this)',
+      ),
+  );
 
   final props = definition.mixins
       .map((i) {
@@ -193,15 +179,12 @@ Spec classDefinitionToSpec(
           }
         }),
       )
-      // Always add fromJson constructor (either delegating or traditional)
       ..constructors.add(fromJson)
-      // Only add toJson method when not using GraphQLDataClass
       ..methods.add(toJson)
       ..fields.addAll(
         definition.properties.map((p) {
           if (extendedClass != null &&
               extendedClass.properties.any((e) => e == p)) {
-            // if class has the same prop as in extension
             p.annotations.add('override');
           }
 
@@ -251,7 +234,6 @@ Spec generateArgumentClassSpec(QueryDefinition definition) {
             ..name = 'json',
         ),
       )
-      // Keep annotation only when not using GraphQLDataClass for backward compatibility
       ..annotations.addAll([const CodeExpression(Code('override'))])
       ..body = Code('_\$${definition.className}ArgumentsFromJson(json)'),
   );
@@ -319,19 +301,22 @@ String _generateTypeNodeCode(TypeNode type) {
   if (type is NamedTypeNode) {
     return "NamedTypeNode(name: NameNode(value: '${type.name.value}'), isNonNull: ${type.isNonNull})";
   }
-  if (type is ListTypeNode) {
-    return 'ListTypeNode(type: ${_generateTypeNodeCode(type.type)}, isNonNull: ${type.isNonNull})';
-  }
-
-  return "NamedTypeNode(name: NameNode(value: 'String'), isNonNull: false)"; // Fallback
+  final list = type as ListTypeNode;
+  return 'ListTypeNode(type: ${_generateTypeNodeCode(list.type)}, isNonNull: ${list.isNonNull})';
 }
 
 /// Generates optimized DocumentNode code using template-based helpers.
-///
-/// This function converts a DocumentNode AST to optimized template-based code
-/// that reduces verbosity by 40-50% through intelligent helper functions and caching.
 String _generateOptimizedDocumentNode(DocumentNode document) {
   final buffer = StringBuffer()..writeln('DocumentNodeHelpers.document([');
+
+  void writeSelections(SelectionSetNode selectionSet) {
+    if (selectionSet.selections.isEmpty) return;
+    buffer.writeln('    selections: [');
+    for (final selection in selectionSet.selections) {
+      _writeOptimizedSelection(buffer, selection, 6);
+    }
+    buffer.writeln('    ],');
+  }
 
   for (final definition in document.definitions) {
     if (definition is FragmentDefinitionNode) {
@@ -340,13 +325,7 @@ String _generateOptimizedDocumentNode(DocumentNode document) {
         ..writeln("    '${definition.name.value}',")
         ..writeln("    '${definition.typeCondition.on.name.value}',");
 
-      if (definition.selectionSet.selections.isNotEmpty) {
-        buffer.writeln('    selections: [');
-        for (final selection in definition.selectionSet.selections) {
-          _writeOptimizedSelection(buffer, selection, 6);
-        }
-        buffer.writeln('    ],');
-      }
+      writeSelections(definition.selectionSet);
 
       buffer.writeln('  ),');
     } else if (definition is OperationDefinitionNode) {
@@ -355,7 +334,6 @@ String _generateOptimizedDocumentNode(DocumentNode document) {
         ..writeln('    OperationType.${definition.type.name},')
         ..writeln("    '${definition.name?.value ?? ''}',");
 
-      // Add variable definitions if present
       if (definition.variableDefinitions.isNotEmpty) {
         buffer.writeln('    variables: [');
         for (final varDef in definition.variableDefinitions) {
@@ -366,30 +344,17 @@ String _generateOptimizedDocumentNode(DocumentNode document) {
             )
             ..writeln(
               '        type: ${_generateTypeNodeCode(varDef.type)},',
-            );
-          // Add defaultValue parameter to prevent gql printer null assertion error
-          if (varDef.defaultValue != null) {
-            buffer.writeln(
-              '        defaultValue: ${_generateDefaultValueCode(varDef.defaultValue!)},',
-            );
-          } else {
-            // Provide an empty DefaultValueNode to prevent null assertion crash
-            buffer.writeln(
-              '        defaultValue: DefaultValueNode(value: null),',
-            );
-          }
-          buffer.writeln('      ),');
+            )
+            // gql's printer crashes when defaultValue is null.
+            ..writeln(
+              '        defaultValue: ${_generateDefaultValueCode(varDef.defaultValue ?? const DefaultValueNode(value: null))},',
+            )
+            ..writeln('      ),');
         }
         buffer.writeln('    ],');
       }
 
-      if (definition.selectionSet.selections.isNotEmpty) {
-        buffer.writeln('    selections: [');
-        for (final selection in definition.selectionSet.selections) {
-          _writeOptimizedSelection(buffer, selection, 6);
-        }
-        buffer.writeln('    ],');
-      }
+      writeSelections(definition.selectionSet);
 
       buffer.writeln('  ),');
     }
@@ -458,17 +423,24 @@ void _writeOptimizedSelection(
 ) {
   final indentStr = ' ' * indent;
 
+  void writeNested(SelectionSetNode? selectionSet) {
+    if (selectionSet == null || selectionSet.selections.isEmpty) return;
+    buffer.writeln(', selections: [');
+    for (final nestedSelection in selectionSet.selections) {
+      _writeOptimizedSelection(buffer, nestedSelection, indent + 2);
+    }
+    buffer.write('$indentStr]');
+  }
+
   if (selection is FieldNode) {
     buffer.write(
       '${indentStr}DocumentNodeHelpers.field(\'${selection.name.value}\'',
     );
 
-    // Add alias if present
     if (selection.alias != null) {
       buffer.write(', alias: \'${selection.alias!.value}\'');
     }
 
-    // Add arguments if present
     if (selection.arguments.isNotEmpty) {
       buffer.write(', args: {');
       for (var i = 0; i < selection.arguments.length; i++) {
@@ -479,15 +451,7 @@ void _writeOptimizedSelection(
       buffer.write('}');
     }
 
-    // Add nested selections if present
-    if (selection.selectionSet != null &&
-        selection.selectionSet!.selections.isNotEmpty) {
-      buffer.writeln(', selections: [');
-      for (final nestedSelection in selection.selectionSet!.selections) {
-        _writeOptimizedSelection(buffer, nestedSelection, indent + 2);
-      }
-      buffer.write('$indentStr]');
-    }
+    writeNested(selection.selectionSet);
 
     buffer.writeln('),');
   } else if (selection is FragmentSpreadNode) {
@@ -500,14 +464,7 @@ void _writeOptimizedSelection(
       '${indentStr}DocumentNodeHelpers.inlineFragment(\'$typeName\'',
     );
 
-    // Add nested selections if present
-    if (selection.selectionSet.selections.isNotEmpty) {
-      buffer.writeln(', selections: [');
-      for (final nestedSelection in selection.selectionSet.selections) {
-        _writeOptimizedSelection(buffer, nestedSelection, indent + 2);
-      }
-      buffer.write('$indentStr]');
-    }
+    writeNested(selection.selectionSet);
 
     buffer.writeln('),');
   }
@@ -689,15 +646,10 @@ Spec generateLibrarySpec(
     CodeExpression(Code('part \'${definition.basename}.g.dart\';')),
   ];
 
-  final uniqueDefinitions = definition.queries
-      .map((e) => e.classes.map((e) => e))
-      .expand((e) => e)
-      .fold<Map<String?, Definition>>(<String?, Definition>{}, (acc, element) {
-        acc[element.name.name] = element;
-
-        return acc;
-      })
-      .values;
+  final uniqueDefinitions = {
+    for (final query in definition.queries)
+      for (final element in query.classes) element.name.name: element,
+  }.values;
 
   final fragments = uniqueDefinitions.whereType<FragmentClassDefinition>();
   final classes = uniqueDefinitions.whereType<ClassDefinition>();
@@ -722,12 +674,11 @@ Spec generateLibrarySpec(
     ..addAll(enums.map(enumDefinitionToSpec));
 
   for (final queryDef in definition.queries) {
-    if (queryDef.inputs.isNotEmpty &&
-        (queryDef.generateHelpers || queryDef.generateQueries)) {
-      bodyDirectives.add(generateArgumentClassSpec(queryDef));
-    }
-
     if (queryDef.generateHelpers || queryDef.generateQueries) {
+      if (queryDef.inputs.isNotEmpty) {
+        bodyDirectives.add(generateArgumentClassSpec(queryDef));
+      }
+
       bodyDirectives.add(
         generateQuerySpec(
           queryDef,

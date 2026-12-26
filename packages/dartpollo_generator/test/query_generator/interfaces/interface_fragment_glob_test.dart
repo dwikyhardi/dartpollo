@@ -2,6 +2,7 @@ import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
+import 'interface_test.dart' show graphQLSchema;
 
 void main() {
   group('Interface with fragment globs', () {
@@ -44,36 +45,6 @@ const query = r'''
         }
       }
     }
-  }
-''';
-
-// https://graphql-code-generator.com/#live-demo
-const String graphQLSchema = r'''
-  scalar String
-  scalar ID
-  
-  schema {
-    query: Query
-  }
-  
-  type Query {
-    nodeById(id: ID!): Node
-    anoterNodeById(id: ID!): Node
-  }
-  
-  interface Node {
-    id: ID!
-  }
-  
-  type User implements Node {
-    id: ID!
-    username: String!
-  }
-  
-  type ChatMessage implements Node {
-    id: ID!
-    message: String!
-    user: User!
   }
 ''';
 
