@@ -229,6 +229,29 @@ class GenerationService {
     return null;
   }
 
+  /// [operation] with a name. Without one of its own it gets the name of the
+  /// file it was read from, or of [path]. Its classes have that name, and
+  /// servers need the name of the request in the document.
+  static OperationDefinitionNode named(
+    OperationDefinitionNode operation,
+    String path,
+  ) {
+    if (operation.name != null) return operation;
+    final file = _fileOf(operation.selectionSet) ?? path;
+    final basename = FileService.extractBasename(file).split('.').first;
+    return OperationDefinitionNode(
+      type: operation.type,
+      name: NameNode(
+        // A file name can have characters that a GraphQL name cannot have.
+        value: basename.replaceAll(RegExp(r'^(?=\d)|\W'), '_'),
+      ),
+      variableDefinitions: operation.variableDefinitions,
+      directives: operation.directives,
+      selectionSet: operation.selectionSet,
+      span: operation.span,
+    );
+  }
+
   /// Generates a single query definition from an operation.
   QueryDefinition _generateSingleQueryDefinition({
     required String path,
@@ -240,9 +263,14 @@ class GenerationService {
     required CanonicalVisitor canonicalVisitor,
   }) {
     // Prepare definitions for this operation
-    final definitions = document.definitions
-        .where((e) => e is! OperationDefinitionNode || e == operation)
-        .toList();
+    final namedOperation = named(operation, path);
+    final definitions = [
+      for (final definition in document.definitions)
+        if (definition == operation)
+          namedOperation
+        else if (definition is! OperationDefinitionNode)
+          definition,
+    ];
 
     // Add required fragments
     if (fragmentsCommon.isNotEmpty) {
@@ -254,13 +282,7 @@ class GenerationService {
     }
 
     // Determine operation details
-    // [path] can be a glob, which is no name for an unnamed operation.
-    final file = _fileOf(operation.selectionSet) ?? path;
-    final basename = FileService.extractBasename(file).split('.').first;
-    // A file name can have characters that a GraphQL name cannot have.
-    final operationName =
-        operation.name?.value ??
-        basename.replaceAll(RegExp(r'^(?=\d)|\W'), '_');
+    final operationName = namedOperation.name!.value;
 
     final (rootTypeName, suffix) = _determineRootTypeAndSuffix(operation);
     final parentType = _findParentType(rootTypeName);
@@ -306,23 +328,7 @@ class GenerationService {
     return QueryDefinition(
       name: name,
       operationName: operationName,
-      document: DocumentNode(
-        definitions: [
-          for (final definition in definitions)
-            // The request names the operation, so the document must do so too.
-            if (definition == operation && operation.name == null)
-              OperationDefinitionNode(
-                type: operation.type,
-                name: NameNode(value: operationName),
-                variableDefinitions: operation.variableDefinitions,
-                directives: operation.directives,
-                selectionSet: operation.selectionSet,
-                span: operation.span,
-              )
-            else
-              definition,
-        ],
-      ),
+      document: DocumentNode(definitions: definitions),
       classes: [
         // Include enum definitions if convertEnumToString is false
         if (!schemaMap.convertEnumToString)

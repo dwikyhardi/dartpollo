@@ -11,6 +11,7 @@ import 'package:dartpollo_generator/generator/graphql_source.dart';
 import 'package:dartpollo_generator/generator/helpers.dart'
     show graphqlStringContent;
 import 'package:dartpollo_generator/optimization/batched_ast_processor.dart';
+import 'package:dartpollo_generator/services/generation_service.dart';
 import 'package:dartpollo_generator/transformer/add_typename_transformer.dart';
 import 'package:glob/glob.dart';
 import 'package:gql/ast.dart';
@@ -146,7 +147,10 @@ Future<List<Map<String, Object?>>> _mappingOperations(
   ];
 
   return [
-    for (final operation in definitions.whereType<OperationDefinitionNode>())
+    for (final operation
+        in definitions.whereType<OperationDefinitionNode>().map(
+          (operation) => GenerationService.named(operation, map.queriesGlob!),
+        ))
       {
         'name': operation.name?.value,
         'type': operation.type.name,

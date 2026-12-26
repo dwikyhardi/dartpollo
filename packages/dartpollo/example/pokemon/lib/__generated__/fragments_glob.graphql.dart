@@ -77,7 +77,7 @@ final FRAGMENTS_GLOB_QUERY_DOCUMENT =
 DocumentNodeHelpers.document([
   DocumentNodeHelpers.operation(
     OperationType.query,
-    '',
+    'fragments_glob',
     selections: [
       DocumentNodeHelpers.field('pokemon', args: {'name': 'Pikachu'}, selections: [
         DocumentNodeHelpers.fragmentSpread('Pokemon'),
