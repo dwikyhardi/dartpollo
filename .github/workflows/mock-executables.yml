@@ -9,6 +9,14 @@ name: Mock executables
 # have yet.
 on:
   pull_request:
+    # What ends up in the executable or in this check. A tag always builds.
+    paths:
+      - .github/workflows/mock-executables.yml
+      - pubspec.yaml
+      - packages/*/pubspec.yaml
+      - packages/dartpollo_mock/bin/**
+      - packages/dartpollo_mock/lib/**
+      - packages/dartpollo_mock/test/fixtures/schema.graphql
   push:
     tags:
       # Stable releases, e.g. dartpollo_mock-v1.2.3
