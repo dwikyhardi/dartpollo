@@ -1,4 +1,4 @@
-## Unreleased
+## 0.1.0-alpha.9
 
 - An app that uses `optimize_document_nodes` and more than 1,000 different GraphQL names no longer crashes with a `ConcurrentModificationError` when it builds a query document
 
