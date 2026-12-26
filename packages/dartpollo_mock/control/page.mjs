@@ -393,7 +393,12 @@ async function save() {
     $('editor-error').textContent = `This is not valid JSON: ${error.message}. Fix it, then save again.`;
     return;
   }
-  const { type, id } = open;
+  const { type, id, values: before } = open;
+  if (id && values && typeof values === 'object' && !Array.isArray(values)) {
+    // Only what was edited: the app can change other fields while this is open.
+    values = Object.fromEntries(Object.entries(values)
+      .filter(([name, value]) => JSON.stringify(value) !== JSON.stringify(before[name])));
+  }
   try {
     const saved = id ? await call('PUT', 'object', { type, id, values }) : await call('POST', 'objects', { type, values });
     $('editor').close();
