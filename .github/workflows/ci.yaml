@@ -1,10 +1,17 @@
 on:
+  pull_request:
   push:
-    branches:
-      - master
-      - main
+    branches: [main]
 
+# auto-tag.yml and docs.yml wait for a workflow with this name.
 name: CI
+
+# A new push to a pull request makes the run of the previous one useless. A run
+# on main is never cancelled, because releases and the documentation wait for
+# it: its group has the ID of the run, so no other run is in it.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   documentation:
@@ -64,7 +71,6 @@ jobs:
         run: dart test
         working-directory: docs/examples/developer-guide
 
-
   lint:
     runs-on: ubuntu-latest
     steps:
@@ -85,7 +91,7 @@ jobs:
           sdk: 3.14.0
       - uses: bluefireteam/melos-action@v3
       - name: Test
-        run: melos run test
+        run: melos run ${{ github.event_name == 'pull_request' && 'test:bundled' || 'test' }}
 
   analyze:
     runs-on: ubuntu-latest
