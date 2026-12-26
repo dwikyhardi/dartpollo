@@ -242,6 +242,84 @@ void main() {
     });
   });
 
+  test(
+    'paging objects with other names, and related objects',
+    () async {
+      final names = [
+        'page', 'paging', 'pageable', 'pager', 'paged', 'options', 'cursor', //
+        'slice', 'window',
+      ];
+      final mock = MockApi(
+        '''
+      type P {
+        id: ID! count: Int! home: Page! landingPage: Page! author: User!
+      }
+      type Page { id: ID! size: Int! publishedAt: DateTime! }
+      type User { id: ID! name: String! }
+      scalar DateTime
+      input Dates { after: DateTime before: DateTime }
+      input Paging { size: Int count: Int }
+      input PageWhere { size: Int publishedAt: Dates }
+      input UserWhere { created: Dates }
+      input Where {
+        ${names.map((name) => '$name: Paging').join(' ')}
+        landingPage: PageWhere author: UserWhere
+      }
+      type Query {
+        ps(filter: Where, landingPage: PageWhere, author: UserWhere): [P!]!
+      }
+      ''',
+        settings: MockSettings(
+          types: {
+            'P': MockType(
+              count: 8,
+              records: [
+                for (var i = 1; i <= 8; i++)
+                  {'id': 'P-$i', 'count': 7, 'landingPage': 'Page-$i'},
+              ],
+            ),
+            'Page': MockType(
+              count: 8,
+              records: [
+                for (var i = 1; i <= 8; i++)
+                  {
+                    'id': 'Page-$i',
+                    'size': i,
+                    'publishedAt': '2025-0$i-01T00:00:00Z',
+                  },
+              ],
+            ),
+          },
+        ),
+      ).link();
+      final range = [for (var i = 1; i <= 8; i++) 'P-$i'];
+      for (final name in names) {
+        for (final size in ['size', 'count']) {
+          expect(
+            await idsOf(mock, 'filter: {$name: {$size: 3}}'),
+            range.take(3),
+            reason: '$name $size',
+          );
+        }
+      }
+      const later = '{after: "2025-06-15T00:00:00Z"}';
+      for (final args in [
+        'landingPage: {publishedAt: $later}',
+        'filter: {landingPage: {publishedAt: $later}}',
+      ]) {
+        expect(await idsOf(mock, args), range.skip(6), reason: args);
+      }
+      expect(await idsOf(mock, 'filter: {landingPage: {size: 2}}'), ['P-2']);
+      // User has no field "created", so this says nothing about P.
+      for (final args in [
+        'author: {created: $later}',
+        'filter: {author: {created: $later}}',
+      ]) {
+        expect(await idsOf(mock, args), range, reason: args);
+      }
+    },
+  );
+
   test('after and before are cursors outside a filter', () async {
     final mock = MockApi(
       '''
