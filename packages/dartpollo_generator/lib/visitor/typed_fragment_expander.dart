@@ -258,7 +258,8 @@ class TypedFragmentExpander {
 
   /// Whether one class can have the fields of [node] for each object type. Its
   /// name must not be [taken]. A field in [provided] can have another type in
-  /// the interface than in the objects.
+  /// the interface than in the objects, and a named fragment on an object type
+  /// can bring a field that the interface does not have.
   bool _canShare(
     InlineFragmentNode node,
     Set<String> taken,
@@ -272,8 +273,13 @@ class TypedFragmentExpander {
     }
     final (:common, :typed) = _split(node.selectionSet.selections, type);
     return typed.isEmpty &&
-        !_fieldsOf(common).keys.any(
-          (name) => !name.startsWith('__') && provided.containsKey(name),
+        _fieldsOf(common).entries.every(
+          (entry) => entry.value.values.every(
+            (field) =>
+                field.name.value.startsWith('__') ||
+                !provided.containsKey(entry.key) &&
+                    gql.fieldTypeName(_types, type, field).isNotEmpty,
+          ),
         );
   }
 

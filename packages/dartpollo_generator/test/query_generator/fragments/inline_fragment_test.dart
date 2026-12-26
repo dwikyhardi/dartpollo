@@ -184,6 +184,45 @@ void main() {
     expect(code, isNot(contains('int? size;')));
   });
 
+  group('they do not share a class with a field that the interface lacks', () {
+    for (final (query, field) in [
+      (
+        r'''
+          query Q($x: Boolean!) {
+            u { __typename ... on Node @include(if: $x) { id ...F } }
+          }
+          fragment F on A { tag }
+        ''',
+        'String? tag;',
+      ),
+      (
+        '''
+          query Q { u { __typename ... on Node { id ...F ...G } } }
+          fragment F on A { owner { id } }
+          fragment G on A { owner { tag } }
+        ''',
+        r'Q$Query$U$A$A? owner;',
+      ),
+    ]) {
+      test(field, () async {
+        final code = await generateCode(
+          schema: '''
+            type Query { u: U }
+            interface Node { id: ID }
+            type A implements Node { id: ID tag: String owner: A }
+            type B { x: Int }
+            union U = A | B
+          ''',
+          query: query,
+        );
+        expect(
+          declaration(code, r'Q$Query$U$A'),
+          allOf(contains('String? id;'), contains(field)),
+        );
+      });
+    }
+  });
+
   group('extend adds', () {
     const schema = '''
       extend type Query { user: User }
