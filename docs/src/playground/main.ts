@@ -6,7 +6,7 @@ import {
   schemaPath,
   type Options,
 } from './build-yaml.ts';
-import { $, announce, ask, button, copy, h, wireTabs } from './dom.ts';
+import { $, announce, ask, button, copy, h, unwarn, warn, wireTabs } from './dom.ts';
 import { createEditor, type Editor, type Place } from './editor.ts';
 import generatorUrl from './generated/generator.js?url';
 import { GeneratorStopped, createGenerator } from './generator-client.ts';
@@ -130,12 +130,7 @@ function apply(): void {
   void generate();
 }
 
-/** Shows a saving problem, and reads it out once rather than on every change. */
-function warn(text: string): void {
-  if ($('toast').textContent === text) return;
-  $('toast').textContent = text;
-  announce(text);
-}
+const notSaved = 'Not saved: the browser blocks storage, or this is too large for it.';
 
 function keep(): void {
   timer = undefined;
@@ -143,9 +138,8 @@ function keep(): void {
   exampleSelect.value = matchingExample(work)?.id ?? '';
   if (!unsaved || ownWork) return;
   unsaved = false;
-  const saved = saveWork(work);
-  if (!saved) warn('Not saved: the browser blocks storage, or this is too large for it.');
-  else if ($('toast').textContent?.startsWith('Not saved')) $('toast').textContent = '';
+  if (saveWork(work)) unwarn(notSaved);
+  else warn(notSaved);
 }
 
 addEventListener('pagehide', keep);

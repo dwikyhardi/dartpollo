@@ -772,6 +772,16 @@ for (const [name, breakStorage] of [
     await type(page, 'Operations', 'query Own { viewer { id } }');
     await waitForText(page, '#toast', 'Not saved');
     await eventually(async () => (await copied(page)).includes('class Own'), true);
+    // A message about copying lasts 4 seconds. The warning outlives it.
+    await page.click('#copy-dart');
+    await waitForText(page, '#toast', 'Generated Dart copied.');
+    await type(page, 'Operations', 'query Next { viewer { id } }');
+    await waitForText(page, '#toast', 'Not saved');
+    await pause(4200);
+    assert.match(await text(page, '#toast'), /^Not saved/);
+    await page.click('#copy-dart');
+    await waitForText(page, '#toast', 'Generated Dart copied.');
+    await waitForText(page, '#toast', 'Not saved');
     checkRecording(recording);
     await page.context().close();
   });
