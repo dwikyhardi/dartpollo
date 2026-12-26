@@ -279,7 +279,7 @@ class AClass extends AnotherClass with EquatableMixin {
   factory AClass.fromJson(Map<String, dynamic> json) => _\$AClassFromJson(json);
 
   @override
-  List<Object?> get props => [];
+  List<Object?> get props => [...super.props];
 
   @override
   Map<String, dynamic> toJson() => _\$AClassToJson(this);

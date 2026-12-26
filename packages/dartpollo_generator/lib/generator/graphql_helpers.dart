@@ -1,9 +1,41 @@
+import 'package:collection/collection.dart' show IterableExtension;
 import 'package:dartpollo_annotation/schema/schema_options.dart';
 import 'package:dartpollo_generator/generator/errors.dart';
 import 'package:dartpollo_generator/visitor/type_definition_node_visitor.dart';
 import 'package:gql/ast.dart';
 
 import 'data/data.dart';
+
+/// The name of the type in [schema] that holds the operations of [type].
+String rootTypeName(DocumentNode schema, OperationType type) =>
+    _declaredRootType(schema, type) ??
+    switch (type) {
+      OperationType.query => 'Query',
+      OperationType.mutation => 'Mutation',
+      OperationType.subscription => 'Subscription',
+    };
+
+/// The name of the root type of subscriptions in [schema], or null when its
+/// `schema` definition has none. `Subscription` is an ordinary type then.
+String? subscriptionTypeName(DocumentNode schema) =>
+    _declaredRootType(schema, OperationType.subscription) ??
+    (schema.definitions.any((d) => d is SchemaDefinitionNode)
+        ? null
+        : 'Subscription');
+
+String? _declaredRootType(DocumentNode schema, OperationType type) => schema
+    .definitions
+    .expand(
+      (definition) => switch (definition) {
+        SchemaDefinitionNode(:final operationTypes) ||
+        SchemaExtensionNode(:final operationTypes) => operationTypes,
+        _ => const <OperationTypeDefinitionNode>[],
+      },
+    )
+    .lastWhereOrNull((e) => e.operation == type)
+    ?.type
+    .name
+    .value;
 
 /// Get a full [TypeDefinitionNode] from a type node.
 TypeDefinitionNode getTypeByName(
