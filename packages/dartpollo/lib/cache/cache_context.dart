@@ -80,12 +80,6 @@ extension CacheContextExtension on Context {
   ///   query,
   ///   context: Context().withCacheTtl(Duration(hours: 1)),
   /// );
-  ///
-  /// // Cache indefinitely (no expiration)
-  /// final response = await client.execute(
-  ///   query,
-  ///   context: Context().withCacheTtl(null),
-  /// );
   /// ```
   Context withCacheTtl(Duration? ttl) {
     return ttl != null ? withEntry(CacheTtlEntry(ttl)) : this;

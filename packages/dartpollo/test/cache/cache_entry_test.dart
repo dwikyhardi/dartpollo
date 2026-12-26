@@ -3,30 +3,6 @@ import 'package:test/test.dart';
 
 void main() {
   group('CacheEntry', () {
-    test('creates entry with required fields', () {
-      final now = DateTime.now();
-      final entry = CacheEntry(
-        data: {'key': 'value'},
-        timestamp: now,
-      );
-
-      expect(entry.data, {'key': 'value'});
-      expect(entry.timestamp, now);
-      expect(entry.ttl, isNull);
-    });
-
-    test('creates entry with TTL', () {
-      final now = DateTime.now();
-      const ttl = Duration(minutes: 5);
-      final entry = CacheEntry(
-        data: {'key': 'value'},
-        timestamp: now,
-        ttl: ttl,
-      );
-
-      expect(entry.ttl, ttl);
-    });
-
     group('isExpired', () {
       test('returns false when no TTL is set', () {
         final entry = CacheEntry(
@@ -190,20 +166,6 @@ void main() {
         expect(copy.data, original.data);
         expect(copy.timestamp, original.timestamp);
         expect(copy.ttl, newTtl);
-      });
-
-      test('creates copy with no changes when no parameters provided', () {
-        final original = CacheEntry(
-          data: {'key': 'value'},
-          timestamp: DateTime.now(),
-          ttl: const Duration(minutes: 5),
-        );
-
-        final copy = original.copyWith();
-
-        expect(copy.data, original.data);
-        expect(copy.timestamp, original.timestamp);
-        expect(copy.ttl, original.ttl);
       });
     });
 

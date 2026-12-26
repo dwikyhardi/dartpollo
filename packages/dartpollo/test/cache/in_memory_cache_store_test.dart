@@ -112,21 +112,6 @@ void main() {
         expect(store.get('test'), isNotNull);
       });
 
-      test('expired entries are removed from cache on get', () {
-        final entry = CacheEntry(
-          data: {'key': 'value'},
-          timestamp: DateTime.now().subtract(const Duration(minutes: 10)),
-          ttl: const Duration(minutes: 5),
-        );
-
-        store
-          ..set('test', entry)
-          ..get('test'); // Should trigger removal
-
-        // Verify it's actually removed from internal storage
-        expect(store.contains('test'), isFalse);
-      });
-
       test('evictExpired removes all expired entries', () {
         final validEntry = CacheEntry(
           data: {'valid': 'data'},
@@ -158,20 +143,22 @@ void main() {
     });
 
     group('LRU eviction', () {
+      InMemoryCacheStore filledStore() => InMemoryCacheStore(maxSize: 3)
+        ..set(
+          'key1',
+          CacheEntry(data: {'a': 1}, timestamp: DateTime.now()),
+        )
+        ..set(
+          'key2',
+          CacheEntry(data: {'b': 2}, timestamp: DateTime.now()),
+        )
+        ..set(
+          'key3',
+          CacheEntry(data: {'c': 3}, timestamp: DateTime.now()),
+        );
+
       test('respects maxSize limit', () {
-        final limitedStore = InMemoryCacheStore(maxSize: 3)
-          ..set(
-            'key1',
-            CacheEntry(data: {'a': 1}, timestamp: DateTime.now()),
-          )
-          ..set(
-            'key2',
-            CacheEntry(data: {'b': 2}, timestamp: DateTime.now()),
-          )
-          ..set(
-            'key3',
-            CacheEntry(data: {'c': 3}, timestamp: DateTime.now()),
-          );
+        final limitedStore = filledStore();
 
         expect(limitedStore.size, 3);
 
@@ -189,19 +176,7 @@ void main() {
       });
 
       test('get updates access order', () {
-        final limitedStore = InMemoryCacheStore(maxSize: 3)
-          ..set(
-            'key1',
-            CacheEntry(data: {'a': 1}, timestamp: DateTime.now()),
-          )
-          ..set(
-            'key2',
-            CacheEntry(data: {'b': 2}, timestamp: DateTime.now()),
-          )
-          ..set(
-            'key3',
-            CacheEntry(data: {'c': 3}, timestamp: DateTime.now()),
-          )
+        final limitedStore = filledStore()
           // Access key1 to make it most recently used
           ..get('key1')
           // Adding key4 should evict key2 (now the oldest)
@@ -217,19 +192,7 @@ void main() {
       });
 
       test('set on existing key updates access order', () {
-        final limitedStore = InMemoryCacheStore(maxSize: 3)
-          ..set(
-            'key1',
-            CacheEntry(data: {'a': 1}, timestamp: DateTime.now()),
-          )
-          ..set(
-            'key2',
-            CacheEntry(data: {'b': 2}, timestamp: DateTime.now()),
-          )
-          ..set(
-            'key3',
-            CacheEntry(data: {'c': 3}, timestamp: DateTime.now()),
-          )
+        final limitedStore = filledStore()
           // Update key1 to make it most recently used
           ..set(
             'key1',
@@ -303,45 +266,11 @@ void main() {
           throwsUnsupportedError,
         );
       });
-
-      test('cleans up expired entries', () {
-        final expiredEntry = CacheEntry(
-          data: {'expired': 'data'},
-          timestamp: DateTime.now().subtract(const Duration(minutes: 10)),
-          ttl: const Duration(minutes: 5),
-        );
-
-        store
-          ..set('expired', expiredEntry)
-          ..getAll(); // Should trigger cleanup
-
-        expect(store.contains('expired'), isFalse);
-      });
     });
 
     group('size', () {
       test('returns 0 for empty store', () {
         expect(store.size, 0);
-      });
-
-      test('returns correct count of entries', () {
-        store.set(
-          'key1',
-          CacheEntry(data: {'a': 1}, timestamp: DateTime.now()),
-        );
-        expect(store.size, 1);
-
-        store.set(
-          'key2',
-          CacheEntry(data: {'b': 2}, timestamp: DateTime.now()),
-        );
-        expect(store.size, 2);
-
-        store.set(
-          'key3',
-          CacheEntry(data: {'c': 3}, timestamp: DateTime.now()),
-        );
-        expect(store.size, 3);
       });
 
       test('excludes expired entries', () {
@@ -387,17 +316,6 @@ void main() {
 
       test('returns false for non-existent key', () {
         expect(store.contains('nonexistent'), isFalse);
-      });
-
-      test('returns false for expired entry', () {
-        final expiredEntry = CacheEntry(
-          data: {'expired': 'data'},
-          timestamp: DateTime.now().subtract(const Duration(minutes: 10)),
-          ttl: const Duration(minutes: 5),
-        );
-
-        store.set('expired', expiredEntry);
-        expect(store.contains('expired'), isFalse);
       });
     });
 

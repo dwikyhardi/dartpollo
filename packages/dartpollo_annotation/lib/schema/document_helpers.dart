@@ -1,10 +1,6 @@
 import 'package:gql/ast.dart';
 
 /// Helper class for generating optimized DocumentNode AST structures.
-///
-/// This class provides template-based generation methods that reduce
-/// DocumentNode verbosity by 40-50% through intelligent caching and
-/// simplified helper functions.
 class DocumentNodeHelpers {
   const DocumentNodeHelpers._();
 

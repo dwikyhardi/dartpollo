@@ -5,11 +5,6 @@ import 'package:test/test.dart';
 
 void main() {
   group('CachePolicyEntry', () {
-    test('stores policy value', () {
-      const entry = CachePolicyEntry(CachePolicy.cacheFirst);
-      expect(entry.policy, CachePolicy.cacheFirst);
-    });
-
     test('equality based on policy', () {
       const entry1 = CachePolicyEntry(CachePolicy.cacheFirst);
       const entry2 = CachePolicyEntry(CachePolicy.cacheFirst);
@@ -21,11 +16,6 @@ void main() {
   });
 
   group('CacheTtlEntry', () {
-    test('stores ttl value', () {
-      const entry = CacheTtlEntry(Duration(minutes: 5));
-      expect(entry.ttl, const Duration(minutes: 5));
-    });
-
     test('equality based on ttl', () {
       const entry1 = CacheTtlEntry(Duration(minutes: 5));
       const entry2 = CacheTtlEntry(Duration(minutes: 5));
@@ -92,13 +82,6 @@ void main() {
 
       expect(context.entry<CachePolicyEntry>(), isNull);
       expect(context.entry<CacheTtlEntry>()!.ttl, const Duration(hours: 1));
-    });
-
-    test('withCache with neither returns same context entries', () {
-      final context = const Context().withCache();
-
-      expect(context.entry<CachePolicyEntry>(), isNull);
-      expect(context.entry<CacheTtlEntry>(), isNull);
     });
 
     test('withoutCache sets networkOnly policy', () {

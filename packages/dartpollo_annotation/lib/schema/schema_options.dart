@@ -1,8 +1,6 @@
 import 'package:json_annotation/json_annotation.dart';
 import 'package:yaml/yaml.dart';
 
-// I can't use the default json_serializable flow because the dartpollo generator
-// would crash when importing schema_options.dart file.
 part 'schema_options.g.dart';
 
 /// This generator options, gathered from `build.yaml` file.

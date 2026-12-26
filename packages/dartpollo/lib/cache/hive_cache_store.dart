@@ -111,6 +111,16 @@ class HiveCacheStore implements CacheStore {
 
   @override
   Map<String, CacheEntry> getAll() {
+    final (entries, expiredKeys) = _scan();
+
+    // Clean up expired/corrupted entries
+    expiredKeys.forEach(delete);
+
+    return Map.unmodifiable(entries);
+  }
+
+  /// Splits stored entries into live ones and expired or corrupted keys.
+  (Map<String, CacheEntry>, List<String>) _scan() {
     final result = <String, CacheEntry>{};
     final expiredKeys = <String>[];
 
@@ -137,37 +147,11 @@ class HiveCacheStore implements CacheStore {
       }
     }
 
-    // Clean up expired/corrupted entries
-    expiredKeys.forEach(delete);
-
-    return Map.unmodifiable(result);
+    return (result, expiredKeys);
   }
 
   @override
-  int get size {
-    // Count only non-expired entries
-    var count = 0;
-    for (final key in _storageBox.keys) {
-      final json = _storageBox.get(key);
-      if (json == null) continue;
-
-      try {
-        final entry = CacheEntry.fromJson(Map<String, dynamic>.from(json));
-        if (!entry.isExpired) {
-          count++;
-        }
-      } on Exception catch (e, s) {
-        log(
-          'HiveCacheStore: Failed to deserialize cache entry for key "$key": $e',
-          level: 900,
-          stackTrace: s,
-        );
-        // Skip corrupted entries
-        continue;
-      }
-    }
-    return count;
-  }
+  int get size => _scan().$1.length;
 
   @override
   bool contains(String key) => get(key) != null;

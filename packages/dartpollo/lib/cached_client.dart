@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:dartpollo_annotation/schema/graphql_query.dart';
 import 'package:dartpollo_annotation/schema/graphql_response.dart';
 import 'package:dio/dio.dart';
@@ -13,6 +11,7 @@ import 'cache/cache_link.dart';
 import 'cache/cache_policy.dart';
 import 'cache/cache_store.dart';
 import 'cache/in_memory_cache_store.dart';
+import 'client.dart';
 
 /// A GraphQL client with built-in response caching capabilities.
 ///
@@ -95,13 +94,14 @@ class DartpolloCachedClient {
   /// This constructor is useful when you need full control over the link chain.
   /// You must provide the [cacheLink] separately for cache management methods to work.
   DartpolloCachedClient.fromLink(
-    this._link, {
+    Link link, {
     required CacheLink cacheLink,
     DioLink? dioLink,
-  }) : _cacheLink = cacheLink,
+  }) : _client = DartpolloClient.fromLink(link),
+       _cacheLink = cacheLink,
        _dioLink = dioLink;
 
-  final Link _link;
+  final DartpolloClient _client;
   final CacheLink _cacheLink;
   final DioLink? _dioLink;
 
@@ -117,23 +117,8 @@ class DartpolloCachedClient {
   Future<GraphQLResponse<T>> execute<T, U extends JsonSerializable>(
     GraphQLQuery<T, U> query, {
     Context context = const Context(),
-  }) async {
-    final request = Request(
-      operation: Operation(
-        document: query.document,
-        operationName: query.operationName,
-      ),
-      variables: query.getVariablesMap(),
-      context: context,
-    );
-
-    final response = await _link.request(request).first;
-
-    return GraphQLResponse<T>(
-      data: response.data == null ? null : query.parse(response.data ?? {}),
-      errors: response.errors,
-      context: response.context,
-    );
+  }) {
+    return _client.execute(query, context: context);
   }
 
   /// Streams a [GraphQLQuery], returning a typed response stream.
@@ -155,26 +140,7 @@ class DartpolloCachedClient {
     GraphQLQuery<T, U> query, {
     Context context = const Context(),
   }) {
-    final request = Request(
-      operation: Operation(
-        document: query.document,
-        operationName: query.operationName,
-      ),
-      variables: query.getVariablesMap(),
-      context: context,
-    );
-
-    return _link
-        .request(request)
-        .map(
-          (response) => GraphQLResponse<T>(
-            data: response.data == null
-                ? null
-                : query.parse(response.data ?? {}),
-            errors: response.errors,
-            context: response.context,
-          ),
-        );
+    return _client.stream(query, context: context);
   }
 
   /// Reads cached data for a query without making a network request.
@@ -195,19 +161,21 @@ class DartpolloCachedClient {
   Future<T?> readCache<T, U extends JsonSerializable>(
     GraphQLQuery<T, U> query,
   ) async {
-    final request = Request(
-      operation: Operation(
-        document: query.document,
-        operationName: query.operationName,
-      ),
-      variables: query.getVariablesMap(),
-    );
-
-    final cacheKey = _cacheLink.generateCacheKey(request);
-    final cached = _cacheLink.read(cacheKey);
+    final cached = _cacheLink.read(_cacheKey(query));
 
     return cached != null ? query.parse(cached.data) : null;
   }
+
+  String _cacheKey(GraphQLQuery<dynamic, JsonSerializable> query) =>
+      _cacheLink.generateCacheKey(
+        Request(
+          operation: Operation(
+            document: query.document,
+            operationName: query.operationName,
+          ),
+          variables: query.getVariablesMap(),
+        ),
+      );
 
   /// Writes data to the cache for a specific query.
   ///
@@ -229,16 +197,7 @@ class DartpolloCachedClient {
     Map<String, dynamic> data, {
     Duration? ttl,
   }) async {
-    final request = Request(
-      operation: Operation(
-        document: query.document,
-        operationName: query.operationName,
-      ),
-      variables: query.getVariablesMap(),
-    );
-
-    final cacheKey = _cacheLink.generateCacheKey(request);
-    _cacheLink.write(cacheKey, data, ttl: ttl);
+    _cacheLink.write(_cacheKey(query), data, ttl: ttl);
   }
 
   /// Evicts (removes) cached data for a specific query.
@@ -254,16 +213,7 @@ class DartpolloCachedClient {
   Future<void> evictCache<T, U extends JsonSerializable>(
     GraphQLQuery<T, U> query,
   ) async {
-    final request = Request(
-      operation: Operation(
-        document: query.document,
-        operationName: query.operationName,
-      ),
-      variables: query.getVariablesMap(),
-    );
-
-    final cacheKey = _cacheLink.generateCacheKey(request);
-    _cacheLink.evict(cacheKey);
+    _cacheLink.evict(_cacheKey(query));
   }
 
   /// Clears all cached data.

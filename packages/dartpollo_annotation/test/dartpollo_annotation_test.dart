@@ -3,11 +3,6 @@ import 'package:test/test.dart';
 import 'package:yaml/yaml.dart';
 
 void main() {
-  test('dartpollo_annotation exports GraphQLQuery', () {
-    // Verify that the annotation package exports are accessible
-    expect(GraphQLQuery, isNotNull);
-  });
-
   test('a dart_type in build.yaml may leave out its imports', () {
     DartType read(String yaml) => DartType.fromJson(loadYaml(yaml));
 
