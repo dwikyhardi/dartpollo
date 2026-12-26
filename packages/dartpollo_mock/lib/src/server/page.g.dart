@@ -704,6 +704,11 @@ async function loadObjects() {
   }
   const query = new URLSearchParams({ type, offset, search: $('search').value });
   const { total, objects, deleted } = await call('GET', `objects?${query}`);
+  if (objects.length === 0 && offset > 0) {
+    // The objects of the last page are gone.
+    offset = Math.max(0, Math.ceil(total / pageSize) - 1) * pageSize;
+    return loadObjects();
+  }
   $('objects').replaceChildren(
     ...objects.map((object) => el('tr', {},
       el('td', { className: 'mono', textContent: object.id }),
