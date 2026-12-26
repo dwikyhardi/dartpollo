@@ -282,4 +282,31 @@ void main() {
       }
     }
   });
+
+  test('a new object gets an ID when the rule for it has few values', () async {
+    for (final (key, id) in [
+      ('currency: String!', null),
+      ('code: ID!', 'fixed'),
+      ('code: Int!', 7),
+      ('code: ID!', const MockValue.oneOf(['a', 'b'])),
+    ]) {
+      final name = key.split(':').first;
+      final mock = MockApi(
+        '''
+          type Query { all: [Money!]! }
+          type Money { $key text: String }
+          type Mutation { createMoney(text: String): Money! }
+        ''',
+        settings: MockSettings(
+          types: {
+            'Money': MockType(key: name, count: 5, fields: {name: ?id}),
+          },
+        ),
+      ).link();
+      for (var i = 0; i < 20; i++) {
+        await mock.ask('mutation { createMoney(text: "x") { $name } }');
+      }
+      expect(mock.ids('Money').toSet(), hasLength(25), reason: '$key $id');
+    }
+  });
 }

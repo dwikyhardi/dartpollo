@@ -681,9 +681,15 @@ class Mutations {
 
   /// An ID that no object of [type] has or had.
   String freeId(MockStore store, SchemaType type) {
+    final tried = <String>{};
     var number = model.countOf(type) + store.createdOf(type.name).length + 1;
-    while (true) {
-      final id = model.newId(type, number++);
+    for (; ; number++) {
+      var id = model.newId(type, number);
+      // A rule with few values, such as a currency, gives the same ID again.
+      if (!tried.add(id)) {
+        final value = int.tryParse(id);
+        id = value == null ? '$id-$number' : '${value + number}';
+      }
       final isFree =
           !store.isCreated(type.name, id) &&
           !store.isDeleted(type.name, id) &&

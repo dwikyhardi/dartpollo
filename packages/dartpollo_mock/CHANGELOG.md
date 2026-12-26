@@ -15,6 +15,7 @@
 - `MockLink` now answers with a GraphQL error when a custom value cannot be sent as JSON, like the server. It threw a raw JSON error
 - Cancelling a request that waits for a `timeout` or `status` failure of `MockLink` now ends quietly. It waited for the delay and then threw the failure
 - The time in `MockTimeoutException` and `MockRequest.duration` now includes the delays of failures when a test controls the clock with `fake_async`. It was about 0
+- Creating an object no longer hangs when the rule for its ID has only a few values, such as `types: {Currency: {key: currency}}`. The new ID gets a number, as in `USD-11`
 
 ## 0.1.0-alpha.2
 
