@@ -23,5 +23,10 @@ melos:
       run: dart test
       exec:
         concurrency: 1
+    test:bundled:
+      description: Like test, with the many files of dartpollo_generator in one process
+      run: >-
+        dart run melos exec --concurrency=1 --ignore=dartpollo_generator -- dart test &&
+        dart run melos exec --scope=dartpollo_generator -- dart ../../tool/test_bundled.dart
     format:
       run: dart format packages/
