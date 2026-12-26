@@ -140,6 +140,22 @@ void main() {
     );
   });
 
+  test('a subscription root can be declared in extend schema', () async {
+    final result = await _build(
+      'subscription S { ...F } fragment F on Events { n }',
+      schema: '''
+        schema { query: Query }
+        extend schema { subscription: Events }
+        type Query { n: Int }
+        type Events { n: Int }
+      ''',
+    );
+    expect(
+      result.document,
+      'subscription S { ...F } fragment F on Events { n }',
+    );
+  });
+
   test('a class has the type name it uses to choose the union type', () async {
     final result = await _build('query Q { u { ... on A { id } } }');
     final union = result.code

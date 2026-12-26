@@ -18,16 +18,21 @@ String rootTypeName(DocumentNode schema, OperationType type) =>
 /// The name of the root type of subscriptions in [schema], or null when its
 /// `schema` definition has none. `Subscription` is an ordinary type then.
 String? subscriptionTypeName(DocumentNode schema) =>
-    schema.definitions.any((d) => d is SchemaDefinitionNode)
-    ? _declaredRootType(schema, OperationType.subscription)
-    : 'Subscription';
+    _declaredRootType(schema, OperationType.subscription) ??
+    (schema.definitions.any((d) => d is SchemaDefinitionNode)
+        ? null
+        : 'Subscription');
 
 String? _declaredRootType(DocumentNode schema, OperationType type) => schema
     .definitions
-    .whereType<SchemaDefinitionNode>()
-    .lastOrNull
-    ?.operationTypes
-    .firstWhereOrNull((e) => e.operation == type)
+    .expand(
+      (definition) => switch (definition) {
+        SchemaDefinitionNode(:final operationTypes) ||
+        SchemaExtensionNode(:final operationTypes) => operationTypes,
+        _ => const <OperationTypeDefinitionNode>[],
+      },
+    )
+    .lastWhereOrNull((e) => e.operation == type)
     ?.type
     .name
     .value;
