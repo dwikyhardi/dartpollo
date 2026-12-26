@@ -878,6 +878,16 @@ class Objects {
     MockObject object,
     Map<String, Object?> args,
   ) {
+    final value = _resultOf(parent, field, object, args);
+    return field.type.isList ? [value] : value;
+  }
+
+  Object? _resultOf(
+    MockObject parent,
+    FieldDef field,
+    MockObject object,
+    Map<String, Object?> args,
+  ) {
     var type = schema.types[field.type.named]!;
     if (type.isLeaf) {
       return switch (type.name) {
@@ -887,9 +897,7 @@ class Objects {
         _ => _leaf(parent, field, type),
       };
     }
-    if (schema.isPossible(type, object.type.name)) {
-      return field.type.isList ? [object] : object;
-    }
+    if (schema.isPossible(type, object.type.name)) return object;
     if (type.isAbstract) {
       final members = _withoutErrors(model.membersOf(type));
       type = members.firstWhere(
@@ -923,12 +931,13 @@ class Objects {
     }
     final node = type.fields['node'];
     if (node != null && node.type.named == object.type.name) {
-      return MockEdge(
+      final edge = MockEdge(
         type,
         object,
         Slice.cursor(0, object.id),
         MockObject(type, '${payload.base.id}.${field.name}', index: 1),
       );
+      return field.type.isList ? [edge] : edge;
     }
     if (type.isLeaf && !field.type.isList) {
       final words = splitName(field.name);

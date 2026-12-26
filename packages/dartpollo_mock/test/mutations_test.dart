@@ -333,4 +333,52 @@ void main() {
       'updatedAt': '2020-01-01T00:00:00Z',
     });
   });
+
+  test('a mutation can return its result in a list', () async {
+    final mock = MockApi('''
+      type Query { todos: [Todo!]! }
+      type Todo { id: ID! text: String }
+      type TodoEdge { node: Todo! cursor: String! }
+      type Payload { todoEdges: [TodoEdge!]! }
+      type Mutation {
+        deleteTodo(id: ID!): [ID!]!
+        updateTodo(id: ID!, text: String): [Todo!]!
+        createTodo(text: String): Payload!
+        addTodo(text: String): [Payload!]!
+      }
+    ''').link();
+    const edges = 'todoEdges { node { id text } }';
+    expect(
+      await mock.ask('''
+        mutation {
+          deleteTodo(id: "Todo-1")
+          updateTodo(id: "Todo-2", text: "b") { id text }
+          createTodo(text: "c") { $edges }
+          addTodo(text: "d") { $edges }
+        }
+      '''),
+      {
+        'deleteTodo': ['Todo-1'],
+        'updateTodo': [
+          {'id': 'Todo-2', 'text': 'b'},
+        ],
+        'createTodo': {
+          'todoEdges': [
+            {
+              'node': {'id': 'Todo-11', 'text': 'c'},
+            },
+          ],
+        },
+        'addTodo': [
+          {
+            'todoEdges': [
+              {
+                'node': {'id': 'Todo-12', 'text': 'd'},
+              },
+            ],
+          },
+        ],
+      },
+    );
+  });
 }

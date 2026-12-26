@@ -22,6 +22,7 @@
 - `MockValue.between` with small numbers, such as `between(0.001, 0.002)`, now stays in its range. It was rounded to two decimals, which gave 0
 - A field that returns a list of lists, such as `[[Int!]!]!`, now has generated data. It always gave an error
 - A rule inside a fixed list, such as `tags: [{$oneOf: [new, sale]}]`, now gives its value. It gave an error
+- A mutation that returns a list of IDs, or a payload with a list of edges, now returns a list. It changed the data and then answered with an error
 
 ## 0.1.0-alpha.2
 
