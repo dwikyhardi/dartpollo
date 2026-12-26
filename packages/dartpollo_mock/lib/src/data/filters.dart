@@ -4,6 +4,7 @@ import '../engine/execute.dart' show FieldFailure;
 import '../engine/schema.dart';
 import 'model.dart';
 import 'objects.dart';
+import 'samples.dart';
 
 String _plain(String name) => name.replaceAll('_', '').toLowerCase();
 
@@ -32,20 +33,15 @@ Map<String, Object?> flatten(Map<String, Object?> args) {
 class Slice {
   Slice._(this.items, this.start, this.total, this.size, this._idOf);
 
+  /// [paging] holds arguments from [Filter.pagingOf].
   /// [idOf] gives the ID of an item, or null for an item without one.
   factory Slice.of(
     List<Object?> all,
-    Map<String, Object?> args, {
+    Map<String, Object?> paging, {
     required String? Function(Object? item) idOf,
     required int? defaultSize,
     required int maxSize,
   }) {
-    final paging = {
-      for (final MapEntry(:key, :value) in flatten(args).entries)
-        // Some clients send an empty cursor for the first page.
-        if (value != null && value != '' && isPagingName(key))
-          _plain(key): value,
-    };
     int? number(Set<String> names) {
       for (final name in names) {
         final value = paging[name];
@@ -71,13 +67,12 @@ class Slice {
         end = _find(cursor, all, idOf).$1;
       }
     }
-    final limit = size ?? (last == null ? defaultSize : null);
+    final page = number(pageNames);
+    final pageSize = defaultSize ?? (page == null ? null : 20);
+    final limit = size ?? (last == null ? pageSize : null);
     final skip =
         number(skipNames) ??
-        switch (number(pageNames)) {
-          final page? when page > 1 => (page - 1) * (limit ?? 20),
-          _ => 0,
-        };
+        (page != null && page > 1 ? (page - 1) * (limit ?? pageSize!) : 0);
     start = (start + skip).clamp(0, all.length);
     if (end < start) end = start;
     if (limit != null && end - start > limit) end = start + limit;
@@ -196,38 +191,126 @@ class Filter {
     'text', 'term', 'keyword', 'keywords',
   };
 
+  static const _filterWords = {
+    'filter', 'filters', 'where', 'condition', 'conditions', 'criteria', //
+    'and', 'or', 'not',
+  };
+
+  static bool _isFilterName(String name) =>
+      splitName(name).any(_filterWords.contains);
+
+  static const _pagingWords = {
+    'page', 'paging', 'pagination', 'paginate', 'pageable', 'pager', 'paged', //
+  };
+  static const _pagingObjects = {'options', 'cursor', 'slice', 'window'};
+
+  /// Whether [value] pages the list, also inside a filter. [name] can be a
+  /// field too, such as `landingPage`: then [value] must not name its fields.
+  bool _isPagingObject(
+    SchemaType type,
+    String name,
+    Map<String, Object?> value,
+  ) {
+    if (!splitName(name).any(_pagingWords.contains) &&
+        !_pagingObjects.contains(_plain(name))) {
+      return false;
+    }
+    if (!value.keys.any(isPagingName)) return false;
+    final field = _fieldOf(type, name);
+    if (field == null) return true;
+    final target = objects.schema.types[field.type.named]!;
+    return !value.keys.any((key) => _fieldOf(target, key) != null);
+  }
+
   final Objects objects;
   final SchemaType element;
 
   Object? _read(MockObject item, FieldDef field) => objects.read(item, field);
 
+  /// The paging arguments in [args], also from objects such as `pagination`.
+  ///
+  /// In a filter the same names can compare a field, as in
+  /// `{createdAt: {after: "2025-06-01"}}`. Those are left out.
+  Map<String, Object?> pagingOf(Map<String, Object?> args) {
+    final paging = <String, Object?>{};
+    void read(Map<String, Object?> args, SchemaType type, bool inFilter) {
+      final inner = <void Function()>[];
+      for (final MapEntry(key: name, :value) in args.entries) {
+        final field = _fieldOf(type, name);
+        if (value is Map<String, Object?>) {
+          if (_isPagingObject(type, name, value)) {
+            inner.add(() => read(value, element, false));
+            continue;
+          }
+          final target = field == null
+              ? type
+              : objects.schema.types[field.type.named]!;
+          final isFilter = _isFilterName(name);
+          if (target.isLeaf || inFilter && field == null && !isFilter) continue;
+          inner.add(
+            () => read(value, target, inFilter || field != null || isFilter),
+          );
+        } else if (isPagingName(name) &&
+            // Some clients send an empty cursor for the first page.
+            value != null &&
+            value != '' &&
+            !(inFilter && (field != null || value is! int))) {
+          paging.putIfAbsent(_plain(name), () => value);
+        }
+      }
+      // The outer value wins when names repeat.
+      for (final next in inner) {
+        next();
+      }
+    }
+
+    read(args, element, false);
+    return paging;
+  }
+
+  FieldDef? _fieldOf(SchemaType type, String name) {
+    for (final member in objects.schema.possibleTypes(type)) {
+      if (member.fields[name] case final field?) return field;
+    }
+    return null;
+  }
+
   /// Whether [item] fits all [args] that say something about its fields.
   /// Arguments that are not understood do not remove anything.
-  bool matches(MockObject item, Map<String, Object?> args) {
+  ///
+  /// [inFilter] says that [args] are the content of a filter, where a name such
+  /// as `count` is a field and not the size of a page.
+  bool matches(
+    MockObject item,
+    Map<String, Object?> args, {
+    bool inFilter = false,
+  }) {
     for (final MapEntry(key: name, :value) in args.entries) {
       if (value == null) continue;
       final plain = _plain(name);
       switch (value) {
         case final List<Object?> options when plain == 'or':
           final maps = options.whereType<Map<String, Object?>>();
-          if (maps.isNotEmpty && !maps.any((m) => matches(item, m))) {
+          if (maps.isNotEmpty &&
+              !maps.any((m) => matches(item, m, inFilter: true))) {
             return false;
           }
           continue;
         case final List<Object?> all when plain == 'and':
           if (!all.whereType<Map<String, Object?>>().every(
-            (m) => matches(item, m),
+            (m) => matches(item, m, inFilter: true),
           )) {
             return false;
           }
           continue;
         case final Map<String, Object?> other when plain == 'not':
-          if (matches(item, other)) return false;
+          if (matches(item, other, inFilter: true)) return false;
           continue;
         default:
       }
       final field = item.type.fields[name];
-      if (field != null && !(isPagingName(name) && value is int)) {
+      if (field != null &&
+          (inFilter || !(isPagingName(name) && value is int))) {
         if (!_fieldMatches(item, field, value)) return false;
         continue;
       }
@@ -241,7 +324,10 @@ class Filter {
       } else if (_plural(item, name) case final field? when value is List) {
         if (!_fieldMatches(item, field, value)) return false;
       } else if (value is Map<String, Object?>) {
-        if (!matches(item, value)) return false;
+        final isFilter =
+            (inFilter || _isFilterName(name)) &&
+            !_isPagingObject(item.type, name, value);
+        if (!matches(item, value, inFilter: isFilter)) return false;
       }
     }
     return true;
@@ -261,19 +347,19 @@ class Filter {
   }
 
   /// `statuses` and `statusIn` compare with `status`.
-  FieldDef? _plural(MockObject item, String name) =>
-      item.type.fields[singular(name)] ??
-      (name.endsWith('In')
-          ? item.type.fields[name.substring(0, name.length - 2)]
-          : null);
+  FieldDef? _plural(MockObject item, String name) {
+    for (final one in singulars(name)) {
+      if (item.type.fields[one] case final field?) return field;
+    }
+    return name.endsWith('In')
+        ? item.type.fields[name.substring(0, name.length - 2)]
+        : null;
+  }
 
   bool _fieldMatches(MockObject item, FieldDef field, Object value) {
     final actual = _read(item, field);
-    if (actual is MockObject) {
-      return switch (value) {
-        final Map<String, Object?> nested => matches(actual, nested),
-        _ => actual.id == '$value',
-      };
+    if (actual is MockObject && value is Map<String, Object?>) {
+      return matches(actual, value, inFilter: true);
     }
     if (actual is MockPage) return true;
     if (value is Map<String, Object?>) {
@@ -285,6 +371,8 @@ class Filter {
 
   static bool _same(Object? actual, Object? value) => actual is List
       ? actual.any((a) => _same(a, value))
+      : actual is MockObject
+      ? actual.id == '$value'
       : actual is num && value is num
       ? actual == value
       : '$actual' == '$value';

@@ -533,14 +533,18 @@ class Mutations {
 
   bool _canFind(SchemaType type) => type.isAbstract || model.isEntity(type);
 
-  /// `authorId` belongs to `author`, and `tagIds` to `tags`.
+  /// `authorId` belongs to `author`, and `categoryIds` to `categories`.
   FieldDef? _relatedField(SchemaType type, InputDef input) {
     final match = RegExp(r'^(.+?)_?(?:Id|ID|id)(s?)$').firstMatch(input.name);
     if (match == null || (match[2] == 's') != input.type.isList) return null;
     final name = match[1]!;
     final names = [
       name,
-      if (input.type.isList) ...['${name}s', '${name}es'],
+      if (input.type.isList) ...[
+        '${name}s',
+        '${name}es',
+        if (name.endsWith('y')) '${name.substring(0, name.length - 1)}ies',
+      ],
     ];
     for (final candidate in names) {
       final field = type.fields[candidate];
