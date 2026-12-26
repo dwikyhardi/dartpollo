@@ -86,6 +86,26 @@ class MockReply {
   final ExecutionResult result;
 }
 
+/// [result] as JSON text, and the result that the text holds.
+///
+/// A custom function can return values JSON has no form for, which is reported
+/// like an error of the operation.
+(String, ExecutionResult) encodeResult(ExecutionResult result) {
+  try {
+    return (jsonEncode(result.toJson()), result);
+    // ignore: avoid_catching_errors, it is how jsonEncode reports bad input
+  } on JsonUnsupportedObjectError catch (e) {
+    final failed = ExecutionResult.failed([
+      GraphQLError(
+        message:
+            'A value cannot be sent as JSON: ${e.unsupportedObject}. Return '
+            'text, numbers, true, false, lists or maps.',
+      ),
+    ]);
+    return (jsonEncode(failed.toJson()), failed);
+  }
+}
+
 /// Answers operations without a network.
 ///
 /// Use it as the link of a client. Every link has its own data, so tests do
@@ -294,11 +314,11 @@ class MockLink extends Link {
       operationName: request.operation.operationName,
       variables: variables,
     );
-    final body =
-        jsonDecode(jsonEncode(reply.result.toJson())) as Map<String, Object?>;
+    final (text, result) = encodeResult(reply.result);
+    final body = jsonDecode(text) as Map<String, Object?>;
     final response = Response(
       data: body['data'] as Map<String, Object?>?,
-      errors: reply.result.errors.isEmpty ? null : reply.result.errors,
+      errors: result.errors.isEmpty ? null : result.errors,
       response: body,
       context: request.context,
     );

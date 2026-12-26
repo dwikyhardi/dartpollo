@@ -192,4 +192,29 @@ void main() {
     expect(mock.requests, isEmpty);
     expect(mock.store.isEmpty, isTrue);
   });
+
+  group('a value that JSON cannot hold is an error', () {
+    for (final (name, value) in [
+      ('a set', {1, 2}),
+      ('a date in a map', {'at': DateTime(2025)}),
+      ('not a number', double.nan),
+    ]) {
+      test(name, () async {
+        mock = MockApi(
+          'scalar X type Query { x: X! }',
+          settings: MockSettings(
+            types: {
+              'Query': MockType(fields: {'x': MockValue.custom((_) => value)}),
+            },
+          ),
+        ).link();
+        final response = await send('{ x }');
+        expect(response.data, isNull);
+        expect(
+          response.errors!.single.message,
+          startsWith('A value cannot be sent as JSON: '),
+        );
+      });
+    }
+  });
 }
