@@ -143,7 +143,7 @@ packages:
       path: "../.."
       relative: true
     source: path
-    version: "0.1.0-alpha.7"
+    version: "0.1.0-alpha.8"
   dartpollo_annotation:
     dependency: "direct overridden"
     description:
@@ -157,7 +157,7 @@ packages:
       path: "../../../dartpollo_generator"
       relative: true
     source: path
-    version: "0.1.0-alpha.9"
+    version: "0.1.0-alpha.10"
   dio:
     dependency: transitive
     description:
