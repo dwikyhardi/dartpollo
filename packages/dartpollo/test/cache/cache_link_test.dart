@@ -2,6 +2,7 @@ import 'package:dartpollo/cache/cache_context.dart';
 import 'package:dartpollo/cache/cache_entry.dart';
 import 'package:dartpollo/cache/cache_link.dart';
 import 'package:dartpollo/cache/cache_policy.dart';
+import 'package:dartpollo/cache/cache_store.dart';
 import 'package:dartpollo/cache/in_memory_cache_store.dart';
 import 'package:dio/dio.dart' show MultipartFile;
 import 'package:gql/language.dart';
@@ -36,7 +37,75 @@ NextLink _errorForward(Object error) {
   return (Request request) => Stream.error(error);
 }
 
+/// A store as applications write it: every change returns void.
+class _PlainStore implements CacheStore {
+  final entries = <String, CacheEntry>{};
+
+  @override
+  CacheEntry? get(String key) => entries[key];
+
+  @override
+  void set(String key, CacheEntry entry) => entries[key] = entry;
+
+  @override
+  void delete(String key) => entries.remove(key);
+
+  @override
+  void clear() => entries.clear();
+
+  @override
+  Map<String, CacheEntry> getAll() => entries;
+
+  @override
+  int get size => entries.length;
+
+  @override
+  bool contains(String key) => entries.containsKey(key);
+
+  @override
+  void evictExpired() {}
+}
+
+/// A store that finishes its changes later.
+class _SlowStore extends CacheStore {
+  final entries = <String, CacheEntry>{};
+
+  Future<void> _later(void Function() change) =>
+      Future.delayed(const Duration(milliseconds: 5), change);
+
+  @override
+  CacheEntry? get(String key) => entries[key];
+
+  @override
+  Future<void> set(String key, CacheEntry entry) =>
+      _later(() => entries[key] = entry);
+
+  @override
+  Future<void> delete(String key) => _later(() => entries.remove(key));
+
+  @override
+  Future<void> clear() => _later(entries.clear);
+
+  @override
+  Map<String, CacheEntry> getAll() => entries;
+}
+
 void main() {
+  for (final store in [_PlainStore(), _SlowStore()]) {
+    test('changes of a ${store.runtimeType} are awaited', () async {
+      final link = CacheLink(store: store);
+
+      await link.write('a', {'n': 1});
+      await link.write('b', {'n': 2});
+      expect(link.read('a')!.data, {'n': 1});
+      await link.evict('a');
+      expect(link.read('a'), isNull);
+      expect(store.size, 1);
+      await link.clear();
+      expect(store.size, 0);
+    });
+  }
+
   group('CacheLink', () {
     late InMemoryCacheStore store;
     late CacheLink cacheLink;
@@ -155,7 +224,7 @@ void main() {
             context: const Context().withCachePolicy(policy),
           );
           final key = cacheLink.generateCacheKey(request);
-          cacheLink.write(key, {'good': true});
+          await cacheLink.write(key, {'good': true});
 
           await cacheLink.request(request, partial).drain<void>();
 

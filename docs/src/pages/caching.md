@@ -100,6 +100,8 @@ final stats = client.getCacheStats();
 
 `writeCache` accepts a raw GraphQL data map. Its null TTL means that manually written entry does not expire; it does not inherit the client default.
 
+`writeCache`, `evictCache` and `clearCache` complete when the store has finished the change, and throw when it failed. After an awaited `clearCache`, a Hive store is empty in memory and on disk. A request that was still running can store its response after that, so stop the requests of the old user before you clear the cache at logout.
+
 ## Stores
 
 ### In memory
@@ -124,7 +126,9 @@ The client does not close its store. Hive removes expired or corrupt entries laz
 
 ### Custom store
 
-Implement synchronous `get`, `set`, `delete`, `clear`, and `getAll` on `CacheStore`. Implementations should filter and remove expired `CacheEntry` values.
+Implement `get`, `set`, `delete`, `clear`, and `getAll` on `CacheStore`. Implementations should filter and remove expired `CacheEntry` values.
+
+`get` and `getAll` are synchronous. `set`, `delete`, and `clear` return `void`, or a future when the change is finished later. The cache methods of the client await that future. A read right after the call must already see the change.
 
 ## Cache isolation
 

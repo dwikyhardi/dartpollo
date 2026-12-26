@@ -1,3 +1,7 @@
+// `FutureOr<void>` lets a subclass return either void or a future.
+// ignore_for_file: avoid_futureor_void
+
+import 'dart:async';
 import 'dart:developer';
 
 import 'package:hive_ce/hive.dart';
@@ -71,7 +75,7 @@ class HiveCacheStore implements CacheStore {
   CacheEntry? get(String key) {
     final entry = _read(key);
     if (entry == null || entry.isExpired) {
-      delete(key);
+      _drop([key]);
       return null;
     }
     return entry;
@@ -98,25 +102,44 @@ class HiveCacheStore implements CacheStore {
     }
   }
 
+  /// Reads see the entry at once. The future completes when it is on disk, or
+  /// with an error when it could not be written.
   @override
-  void set(String key, CacheEntry entry) {
-    _storageBox.put(key, entry.toJson());
+  FutureOr<void> set(String key, CacheEntry entry) =>
+      _storageBox.put(key, entry.toJson());
+
+  /// The entry is gone at once. The future completes when it is gone from disk.
+  @override
+  FutureOr<void> delete(String key) => _storageBox.delete(key);
+
+  /// Reads see an empty store at once. The future completes when the file is
+  /// empty.
+  @override
+  FutureOr<void> clear() {
+    final box = _storageBox;
+    // Box.clear() keeps the entries readable until the file is empty.
+    // deleteAll() hides them now. When it fails, the result of clear() counts.
+    box.deleteAll(box.keys.toList()).ignore();
+    final Future<void> cleared = box.clear();
+    return cleared;
   }
 
-  @override
-  void delete(String key) {
-    _storageBox.delete(key);
-  }
-
-  @override
-  void clear() {
-    _storageBox.clear();
-  }
+  /// Removes entries that a read found to be expired or damaged. A read cannot
+  /// report that this failed, and the next read tries again.
+  void _drop(Iterable<Object?> keys) => unawaited(
+    _storageBox.deleteAll(keys).catchError((Object e, StackTrace s) {
+      log(
+        'HiveCacheStore: Failed to remove cache entries: $e',
+        level: 900,
+        stackTrace: s,
+      );
+    }),
+  );
 
   @override
   Map<String, CacheEntry> getAll() {
     final (entries, deadKeys) = _scan();
-    _storageBox.deleteAll(deadKeys);
+    _drop(deadKeys);
 
     return Map.unmodifiable(entries);
   }
@@ -146,9 +169,7 @@ class HiveCacheStore implements CacheStore {
   bool contains(String key) => get(key) != null;
 
   @override
-  void evictExpired() {
-    _storageBox.deleteAll(_scan().$2);
-  }
+  void evictExpired() => _drop(_scan().$2);
 
   /// Whether the underlying Hive box is currently open.
   bool get isOpen => _box.isOpen;

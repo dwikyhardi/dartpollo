@@ -153,11 +153,11 @@ void main() {
         final oldKey = sha256
             .convert(utf8.encode("Simple|Instance of 'DocumentNode'|{}"))
             .toString();
-        final written = await HiveCacheStore.open('cache')
-          ..set(
-            oldKey,
-            CacheEntry(data: {'hello': 'old'}, timestamp: DateTime.now()),
-          );
+        final written = await HiveCacheStore.open('cache');
+        await written.set(
+          oldKey,
+          CacheEntry(data: {'hello': 'old'}, timestamp: DateTime.now()),
+        );
         await written.close();
 
         final hive = await HiveCacheStore.open('cache');
@@ -174,6 +174,108 @@ void main() {
         expect(response.data, {'hello': 'new'});
         expect(server.capturedRequest, isNotNull);
         expect(await reopened.readCache(SimpleQuery()), {'hello': 'new'});
+      });
+    });
+
+    group('with a Hive store', () {
+      late Directory dir;
+      late HiveCacheStore hive;
+      late DartpolloCachedClient client;
+
+      setUp(() async {
+        dir = Directory.systemTemp.createTempSync('cached_client_');
+        Hive.init(dir.path);
+        hive = await HiveCacheStore.open('cache');
+        final link = CacheLink(store: hive);
+        client = DartpolloCachedClient.fromLink(
+          Link.from([
+            link,
+            CapturingLink(data: {'hello': 'secret'}),
+          ]),
+          cacheLink: link,
+        );
+      });
+
+      tearDown(() async {
+        await Hive.close();
+        dir.deleteSync(recursive: true);
+      });
+
+      File boxFile() => File('${dir.path}/cache.hive');
+
+      /// The entries after the app was killed now, without closing the box.
+      Future<Map<String, CacheEntry>> afterRestart() async {
+        boxFile().copySync('${dir.path}/restarted.hive');
+        final store = await HiveCacheStore.open('restarted');
+        final entries = store.getAll();
+        await store.close();
+        return entries;
+      }
+
+      test('clearCache leaves nothing to read, also after a restart', () async {
+        final queries = [
+          SimpleQuery(),
+          for (var i = 0; i < 100; i++) TestQueryWithVars({'id': '$i'}),
+        ];
+        for (final query in queries) {
+          await client.execute(query);
+        }
+        expect(hive.size, queries.length);
+
+        await client.clearCache();
+
+        for (final query in queries) {
+          expect(await client.readCache(query), isNull);
+        }
+        expect(boxFile().readAsStringSync(), isNot(contains('secret')));
+        expect(await afterRestart(), isEmpty);
+      });
+
+      test('clearCache hides the entries before it is finished', () async {
+        await client.execute(SimpleQuery());
+
+        final cleared = client.clearCache();
+        expect(hive.getAll(), isEmpty);
+        // A new user can store data right away.
+        final written = client.writeCache(SimpleQuery(), {'hello': 'new'});
+        await Future.wait([cleared, written]);
+
+        expect(await client.readCache(SimpleQuery()), {'hello': 'new'});
+        expect((await afterRestart()).values.single.data, {'hello': 'new'});
+      });
+
+      test('writeCache and evictCache are finished on disk', () async {
+        await client.writeCache(SimpleQuery(), {'hello': 'saved'});
+        expect((await afterRestart()).values.single.data, {'hello': 'saved'});
+
+        await client.evictCache(SimpleQuery());
+        expect(await afterRestart(), isEmpty);
+      });
+
+      test('a failed write is thrown and keeps the entry before it', () async {
+        await client.writeCache(SimpleQuery(), {'hello': 'before'});
+
+        await expectLater(
+          client.writeCache(SimpleQuery(), {'hello': Object()}),
+          throwsA(isA<HiveError>()),
+        );
+        expect(await client.readCache(SimpleQuery()), {'hello': 'before'});
+      });
+
+      test('a response is returned when it cannot be stored', () async {
+        final link = CacheLink(store: hive);
+        final failing = DartpolloCachedClient.fromLink(
+          Link.from([
+            link,
+            CapturingLink(data: {'hello': Object()}),
+          ]),
+          cacheLink: link,
+        );
+
+        final response = await failing.execute(SimpleQuery());
+        expect(response.data!['hello'], isA<Object>());
+        // An unhandled error would fail this test before the box is closed.
+        await hive.close();
       });
     });
 

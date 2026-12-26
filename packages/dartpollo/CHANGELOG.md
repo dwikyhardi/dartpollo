@@ -8,6 +8,8 @@
 - `HiveCacheStore` treats a damaged entry as a miss and removes it. Before, one such entry made `get`, `size`, `getAll` and `evictExpired` throw every time
 - Two `CacheEntry` objects are equal when their data is equal. Before, the printed text was compared, so different data could be equal and the order of the keys mattered
 - The text of an `InMemoryCacheStore` without a size limit no longer says `unlimited%`
+- `clearCache`, `evictCache` and `writeCache` wait until `HiveCacheStore` has changed the file. Before, `readCache` could return the data of a logged-out user after an awaited `clearCache`, and a failed write could not be caught
+- `set`, `delete` and `clear` of a `CacheStore` may return a future, which the client awaits. Stores that return `void` need no change. With the lint `unawaited_futures`, the analyzer now marks direct calls that are not awaited
 
 ## 0.1.0-alpha.7
 

@@ -1,4 +1,9 @@
+// `FutureOr<void>` lets a subclass return either void or a future.
+// ignore_for_file: avoid_futureor_void
+
+import 'dart:async';
 import 'dart:convert';
+import 'dart:developer';
 
 import 'package:crypto/crypto.dart';
 import 'package:gql/ast.dart';
@@ -227,29 +232,45 @@ class CacheLink extends Link {
   void _store(String cacheKey, Response response, Duration? ttl) {
     final data = response.data;
     if (data == null || (response.errors?.isNotEmpty ?? false)) return;
-    write(cacheKey, data, ttl: ttl);
+    final written = write(cacheKey, data, ttl: ttl);
+    if (written is Future<void>) {
+      // The response is good, also when the store could not keep it.
+      unawaited(
+        written.catchError((Object e, StackTrace s) {
+          log(
+            'CacheLink: Failed to store a response: $e',
+            level: 900,
+            stackTrace: s,
+          );
+        }),
+      );
+    }
   }
 
   /// Reads a cache entry directly by key.
   CacheEntry? read(String key) => store.get(key);
 
   /// Writes data to cache directly.
-  void write(String key, Map<String, dynamic> data, {Duration? ttl}) {
-    store.set(
-      key,
-      CacheEntry(
-        data: data,
-        timestamp: DateTime.now(),
-        ttl: ttl,
-      ),
-    );
-  }
+  ///
+  /// Returns what [CacheStore.set] returns.
+  FutureOr<void> write(
+    String key,
+    Map<String, dynamic> data, {
+    Duration? ttl,
+  }) => store.set(
+    key,
+    CacheEntry(
+      data: data,
+      timestamp: DateTime.now(),
+      ttl: ttl,
+    ),
+  );
 
-  /// Evicts a specific cache entry.
-  void evict(String key) => store.delete(key);
+  /// Evicts a specific cache entry. Returns what [CacheStore.delete] returns.
+  FutureOr<void> evict(String key) => store.delete(key);
 
-  /// Clears all cache entries.
-  void clear() => store.clear();
+  /// Clears all cache entries. Returns what [CacheStore.clear] returns.
+  FutureOr<void> clear() => store.clear();
 
   /// Returns cache statistics.
   Map<String, dynamic> getStats() {

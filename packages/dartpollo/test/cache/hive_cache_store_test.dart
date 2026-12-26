@@ -35,7 +35,7 @@ void main() {
 
     group('open', () {
       test('opens existing box', () async {
-        store.set(
+        await store.set(
           'key',
           CacheEntry(data: {'a': 1}, timestamp: DateTime.now()),
         );
@@ -296,16 +296,15 @@ void main() {
 
     group('compact', () {
       test('compacts without error', () async {
-        store
-          ..set(
-            'key1',
-            CacheEntry(data: {'a': 1}, timestamp: DateTime.now()),
-          )
-          ..set(
-            'key2',
-            CacheEntry(data: {'b': 2}, timestamp: DateTime.now()),
-          )
-          ..delete('key1');
+        await store.set(
+          'key1',
+          CacheEntry(data: {'a': 1}, timestamp: DateTime.now()),
+        );
+        await store.set(
+          'key2',
+          CacheEntry(data: {'b': 2}, timestamp: DateTime.now()),
+        );
+        await store.delete('key1');
 
         await expectLater(store.compact(), completes);
       });
