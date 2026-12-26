@@ -24,6 +24,7 @@
 - When `schema` is a glob, the files it matches form one schema. Only the first file was read
 - The build stops with a clear message when no file of a `queries_glob` has an operation, as the documentation says. It wrote a library that does not compile
 - `generateDefinitions` throws its errors when it is called, as a `GenerationProcessError`. They came while the caller read the result
+- The build stops with a clear message when a query selects an object field without its fields, or when a variable or an input type has an output type. It wrote code that uses classes that do not exist
 
 ## 0.1.0-alpha.9
 

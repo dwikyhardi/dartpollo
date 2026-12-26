@@ -41,4 +41,36 @@ void main() {
       contains('GraphQL file contains no operations'),
     );
   });
+
+  for (final (name, query, message) in [
+    (
+      'an object field without a selection',
+      'query Q { o }',
+      'The field "o" has the type "O", so it needs a selection.',
+    ),
+    (
+      'an output type in an input type',
+      r'query Q($i: I) { f(i: $i) }',
+      'The input field "bad" has the type "O", which is not an input type.',
+    ),
+    (
+      'an output type for a variable',
+      r'query Q($o: [O]) { f }',
+      r'The variable "$o" has the type "O", which is not an input type.',
+    ),
+  ]) {
+    test(name, () async {
+      expect(
+        await _errors(
+          schema: '''
+            type Query { o: O f(i: I): Int }
+            type O { a: Int }
+            input I { bad: [O!] }
+          ''',
+          queries: {'query': query},
+        ),
+        contains(message),
+      );
+    });
+  }
 }

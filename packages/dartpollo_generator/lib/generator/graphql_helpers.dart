@@ -83,6 +83,18 @@ TypeNode nullableType(TypeNode type) => switch (type) {
   _ => type,
 };
 
+/// Throws when [type] is only for results, but [place] is an input.
+void checkInputType(TypeDefinitionNode type, String place) {
+  if (type is ObjectTypeDefinitionNode ||
+      type is InterfaceTypeDefinitionNode ||
+      type is UnionTypeDefinitionNode) {
+    throw InvalidTypeUseException(
+      '$place has the type "${type.name.value}", which is not an input type.\n'
+      'Use a scalar, an enum or an input type.',
+    );
+  }
+}
+
 /// Build a string representing a Dart type, given a GraphQL type.
 TypeName buildTypeName(
   Node node,

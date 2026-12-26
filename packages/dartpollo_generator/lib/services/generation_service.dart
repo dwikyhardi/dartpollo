@@ -160,7 +160,8 @@ class GenerationService {
           error is MissingRootTypeException ||
           error is MissingFragmentException ||
           error is MissingOperationException ||
-          error is MissingScalarConfigurationException
+          error is MissingScalarConfigurationException ||
+          error is InvalidTypeUseException
       ? error
       : GenerationProcessError(
           'Failed to generate library: $error',

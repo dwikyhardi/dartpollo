@@ -80,6 +80,7 @@ class InputGenerator {
       context.typeDefinitionNodeVisitor,
       fieldType,
     );
+    gql.checkInputType(nextType, 'The input field "${fieldName.name}"');
 
     final dartTypeName = gql.buildTypeName(
       fieldType,

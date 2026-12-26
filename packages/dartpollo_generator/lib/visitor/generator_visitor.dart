@@ -5,6 +5,7 @@ import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:dartpollo_generator/generator/data/nullable.dart';
 import 'package:dartpollo_generator/generator/enum_generator.dart';
 import 'package:dartpollo_generator/generator/ephemeral_data.dart';
+import 'package:dartpollo_generator/generator/errors.dart';
 import 'package:dartpollo_generator/generator/graphql_helpers.dart' as gql;
 import 'package:dartpollo_generator/generator/helpers.dart';
 import 'package:dartpollo_generator/visitor/typed_fragment_expander.dart';
@@ -103,6 +104,13 @@ class GeneratorVisitor extends RecursiveVisitor {
       context: context,
       isOptional: node is OptionalFieldNode,
       onNewClassFound: (nextContext) {
+        if (node.selectionSet?.selections.isEmpty ?? true) {
+          throw InvalidTypeUseException(
+            'The field "$fieldName" has the type '
+            '"${nextContext.currentType!.name.value}", so it needs a selection.\n'
+            'Write the fields that you want, as in "$fieldName { ... }".',
+          );
+        }
         node.visitChildren(
           GeneratorVisitor(
             context: nextContext,
@@ -172,6 +180,10 @@ class GeneratorVisitor extends RecursiveVisitor {
     final leafType = gql.getTypeByName(
       context.typeDefinitionNodeVisitor,
       type,
+    );
+    gql.checkInputType(
+      leafType,
+      'The variable "\$${node.variable.name.value}"',
     );
 
     final nextClassName = context
