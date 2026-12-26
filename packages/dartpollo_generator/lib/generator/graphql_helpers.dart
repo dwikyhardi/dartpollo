@@ -8,19 +8,29 @@ import 'data/data.dart';
 
 /// The name of the type in [schema] that holds the operations of [type].
 String rootTypeName(DocumentNode schema, OperationType type) =>
-    schema.definitions
-        .whereType<SchemaDefinitionNode>()
-        .lastOrNull
-        ?.operationTypes
-        .firstWhereOrNull((e) => e.operation == type)
-        ?.type
-        .name
-        .value ??
+    _declaredRootType(schema, type) ??
     switch (type) {
       OperationType.query => 'Query',
       OperationType.mutation => 'Mutation',
       OperationType.subscription => 'Subscription',
     };
+
+/// The name of the root type of subscriptions in [schema], or null when its
+/// `schema` definition has none. `Subscription` is an ordinary type then.
+String? subscriptionTypeName(DocumentNode schema) =>
+    schema.definitions.any((d) => d is SchemaDefinitionNode)
+    ? _declaredRootType(schema, OperationType.subscription)
+    : 'Subscription';
+
+String? _declaredRootType(DocumentNode schema, OperationType type) => schema
+    .definitions
+    .whereType<SchemaDefinitionNode>()
+    .lastOrNull
+    ?.operationTypes
+    .firstWhereOrNull((e) => e.operation == type)
+    ?.type
+    .name
+    .value;
 
 /// Get a full [TypeDefinitionNode] from a type node.
 TypeDefinitionNode getTypeByName(
