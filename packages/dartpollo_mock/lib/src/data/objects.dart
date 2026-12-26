@@ -681,7 +681,9 @@ class Objects {
     final byId = args['ids'];
     if (shape.kind == ListKind.plain && byId is List) {
       // Keeps the order, and null for what does not exist.
-      return [for (final id in byId) find(element, '$id')];
+      return [
+        for (final id in byId) id == null ? null : find(element, '$id'),
+      ];
     }
     final isPaged =
         shape.kind != ListKind.plain || field.args.keys.any(isPagingName);

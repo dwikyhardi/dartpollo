@@ -25,6 +25,7 @@
 - A mutation that returns a list of IDs, or a payload with a list of edges, now returns a list. It changed the data and then answered with an error
 - A connection whose nodes are plain values, such as `String`, now has data. It always gave an error
 - A list of a union or interface no longer shows an object twice after it was created with an ID of the generated data
+- A null in an `ids` argument now returns null. It returned an object with the ID `null`
 
 ## 0.1.0-alpha.2
 

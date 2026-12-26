@@ -137,4 +137,17 @@ void main() {
     expect(after.first, 'Book-1');
     expect(after, unorderedEquals(before));
   });
+
+  test('a null in "ids" gives null', () async {
+    final mock = MockApi('''
+      type Query { users(ids: [ID]): [User]! }
+      type User { id: ID! }
+    ''').link();
+    expect(await mock.ask('{ users(ids: ["User-1", null]) { id } }'), {
+      'users': [
+        {'id': 'User-1'},
+        null,
+      ],
+    });
+  });
 }
