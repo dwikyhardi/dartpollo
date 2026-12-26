@@ -1,6 +1,7 @@
 /// Defines the caching strategy for GraphQL requests.
 ///
 /// Each policy determines how the cache and network are used to fulfill requests.
+/// They are about queries: mutations and subscriptions never use the cache.
 enum CachePolicy {
   /// Return cached data if available, otherwise fetch from network.
   ///

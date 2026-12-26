@@ -25,7 +25,8 @@ import 'in_memory_cache_store.dart';
 /// chain and can be combined with other links like DedupeLink and DioLink.
 ///
 /// A subscription always goes to the next link and is never stored, whatever
-/// the policy.
+/// the policy. A mutation goes there too and is never stored, but
+/// [CachePolicy.cacheOnly] does not send it and gives no response.
 ///
 /// Example:
 /// ```dart
@@ -64,14 +65,23 @@ class CacheLink extends Link {
 
   @override
   Stream<Response> request(Request request, [NextLink? forward]) async* {
+    final operationType = request.operation.getOperationType();
     // An event is no answer to the next subscription.
-    if (request.operation.getOperationType() == OperationType.subscription) {
+    if (operationType == OperationType.subscription) {
       if (forward != null) yield* forward(request);
       return;
     }
 
     final policy =
         request.context.entry<CachePolicyEntry>()?.policy ?? defaultPolicy;
+    // An old answer would hide that the change was not made.
+    if (operationType == OperationType.mutation) {
+      if (forward != null && policy != CachePolicy.cacheOnly) {
+        yield* forward(request);
+      }
+      return;
+    }
+
     final ttl = request.context.entry<CacheTtlEntry>()?.ttl ?? defaultTtl;
     final String cacheKey;
     try {

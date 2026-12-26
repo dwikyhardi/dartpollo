@@ -6,6 +6,7 @@
 - `DartpolloCachedClient` can send file uploads. A request whose variables are not JSON goes to the network without the cache, with every policy except `cacheOnly`
 - A response with GraphQL errors is no longer stored in the cache, where it later looked like a success or replaced a good entry
 - A subscription is no longer answered from the cache or stored in it. With the default policy, the second use of a subscription gave one old event and ended
+- A mutation is no longer answered from the cache or stored in it, whatever the policy. With the default policy, sending the same mutation twice did not reach the server the second time. With `networkFirst`, a mutation that failed could look like a success. With `cacheOnly`, a mutation is not sent and `execute` throws, as for a query that is not in the cache
 - With `networkFirst`, a cancelled request throws `DioLinkCanceledException` instead of returning old data from the cache
 - `HiveCacheStore` treats a damaged entry as a miss and removes it. Before, one such entry made `get`, `size` and `getAll` throw every time
 - Two `CacheEntry` objects are equal when their data is equal. Before, the printed text was compared, so different data could be equal and the order of the keys mattered

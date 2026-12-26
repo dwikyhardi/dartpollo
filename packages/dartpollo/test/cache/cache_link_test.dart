@@ -374,6 +374,45 @@ void main() {
       });
     });
 
+    group('mutations', () {
+      Request mutation(CachePolicy policy) => _makeRequest(
+        query: 'mutation Like { like }',
+        operationName: 'Like',
+        context: const Context().withCachePolicy(policy),
+      );
+
+      for (final policy in CachePolicy.values) {
+        final sends = policy != CachePolicy.cacheOnly;
+
+        test('${sends ? 'are sent' : 'are not sent'} with ${policy.name}, '
+            'without the cache', () async {
+          var sent = 0;
+          Stream<Response> server(Request request) => Stream.value(
+            Response(data: {'like': ++sent}, response: const {}),
+          );
+
+          final request = mutation(policy);
+          for (var i = 1; i <= 2; i++) {
+            final responses = await cacheLink.request(request, server).toList();
+            expect(responses.map((r) => r.data!['like']), [if (sends) i]);
+          }
+          expect(sent, sends ? 2 : 0);
+          expect(store.size, 0);
+        });
+
+        // Older versions stored mutations, also in a file.
+        test('ignore an old entry with ${policy.name}', () async {
+          final request = mutation(policy);
+          seedCache(cacheLink.generateCacheKey(request));
+
+          await expectLater(
+            cacheLink.request(request, _errorForward(Exception('lost'))),
+            sends ? emitsError(isA<Exception>()) : emitsDone,
+          );
+        });
+      }
+    });
+
     group('cacheFirst policy', () {
       test('returns cached data when available', () async {
         final request = _makeRequest();
