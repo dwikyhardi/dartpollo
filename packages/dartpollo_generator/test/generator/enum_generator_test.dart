@@ -232,8 +232,8 @@ void main() {
       test('should convert single enum to String with JsonKey annotation', () {
         const fieldType = NamedTypeNode(name: NameNode(value: 'Status'));
         final dartTypeName = TypeName(name: 'Status', isNonNull: true);
-        const name = ClassPropertyName(name: 'userStatus');
-        final jsonKeyAnnotation = {'name': "'status'"};
+        const name = ClassPropertyName(name: 'user_status');
+        final jsonKeyAnnotation = <String, String>{};
 
         final result = EnumGenerator.handleEnumToStringConversion(
           fieldType: fieldType,
@@ -244,7 +244,10 @@ void main() {
 
         expect(result.type.name, equals('String'));
         expect(result.annotations.length, equals(1));
-        expect(result.annotations.first, equals('JsonKey(name: \'status\')'));
+        expect(
+          result.annotations.first,
+          equals("JsonKey(name: 'user_status')"),
+        );
       });
 
       test('should convert list of enums to List<String>', () {

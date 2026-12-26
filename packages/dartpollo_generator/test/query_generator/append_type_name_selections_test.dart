@@ -44,7 +44,7 @@ Future<({String document, String code})> _build(
     {
       'a|api.schema.graphql': _schema,
       'a|queries/query.graphql': query,
-      if (fragments != null) 'a|fragments/f.graphql': fragments,
+      'a|fragments/f.graphql': ?fragments,
     },
     outputs: {
       'a|lib/__generated__/**.graphql.dart': decodedMatches(
