@@ -14,6 +14,7 @@
 - `type_name_field` also chooses the class of a union or an interface. The generated code read `__typename` and did not compile
 - A field that is a list of lists of an enum generates code that compiles. With `convert_enum_to_string`, fields and variables that are lists of lists keep their depth: `[[Color!]!]` is `List<List<String>>?`. It was `List<String?>?`, which could not read the response
 - With `convert_enum_to_string`, deprecated enum fields have their `@Deprecated` annotation
+- A field, an input field or a variable with the name of a member of the generated class, such as `props`, `toJson`, `hashCode` or `stringify`, gets the prefix `kw$`, like Dart keywords. The generated code did not compile
 
 ## 0.1.0-alpha.9
 

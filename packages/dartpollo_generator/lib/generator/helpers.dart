@@ -93,6 +93,32 @@ String normalizeName(String name) {
   return name;
 }
 
+const _objectMembers = {
+  'hashCode',
+  'noSuchMethod',
+  'runtimeType',
+  'toString',
+};
+
+const _classMembers = {
+  ..._objectMembers,
+  'props',
+  'stringify',
+  'toJson',
+  // The class uses these names itself, so a field would hide them.
+  'List',
+  'Map',
+  'Object',
+  'String',
+  'override',
+};
+
+/// [name] for a field of a generated class, which cannot have the name of
+/// another member.
+/// props => kw$props
+String escapeClassMember(String name) =>
+    _classMembers.contains(name) ? 'kw\$$name' : name;
+
 /// Merge multiple values from an iterable given a predicate without modifying
 /// the original iterable.
 extension ExtensionsOnIterable<T, U> on Iterable<T> {
