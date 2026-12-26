@@ -41,6 +41,8 @@ The default store is an unbounded in-memory store. The default policy is `cacheF
 
 A request whose variables are not JSON, such as a file upload, is never cached. It goes to the network with every policy except `cacheOnly`, where it is a cache miss.
 
+A response with GraphQL errors is returned but not stored, and an entry that is already there stays.
+
 Use `stream`, not `execute`, for `cacheAndNetwork`; `execute` returns only the first emission.
 
 ## Per-request policy and TTL

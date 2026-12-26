@@ -117,6 +117,71 @@ void main() {
       });
     });
 
+    group('responses with GraphQL errors', () {
+      Stream<Response> partial(Request request) => Stream.value(
+        Response(
+          data: const {'partial': true},
+          errors: const [GraphQLError(message: 'boom')],
+          response: const {},
+          context: request.context,
+        ),
+      );
+
+      for (final policy in CachePolicy.values) {
+        if (policy == CachePolicy.cacheOnly) continue;
+
+        test('are returned but not stored with ${policy.name}', () async {
+          final request = _makeRequest(
+            context: const Context().withCachePolicy(policy),
+          );
+
+          final responses = await cacheLink.request(request, partial).toList();
+
+          expect(responses.single.data, {'partial': true});
+          expect(responses.single.errors, hasLength(1));
+          expect(store.size, 0);
+        });
+      }
+
+      for (final policy in [
+        CachePolicy.networkFirst,
+        CachePolicy.networkOnly,
+        CachePolicy.cacheAndNetwork,
+      ]) {
+        test('keep the good entry with ${policy.name}', () async {
+          final request = _makeRequest(
+            context: const Context().withCachePolicy(policy),
+          );
+          final key = cacheLink.generateCacheKey(request);
+          cacheLink.write(key, {'good': true});
+
+          await cacheLink.request(request, partial).drain<void>();
+
+          expect(store.get(key)!.data, {'good': true});
+        });
+      }
+
+      test('with an empty error list are stored', () async {
+        final request = _makeRequest();
+
+        await cacheLink
+            .request(
+              request,
+              (request) => Stream.value(
+                Response(
+                  data: const {'ok': true},
+                  errors: const [],
+                  response: const {},
+                  context: request.context,
+                ),
+              ),
+            )
+            .drain<void>();
+
+        expect(store.size, 1);
+      });
+    });
+
     group('variables that are not JSON', () {
       for (final policy in CachePolicy.values.where(
         (policy) => policy != CachePolicy.cacheOnly,

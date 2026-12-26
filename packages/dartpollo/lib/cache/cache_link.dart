@@ -133,16 +133,7 @@ class CacheLink extends Link {
     // Fallback to network
     if (forward != null) {
       await for (final response in forward(request)) {
-        if (response.data != null) {
-          store.set(
-            cacheKey,
-            CacheEntry(
-              data: response.data!,
-              timestamp: DateTime.now(),
-              ttl: ttl,
-            ),
-          );
-        }
+        _store(cacheKey, response, ttl);
         yield response;
       }
     }
@@ -170,16 +161,7 @@ class CacheLink extends Link {
 
     try {
       await for (final response in forward(request)) {
-        if (response.data != null) {
-          store.set(
-            cacheKey,
-            CacheEntry(
-              data: response.data!,
-              timestamp: DateTime.now(),
-              ttl: ttl,
-            ),
-          );
-        }
+        _store(cacheKey, response, ttl);
         yield response;
       }
     } catch (e) {
@@ -218,16 +200,7 @@ class CacheLink extends Link {
   ) async* {
     if (forward != null) {
       await for (final response in forward(request)) {
-        if (response.data != null) {
-          store.set(
-            cacheKey,
-            CacheEntry(
-              data: response.data!,
-              timestamp: DateTime.now(),
-              ttl: ttl,
-            ),
-          );
-        }
+        _store(cacheKey, response, ttl);
         yield response;
       }
     }
@@ -253,19 +226,18 @@ class CacheLink extends Link {
     // Then fetch from network
     if (forward != null) {
       await for (final response in forward(request)) {
-        if (response.data != null) {
-          store.set(
-            cacheKey,
-            CacheEntry(
-              data: response.data!,
-              timestamp: DateTime.now(),
-              ttl: ttl,
-            ),
-          );
-        }
+        _store(cacheKey, response, ttl);
         yield response;
       }
     }
+  }
+
+  /// Stores [response], unless it has no data or has GraphQL errors. A cache
+  /// hit could not show those errors.
+  void _store(String cacheKey, Response response, Duration? ttl) {
+    final data = response.data;
+    if (data == null || (response.errors?.isNotEmpty ?? false)) return;
+    write(cacheKey, data, ttl: ttl);
   }
 
   /// Extracts cache policy from request context.
