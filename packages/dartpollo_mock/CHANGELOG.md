@@ -21,6 +21,7 @@
 - A `MockValue.custom` function for an ID field now gets the name of the field. It was empty
 - `MockValue.between` with small numbers, such as `between(0.001, 0.002)`, now stays in its range. It was rounded to two decimals, which gave 0
 - A field that returns a list of lists, such as `[[Int!]!]!`, now has generated data. It always gave an error
+- A rule inside a fixed list, such as `tags: [{$oneOf: [new, sale]}]`, now gives its value. It gave an error
 
 ## 0.1.0-alpha.2
 

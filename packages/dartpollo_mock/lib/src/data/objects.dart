@@ -235,6 +235,28 @@ class Objects {
     );
   }
 
+  /// The result of [rule] for [field], or for one [item] of its list.
+  Object? _evaluate(
+    MockValue rule,
+    MockObject parent,
+    FieldDef field,
+    Map<String, Object?> args, [
+    int item = 0,
+  ]) {
+    final sample = sampleOf(parent, field.name, item);
+    return rule is CustomValue
+        ? rule.create(
+            MockField(
+              typeName: parent.type.name,
+              fieldName: field.name,
+              id: parent.id,
+              args: args,
+              draw: sample.draw,
+            ),
+          )
+        : Model.evaluate(rule, sample, field.name);
+  }
+
   /// Turns a configured or stored [value] into what the executor expects.
   Object? _wrap(
     Object? value,
@@ -246,15 +268,7 @@ class Objects {
     final shape = model.shapeOf(field);
     if (value is CustomValue) {
       return _wrap(
-        value.create(
-          MockField(
-            typeName: parent.type.name,
-            fieldName: field.name,
-            id: parent.id,
-            args: args,
-            draw: sampleOf(parent, field.name).draw,
-          ),
-        ),
+        _evaluate(value, parent, field, args),
         parent,
         field,
         args,
@@ -309,7 +323,9 @@ class Objects {
         item == null
             ? null
             : _wrapOne(
-                item,
+                item is MockValue
+                    ? _evaluate(item, parent, field, args, index)
+                    : item,
                 shape.element,
                 parent,
                 field,

@@ -51,4 +51,47 @@ void main() {
       }
     }
   });
+
+  test('rules inside a fixed list give their value', () async {
+    final mock = MockApi(
+      '''
+        type Query { texts: [String!]! numbers: [Int!]! users: [User!]! }
+        type User { id: ID! }
+      ''',
+      settings: MockSettings(
+        types: {
+          'Query': MockType(
+            fields: {
+              'texts': [
+                'fixed',
+                const MockValue.oneOf(['q']),
+                const MockValue.like('email'),
+                MockValue.custom((f) => '${f.typeName}.${f.fieldName}'),
+              ],
+              'numbers': List.filled(8, const MockValue.between(1, 1000)),
+              'users': const [
+                MockValue.oneOf(['User-3']),
+              ],
+            },
+          ),
+        },
+      ),
+    ).link();
+    final data = await mock.ask('{ texts numbers users { id } }');
+    expect(data['texts'], ['fixed', 'q', contains('@'), 'Query.texts']);
+    expect((data['numbers']! as List).toSet(), hasLength(greaterThan(4)));
+    expect(data['users'], [
+      {'id': 'User-3'},
+    ]);
+
+    final yaml = MockApi(
+      'type Query { texts: [String!]! }',
+      settings: MockSettings.fromYaml(
+        r'types: {Query: {fields: {texts: [{$oneOf: [q]}]}}}',
+      ),
+    ).link();
+    expect(await yaml.ask('{ texts }'), {
+      'texts': ['q'],
+    });
+  });
 }
