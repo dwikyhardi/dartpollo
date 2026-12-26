@@ -49,6 +49,7 @@ class GenerationService {
   ///
   /// Returns a [LibraryDefinition] containing all generated code
   ///
+  /// Throws [MissingOperationException] if no document has an operation
   /// Throws [DuplicatedClassesException] if duplicate classes are found
   /// Throws [GenerationProcessError] if generation fails
   LibraryDefinition generateLibrary(
@@ -65,6 +66,11 @@ class GenerationService {
       }
       if (gqlDocs.isEmpty) {
         throw GenerationProcessError('No GraphQL documents provided');
+      }
+      if (!gqlDocs.any(
+        (doc) => doc.definitions.any((d) => d is OperationDefinitionNode),
+      )) {
+        throw const MissingOperationException();
       }
 
       // Set up canonical visitor for enums and input objects
@@ -145,6 +151,7 @@ class GenerationService {
           e is DuplicatedClassesException ||
           e is MissingRootTypeException ||
           e is MissingFragmentException ||
+          e is MissingOperationException ||
           e is MissingScalarConfigurationException) {
         rethrow;
       }
