@@ -6,6 +6,7 @@ const pageSize = 25;
 
 let state = null;
 let offset = 0;
+let loads = 0;
 let open = null;
 let down = false;
 let busy = false;
@@ -322,6 +323,7 @@ function showTypes() {
 }
 
 async function loadObjects() {
+  const load = ++loads;
   const type = $('type').value;
   if (!type) {
     $('objects').replaceChildren(el('tr', {}, el('td', { colSpan: 4, textContent: 'No type in this schema has an ID.' })));
@@ -329,6 +331,8 @@ async function loadObjects() {
   }
   const query = new URLSearchParams({ type, offset, search: $('search').value });
   const { total, objects, deleted } = await call('GET', `objects?${query}`);
+  // A newer search was started, and its answer can be here already.
+  if (load !== loads) return;
   if (objects.length === 0 && offset > 0) {
     // The objects of the last page are gone.
     offset = Math.max(0, Math.ceil(total / pageSize) - 1) * pageSize;
