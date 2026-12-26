@@ -199,6 +199,11 @@ class Filter {
   static bool _isFilterName(String name) =>
       splitName(name).any(_filterWords.contains);
 
+  static const _pagingWords = {'page', 'paging', 'pagination', 'paginate'};
+
+  static bool _isPagingObject(String name) =>
+      splitName(name).any(_pagingWords.contains);
+
   final Objects objects;
   final SchemaType element;
 
@@ -215,19 +220,23 @@ class Filter {
       for (final MapEntry(key: name, :value) in args.entries) {
         final field = _fieldOf(type, name);
         if (value is Map<String, Object?>) {
+          // Pages the list also when it is in a filter.
+          if (_isPagingObject(name)) {
+            inner.add(() => read(value, element, false));
+            continue;
+          }
           final target = field == null
               ? type
               : objects.schema.types[field.type.named]!;
           final isFilter = _isFilterName(name);
           if (target.isLeaf || inFilter && field == null && !isFilter) continue;
-          inner.add(
-            () => read(value, target, inFilter || field != null || isFilter),
-          );
+          inner.add(() => read(value, target, inFilter || isFilter));
         } else if (isPagingName(name) &&
             // Some clients send an empty cursor for the first page.
             value != null &&
             value != '' &&
-            !(inFilter && (field != null || value is! int))) {
+            !(inFilter && value is! int) &&
+            !((inFilter || type != element) && field != null)) {
           paging.putIfAbsent(_plain(name), () => value);
         }
       }

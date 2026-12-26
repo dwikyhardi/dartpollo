@@ -133,7 +133,7 @@ void main() {
     final mock = items(
       'first: Int, after: String, before: String, count: Int, '
       'filter: Where, where: Where, createdAt: Dates, pagination: Paging, '
-      'input: Input',
+      'input: Input, filterAndPaging: Input',
       fields: 'count: Int! createdAt: DateTime! status: String! author: User!',
       types: '''
         type User { id: ID! size: Int! }
@@ -143,6 +143,7 @@ void main() {
         input Where {
           count: Int createdAt: Dates created: Dates likes: Numbers
           author: Users not: Where or: [Where!] status: String limit: Int
+          pagination: Paging
         }
         input Paging { first: Int after: String size: Int page: Int }
         input Input { count: Int first: Int status: String filter: Where }
@@ -218,6 +219,21 @@ void main() {
       expect(await idsOf(mock, 'filter: {count: 7}, first: 2'), ['P-2', 'P-4']);
     });
 
+    test('page in a paging object inside a filter', () async {
+      expect(
+        await idsOf(mock, 'filter: {status: "A", pagination: {size: 3}}'),
+        range(1, 3),
+      );
+      expect(
+        await idsOf(mock, 'where: {pagination: {page: 2, size: 5}}'),
+        ['P-6'],
+      );
+      expect(
+        await idsOf(mock, 'filterAndPaging: {first: 2, status: "B"}'),
+        range(5, 6),
+      );
+    });
+
     test('page when they are not in a filter', () async {
       expect(await idsOf(mock, 'count: 2'), range(1, 2));
       expect(await idsOf(mock, 'input: {first: 2, status: "B"}'), range(5, 6));
@@ -229,12 +245,17 @@ void main() {
   test('after and before are cursors outside a filter', () async {
     final mock = MockApi(
       '''
-      type P { id: ID! createdAt: String! }
+      type P { id: ID! createdAt: String! options: Options }
+      type Options { color: String }
       type Edge { cursor: String! node: P! }
       type Page { edges: [Edge!]! }
       input Paging { after: String before: String }
+      input Where { pagination: Paging }
       type Query {
-        ps(after: String, before: String, pagination: Paging): Page!
+        ps(
+          after: String, before: String, pagination: Paging, options: Paging
+          filter: Where
+        ): Page!
       }
       ''',
       settings: const MockSettings(types: {'P': MockType(count: 5)}),
@@ -254,10 +275,13 @@ void main() {
       (await edges('(after: $second, before: $fourth)')).map(id),
       ['P-3'],
     );
-    expect(
-      (await edges('(pagination: {after: $second})')).map(id),
-      range(3, 5),
-    );
+    for (final args in [
+      'pagination: {after: $second}',
+      'filter: {pagination: {after: $second}}',
+      'options: {after: $second}',
+    ]) {
+      expect((await edges('($args)')).map(id), range(3, 5), reason: args);
+    }
     expect(await mock.errors('{ ps(after: "x") { edges { cursor } } }'), [
       '"x" is not a cursor of this list.',
     ]);
