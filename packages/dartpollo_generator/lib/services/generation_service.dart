@@ -124,8 +124,7 @@ class GenerationService {
 
       // Validate and merge all generated classes
       final allClassesNames = queryDefinitions
-          .map((def) => def.classes.map((c) => c))
-          .expand((e) => e)
+          .expand((def) => def.classes)
           .toList();
 
       _validateAndMergeDuplicateClasses(allClassesNames);
@@ -146,11 +145,7 @@ class GenerationService {
           e is DuplicatedClassesException ||
           e is MissingRootTypeException ||
           e is MissingFragmentException ||
-          e is MissingScalarConfigurationException ||
-          e is QueryGlobsSchemaException ||
-          e is QueryGlobsOutputException ||
-          e is MissingFilesException ||
-          e is MissingBuildConfigurationException) {
+          e is MissingScalarConfigurationException) {
         rethrow;
       }
       throw GenerationProcessError(
@@ -185,36 +180,21 @@ class GenerationService {
     required List<FragmentDefinitionNode> fragmentsCommon,
     required CanonicalVisitor canonicalVisitor,
   }) {
-    try {
-      final operations = document.definitions
-          .whereType<OperationDefinitionNode>()
-          .toList();
+    final operations = document.definitions
+        .whereType<OperationDefinitionNode>()
+        .toList();
 
-      if (operations.isEmpty) {
-        return [];
-      }
-
-      return operations.map((operation) {
-        return _generateSingleQueryDefinition(
-          path: path,
-          document: document,
-          operation: operation,
-          options: options,
-          schemaMap: schemaMap,
-          fragmentsCommon: fragmentsCommon,
-          canonicalVisitor: canonicalVisitor,
-        );
-      });
-    } catch (e) {
-      if (e is MissingRootTypeException || e is GenerationProcessError) {
-        rethrow;
-      }
-      throw GenerationProcessError(
-        'Failed to generate definitions: $e',
-        context: 'Path: $path',
-        suggestion: 'Check your GraphQL operations and schema',
+    return operations.map((operation) {
+      return _generateSingleQueryDefinition(
+        path: path,
+        document: document,
+        operation: operation,
+        options: options,
+        schemaMap: schemaMap,
+        fragmentsCommon: fragmentsCommon,
+        canonicalVisitor: canonicalVisitor,
       );
-    }
+    });
   }
 
   /// Generates a single query definition from an operation.

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:developer' as $dev;
 import 'dart:io';
 
@@ -9,10 +10,9 @@ import 'introspection.dart';
 
 Future<String> fetchGraphQLSchemaStringFromURL(
   String graphqlEndpoint, {
-  http.Client? client,
   Map<String, String>? headers,
 }) async {
-  final httpClient = client ?? http.Client();
+  final httpClient = http.Client();
 
   final requestHeaders = <String, String>{
     'Content-Type': 'application/json',
@@ -23,14 +23,10 @@ Future<String> fetchGraphQLSchemaStringFromURL(
     Uri.parse(graphqlEndpoint),
     headers: requestHeaders,
     body:
-        '{"operationName":"IntrospectionQuery","query":${_jsonEncode(introspectionQuery)}}',
+        '{"operationName":"IntrospectionQuery","query":${jsonEncode(introspectionQuery)}}',
   );
 
   return response.body;
-}
-
-String _jsonEncode(String value) {
-  return '"${value.replaceAll('\\', '\\\\').replaceAll('"', '\\"').replaceAll('\n', '\\n')}"';
 }
 
 void main(List<String> args) async {

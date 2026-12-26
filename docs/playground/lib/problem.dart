@@ -1,6 +1,5 @@
 import 'package:dartpollo_generator/generator/errors.dart';
 import 'package:dartpollo_generator/optimization/batched_ast_processor.dart';
-import 'package:dartpollo_generator/services/generation_service.dart';
 import 'package:gql/ast.dart';
 import 'package:gql/language.dart';
 import 'package:source_span/source_span.dart';
@@ -69,12 +68,8 @@ Problem describeProblem(Object error, Map<String, String> files) {
         'Nothing to generate from in $globPattern.',
         path: files.containsKey(globPattern) ? globPattern : null,
       );
-    case MissingBuildConfigurationException():
-      return Problem(error.toString());
     case BatchValidationError():
       return Problem('The operations need at least one query or mutation.');
-    case GenerationProcessError(:final message):
-      return _generatorProblem(message, files);
     default:
       return _generatorProblem(error.toString(), files);
   }

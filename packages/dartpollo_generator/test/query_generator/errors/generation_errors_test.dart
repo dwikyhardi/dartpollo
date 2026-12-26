@@ -32,22 +32,6 @@ void main() {
       );
     });
 
-    test('When user has not configured an output, auto-generation is used', () {
-      // output is no longer required - the builder auto-generates it
-      final builder = graphQLQueryBuilder(
-        const BuilderOptions({
-          'generate_helpers': false,
-          'schema_mapping': [
-            {
-              'schema': 'api.schema.grqphql',
-              'queries_glob': 'queries/**.graphql',
-            },
-          ],
-        }),
-      );
-      expect(builder, isNotNull);
-    });
-
     test("When user hasn't configured an queries_glob", () {
       expect(
         () => graphQLQueryBuilder(
@@ -56,7 +40,6 @@ void main() {
             'schema_mapping': [
               {
                 'schema': 'api.schema.grqphql',
-                'output': 'lib/some_query.dart',
               },
             ],
           }),

@@ -5,10 +5,6 @@ import 'package:build/build.dart';
 import 'package:crypto/crypto.dart';
 import 'package:dart_style/dart_style.dart';
 import 'package:dartpollo_annotation/schema/schema_options.dart';
-import 'package:dartpollo_generator/generator/data/data.dart'
-    show QueryDefinition;
-import 'package:dartpollo_generator/generator/data/query_definition.dart'
-    show QueryDefinition;
 import 'package:dartpollo_generator/services/file_service.dart';
 import 'package:glob/glob.dart';
 import 'package:gql/ast.dart';
@@ -28,13 +24,6 @@ import 'transformer/add_typename_transformer.dart';
 /// [GraphQLQueryBuilder] instance, to be used by `build_runner`.
 GraphQLQueryBuilder graphQLQueryBuilder(BuilderOptions options) =>
     GraphQLQueryBuilder(options);
-
-String _addGqlExtensionToPathIfNeeded(String path) {
-  if (!path.endsWith('.graphql.dart')) {
-    return path.replaceAll(RegExp(r'\.dart$'), '.graphql.dart');
-  }
-  return path;
-}
 
 /// Cached output with input hash for validation
 class _CachedOutput {
@@ -60,8 +49,6 @@ class _SchemaProcessingResult {
   final LibraryDefinition libDefinition;
 }
 
-/// Generate automatic output path when output is null
-/// Takes queries_glob path, detects operation type, and creates output in __generated__ folder
 String _generateAutoOutputPath(String queriesGlob) {
   final uri = Uri.parse(queriesGlob);
   final pathSegments = uri.pathSegments.toList();
@@ -74,7 +61,6 @@ String _generateAutoOutputPath(String queriesGlob) {
     }
   }
 
-  // Add __generated__ folder (lib/ prefix is added automatically by build system)
   final outputSegments = ['__generated__'];
 
   // Extract filename from original queries_glob
@@ -83,7 +69,7 @@ String _generateAutoOutputPath(String queriesGlob) {
   ).split('.').first;
 
   // Add .dart extension
-  final outputFilename = '$originalFilename.dart';
+  final outputFilename = '$originalFilename.graphql.dart';
   outputSegments.add(outputFilename);
   if (pathSegments.isNotEmpty) {
     pathSegments.removeAt(0);
@@ -109,14 +95,8 @@ List<String> _builderOptionsToExpectedOutputs(BuilderOptions builderOptions) {
           );
         }
 
-        // Generate paths for all possible operation types since we detect at build time
-        final operationTypes = ['query', 'mutation', 'subscription', 'model'];
-        return operationTypes.map((operationType) {
-          final outputPath = _generateAutoOutputPath(s.queriesGlob!);
-          return _addGqlExtensionToPathIfNeeded(outputPath);
-        }).toList();
+        return _generateAutoOutputPath(s.queriesGlob!);
       })
-      .expand((e) => e)
       .toSet() // Remove duplicates
       .toList();
 }
@@ -130,9 +110,6 @@ class GraphQLQueryBuilder implements SharedPartBuilder {
 
   /// This generator options, gathered from `build.yaml` file.
   final GeneratorOptions options;
-
-  /// List FragmentDefinitionNode in fragments_glob.
-  // List<FragmentDefinitionNode> fragmentsCommon = [];
 
   /// The generated output file.
   final List<String> expectedOutputs;
@@ -223,7 +200,6 @@ class GraphQLQueryBuilder implements SharedPartBuilder {
   }
 
   /// read asset files with caching and hash-based validation
-  /// Uses streaming processing for large files automatically
   Future<List<DocumentNode>> readGraphQlFilesWithCache(
     BuildStep buildStep,
     String schema,
@@ -280,12 +256,9 @@ class GraphQLQueryBuilder implements SharedPartBuilder {
       inputHashes.add(await _computeContentHash(buildStep, schemaMap.schema!));
     }
 
-    // Add queries hash
-    if (schemaMap.queriesGlob != null) {
-      inputHashes.add(
-        await _computeContentHash(buildStep, schemaMap.queriesGlob!),
-      );
-    }
+    inputHashes.add(
+      await _computeContentHash(buildStep, schemaMap.queriesGlob!),
+    );
 
     // Add schema fragments hash
     if (schemaMap.fragmentsGlob != null) {
@@ -301,16 +274,11 @@ class GraphQLQueryBuilder implements SharedPartBuilder {
       );
     }
 
-    // Add options hash
-    final optionsStr = '$copyOptions|$schemaMap';
-    final optionsHash = sha256.convert(utf8.encode(optionsStr)).toString();
-    inputHashes.add(optionsHash);
-
     // Combine all hashes
     final combinedHash = sha256
         .convert(utf8.encode(inputHashes.join('|')))
         .toString();
-    final cacheKey = schemaMap.queriesGlob ?? 'unknown';
+    final cacheKey = schemaMap.queriesGlob!;
 
     // Check if we have cached output with same hash
     if (_outputCache.containsKey(cacheKey) &&
@@ -335,7 +303,7 @@ class GraphQLQueryBuilder implements SharedPartBuilder {
       schemaCommonFragments.addAll(schemaFragments);
     }
 
-    final queriesGlob = schemaMap.queriesGlob;
+    final queriesGlob = schemaMap.queriesGlob!;
     final schema = schemaMap.schema;
 
     if (schema == null) {
@@ -343,9 +311,7 @@ class GraphQLQueryBuilder implements SharedPartBuilder {
     }
 
     // Loop through all files in glob
-    if (queriesGlob == null) {
-      throw MissingBuildConfigurationException('schema_map => queries_glob');
-    } else if (Glob(queriesGlob).matches(schema)) {
+    if (Glob(queriesGlob).matches(schema)) {
       throw const QueryGlobsSchemaException();
     }
 
@@ -362,7 +328,6 @@ class GraphQLQueryBuilder implements SharedPartBuilder {
       throw MissingFilesException(queriesGlob);
     }
 
-    // Always auto-generate output path with operation type detection
     final output = _generateAutoOutputPath(queriesGlob);
 
     // Apply transformations using BatchedASTProcessor for optimal performance
@@ -386,7 +351,7 @@ class GraphQLQueryBuilder implements SharedPartBuilder {
     }
 
     final libDefinition = generateLibrary(
-      _addGqlExtensionToPathIfNeeded(output),
+      output,
       gqlDocs,
       copyOptions,
       schemaMap,
@@ -396,10 +361,9 @@ class GraphQLQueryBuilder implements SharedPartBuilder {
 
     final buffer = StringBuffer();
 
-    final finalOutputPath = _addGqlExtensionToPathIfNeeded(output);
     final outputFileId = AssetId(
       buildStep.inputId.package,
-      'lib/$finalOutputPath', // Add lib/ prefix for build system
+      'lib/$output', // Add lib/ prefix for build system
     );
 
     writeLibraryDefinitionToBuffer(
@@ -408,8 +372,6 @@ class GraphQLQueryBuilder implements SharedPartBuilder {
       libDefinition,
       copyOptions,
     );
-
-    // No forwarder logic needed - all files use .graphql.dart extension
 
     final result = _SchemaProcessingResult(
       outputFileId: outputFileId,
@@ -479,7 +441,6 @@ class GraphQLQueryBuilder implements SharedPartBuilder {
       }
 
       await buildStep.writeAsString(result.outputFileId, result.content);
-      // No forwarder files to write
     }
   }
 

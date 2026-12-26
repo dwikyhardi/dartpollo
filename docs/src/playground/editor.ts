@@ -15,7 +15,6 @@ const graphqlKeywords =
 const graphql = StreamLanguage.define<{ block: boolean }>({
   name: 'graphql',
   startState: () => ({ block: false }),
-  copyState: (state) => ({ ...state }),
   token(stream, state) {
     if (state.block || stream.match('"""')) {
       state.block = true;

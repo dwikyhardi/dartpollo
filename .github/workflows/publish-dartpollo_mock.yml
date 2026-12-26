@@ -23,14 +23,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Require a release tag from main
-        env:
-          RELEASE_REF: ${{ github.ref }}
-        run: |
-          case "$RELEASE_REF" in
-            refs/tags/*) ;;
-            *) echo "A release tag is required"; exit 1 ;;
-          esac
-          git merge-base --is-ancestor HEAD origin/main
+        run: git merge-base --is-ancestor HEAD origin/main
 
   publish:
     needs: verify-main

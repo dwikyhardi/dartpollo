@@ -34,10 +34,6 @@ void main() {
     });
 
     group('open', () {
-      test('creates a new store', () {
-        expect(store, isNotNull);
-      });
-
       test('opens existing box', () async {
         store.set(
           'key',
@@ -98,30 +94,6 @@ void main() {
           ..delete('test');
 
         expect(store.get('test'), isNull);
-      });
-
-      test('clear removes all entries', () {
-        store
-          ..set(
-            'key1',
-            CacheEntry(data: {'a': 1}, timestamp: DateTime.now()),
-          )
-          ..set(
-            'key2',
-            CacheEntry(data: {'b': 2}, timestamp: DateTime.now()),
-          );
-
-        expect(store.contains('key1'), isTrue);
-        expect(store.contains('key2'), isTrue);
-
-        // Use individual deletes since Hive's clear() is async internally
-        store
-          ..delete('key1')
-          ..delete('key2');
-
-        expect(store.get('key1'), isNull);
-        expect(store.get('key2'), isNull);
-        expect(store.size, 0);
       });
     });
 

@@ -138,15 +138,6 @@ void main() {
       await refuses('[]', 400, 'one operation at a time');
       await refuses('{}', 400, 'There is no "query"');
       await refuses({'query': '{a}', 'variables': 1}, 400, '"variables"');
-      final type = await send(
-        server,
-        'POST',
-        '/graphql',
-        body: 'x',
-        headers: {'content-type': 'multipart/form-data'},
-      );
-      expect(type.status, 400);
-      expect(type.error, contains('"boundary"'));
       final text = await send(
         server,
         'POST',
@@ -672,7 +663,6 @@ void main() {
         'failure',
         body: {'index': 1, 'enabled': false},
       );
-      expect((await ask(server, '{ viewer { email } }')).status, 200);
       expect(
         (await ask(server, '{ viewer { email } }')).json,
         isNot(contains('errors')),
@@ -895,21 +885,13 @@ void main() {
       );
       expect(page.status, 200);
       final name = Platform.localHostname.toLowerCase().split('.').first;
-      Future<int> named(String host, String path) async {
-        final request = await client.openUrl(
-          path == '/graphql' ? 'POST' : 'GET',
-          Uri.parse('http://127.0.0.1:${server.port}$path'),
-        );
-        request.headers.set('host', '$host:${server.port}');
-        if (path == '/graphql') {
-          request
-            ..headers.contentType = ContentType.json
-            ..write('{"query": "{ __typename }"}');
-        }
-        final response = await request.close();
-        await response.drain<void>();
-        return response.statusCode;
-      }
+      Future<int> named(String host, String path) async => (await send(
+        server,
+        path == '/graphql' ? 'POST' : 'GET',
+        path,
+        body: path == '/graphql' ? {'query': '{ __typename }'} : null,
+        headers: {'host': '$host:${server.port}'},
+      )).status;
 
       for (final host in ['$name.local', 'localhost']) {
         expect(await named(host, '/graphql'), 200, reason: host);

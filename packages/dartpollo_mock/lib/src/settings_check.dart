@@ -283,7 +283,6 @@ class _Check {
   }
 
   void _value(TypeRef ref, Object? value, List<String> path) {
-    if (value is CustomValue) return;
     if (value is MockValue) {
       _rule(path, value);
       if (value is OneOfValue) {

@@ -137,8 +137,7 @@ class InputGenerator {
         nextType.name.value,
       );
 
-      if (scalar?.customParserImport != null &&
-          nextType.name.value == scalar?.graphQLType) {
+      if (scalar?.customParserImport != null) {
         final graphqlTypeName = gql.buildTypeName(
           fieldType,
           context.options,

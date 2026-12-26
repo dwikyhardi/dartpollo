@@ -126,7 +126,6 @@ function changed(generates = true): void {
 /** Saves and regenerates now instead of after the typing pause. */
 function apply(): void {
   clearTimeout(timer);
-  timer = undefined;
   outdated = false;
   keep();
   void generate();

@@ -1,13 +1,16 @@
+import 'dart:convert';
+import 'dart:isolate';
+
 import 'package:build/build.dart';
 import 'package:build_test/build_test.dart';
-import 'package:collection/collection.dart';
+import 'package:dartpollo_annotation/schema/schema_options.dart';
 import 'package:dartpollo_generator/builder.dart';
 import 'package:dartpollo_generator/generator/data/data.dart';
+import 'package:dartpollo_generator/generator/ephemeral_data.dart';
+import 'package:dartpollo_generator/visitor/type_definition_node_visitor.dart';
+import 'package:gql/ast.dart';
 import 'package:logging/logging.dart';
 import 'package:test/test.dart';
-
-final bool Function(Iterable<dynamic>, Iterable<dynamic>) listEquals =
-    const DeepCollectionEquality.unordered().equals;
 
 /// Compares two LibraryDefinitions structurally, ignoring naming differences
 /// caused by the auto-generated output path (e.g. `**` prefix vs query name prefix).
@@ -115,10 +118,8 @@ Future<TestBuilderResult> testGenerator({
   String namingScheme = 'pathedWithTypes',
   bool appendTypeName = false,
   bool generateHelpers = false,
-  bool generateQueries = false,
   Map<String, dynamic> builderOptionsMap = const {},
   Map<String, Object> sourceAssetsMap = const {},
-  Map<String, Object> outputsMap = const {},
 }) {
   Logger.root.level = Level.INFO;
 
@@ -126,7 +127,7 @@ Future<TestBuilderResult> testGenerator({
       graphQLQueryBuilder(
           BuilderOptions({
             if (!generateHelpers) 'generate_helpers': false,
-            if (!generateQueries) 'generate_queries': false,
+            'generate_queries': false,
             'schema_mapping': [
               {
                 'schema': 'api.schema.graphql',
@@ -160,7 +161,6 @@ Future<TestBuilderResult> testGenerator({
     },
     outputs: {
       'a|lib/__generated__/**.graphql.dart': anything,
-      ...outputsMap,
     },
     onLog: print,
   );
@@ -171,31 +171,28 @@ Future<TestBuilderResult> testNaming({
   required String schema,
   required List<String> expectedNames,
   required String namingScheme,
-  bool shouldFail = false,
 }) {
-  final anotherBuilder = graphQLQueryBuilder(
-    BuilderOptions({
-      'generate_helpers': false,
-      'generate_queries': false,
-      'schema_mapping': [
-        {
-          'schema': 'api.schema.graphql',
-          'queries_glob': 'queries/**.graphql',
-          'naming_scheme': namingScheme,
-        },
-      ],
-    }),
-  );
-
-  if (!shouldFail) {
-    anotherBuilder.onBuild = expectAsync1((definition) {
-      final names = definition.queries.first.classes
-          .map((e) => e.name.namePrintable)
-          .toSet();
-      log.fine(names);
-      expect(names.toSet(), equals(expectedNames.toSet()));
-    });
-  }
+  final anotherBuilder =
+      graphQLQueryBuilder(
+          BuilderOptions({
+            'generate_helpers': false,
+            'generate_queries': false,
+            'schema_mapping': [
+              {
+                'schema': 'api.schema.graphql',
+                'queries_glob': 'queries/**.graphql',
+                'naming_scheme': namingScheme,
+              },
+            ],
+          }),
+        )
+        ..onBuild = expectAsync1((definition) {
+          final names = definition.queries.first.classes
+              .map((e) => e.name.namePrintable)
+              .toSet();
+          log.fine(names);
+          expect(names.toSet(), equals(expectedNames.toSet()));
+        });
 
   return testBuilder(
     anotherBuilder,
@@ -208,4 +205,81 @@ Future<TestBuilderResult> testNaming({
     },
     onLog: print,
   );
+}
+
+/// A root [Context] with nothing generated yet.
+Context testContext(
+  DocumentNode schema,
+  TypeDefinitionNodeVisitor typeVisitor, {
+  GeneratorOptions? options,
+  SchemaMap? schemaMap,
+}) => Context(
+  schema: schema,
+  typeDefinitionNodeVisitor: typeVisitor,
+  options: options ?? GeneratorOptions(),
+  schemaMap: schemaMap ?? SchemaMap(),
+  path: [],
+  currentType: null,
+  currentFieldName: null,
+  currentClassName: null,
+  generatedClasses: [],
+  inputsClasses: [],
+  fragments: [],
+  usedEnums: {},
+  usedInputObjects: {},
+  log: false,
+);
+
+/// Builds [assets] with the default options and gives the generated library.
+Future<String> generateText(Map<String, String> assets) async {
+  late String generated;
+  await testBuilder(
+    graphQLQueryBuilder(
+      const BuilderOptions({
+        'schema_mapping': [
+          {
+            'schema': 'api.schema.graphql',
+            'queries_glob': 'queries/**.graphql',
+          },
+        ],
+      }),
+    ),
+    assets,
+    outputs: {
+      'a|lib/__generated__/**.graphql.dart': decodedMatches(
+        predicate<String>((text) {
+          generated = text;
+          return true;
+        }),
+      ),
+    },
+  );
+  return generated;
+}
+
+/// Collects the value of every text in a document.
+class Texts extends RecursiveVisitor {
+  final texts = <String>[];
+
+  @override
+  void visitStringValueNode(StringValueNode node) => texts.add(node.value);
+}
+
+/// Runs [program] and gives the text that its `main` sends to the port.
+Future<String> runProgram(String program) async {
+  final port = ReceivePort();
+  await Isolate.spawnUri(
+    Uri.dataFromString(
+      program,
+      mimeType: 'application/dart',
+      encoding: utf8,
+    ),
+    [],
+    port.sendPort,
+    onError: port.sendPort,
+    packageConfig: await Isolate.packageConfig,
+  );
+  final answer = await port.first;
+  port.close();
+  return answer is String ? answer : throw StateError('$answer');
 }

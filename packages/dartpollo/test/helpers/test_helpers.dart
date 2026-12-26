@@ -47,20 +47,6 @@ class TestQueryWithVars
   List<Object?> get props => [vars];
 }
 
-/// A mock Link that returns a single response with given data.
-class MockLink extends Link {
-  MockLink(this.data);
-
-  final Map<String, dynamic> data;
-
-  @override
-  Stream<Response> request(Request request, [NextLink? forward]) {
-    return Stream.value(
-      Response(data: data, response: const {}, context: request.context),
-    );
-  }
-}
-
 /// A mock Link that captures the request for inspection.
 class CapturingLink extends Link {
   CapturingLink({required this.data});

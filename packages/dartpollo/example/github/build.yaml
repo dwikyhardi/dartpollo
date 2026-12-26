@@ -3,7 +3,6 @@ targets:
     sources:
       - $package$
       - pubspec.yaml
-      - $package$
       - lib/**
       - github.schema.graphql
     builders:

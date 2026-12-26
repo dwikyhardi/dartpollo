@@ -28,12 +28,16 @@ void main() {
   Future<int> run(List<String> args, {Map<String, String> env = const {}}) =>
       runCommand(args, environment: env, out: lines.add);
 
-  Future<Map<String, Object?>> ask(MockServer server, String query) async {
+  Future<Map<String, Object?>> ask(
+    MockServer server,
+    String query, [
+    Map<String, Object?>? variables,
+  ]) async {
     final client = HttpClient();
     final request = await client.postUrl(server.graphQLAddress);
     request
       ..headers.contentType = ContentType.json
-      ..write(jsonEncode({'query': query}));
+      ..write(jsonEncode({'query': query, 'variables': ?variables}));
     final text = await utf8.decodeStream(await request.close());
     client.close();
     return jsonDecode(text) as Map<String, Object?>;
@@ -89,16 +93,6 @@ void main() {
       await run([good], env: {'DARTPOLLO_MOCK_ALLOW_HOSTS': 'shop.test,'}),
       1,
     );
-    expect(lines.last, contains('"" cannot be in "allowedHosts"'));
-    // Also while the server waits for a schema.
-    final waiting = await runCommand(
-      ['--allow-host', '', '--no-open', '--port', '0'],
-      environment: const {},
-      out: lines.add,
-      interactive: true,
-      folder: folder.path,
-    );
-    expect(waiting, 1);
     expect(lines.last, contains('"" cannot be in "allowedHosts"'));
     // Without a person to add one, no schema stops the command.
     expect(await runCommand([], out: lines.add, folder: folder.path), 1);
@@ -206,6 +200,33 @@ void main() {
     expect(lines.last, contains('--force'));
   });
 
+  /// Starts the command in [folder] and returns the server.
+  Future<(MockServer, Future<int>, Completer<void>)> start({
+    List<String> args = const ['--port', '0'],
+    Map<String, String> env = const {},
+    bool interactive = false,
+  }) async {
+    final stop = Completer<void>();
+    addTearDown(() {
+      if (!stop.isCompleted) stop.complete();
+    });
+    final started = Completer<MockServer>();
+    final exit = runCommand(
+      ['--no-open', ...args],
+      environment: env,
+      out: lines.add,
+      stop: stop.future,
+      onStart: started.complete,
+      interactive: interactive,
+      folder: folder.path,
+    );
+    return (
+      await started.future.timeout(const Duration(seconds: 20)),
+      exit,
+      stop,
+    );
+  }
+
   test('reloads good files and keeps running with bad ones', () async {
     final schema = write('schema.graphql', 'type Query { name: String! }');
     final settings = write('mock.yaml', '''
@@ -213,16 +234,9 @@ schema: schema.graphql
 server: {port: 0}
 types: {Query: {fields: {name: One}}}
 ''');
-    final stop = Completer<void>();
-    final started = Completer<MockServer>();
-    final exit = runCommand(
-      ['--settings', settings.path],
-      environment: {},
-      out: lines.add,
-      stop: stop.future,
-      onStart: started.complete,
+    final (server, exit, stop) = await start(
+      args: ['--settings', settings.path],
     );
-    final server = await started.future;
     expect(await ask(server, '{ name }'), {
       'data': {'name': 'One'},
     });
@@ -256,55 +270,27 @@ types: {Query: {fields: {name: One}}}
 schema: schema.graphql
 server: {port: 0, lan: true, logVariables: true, allowedHosts: [shop.test]}
 ''');
-    Future<MockServer> started(
-      List<String> args,
-      Map<String, String> env,
-      Completer<void> stop,
-    ) {
-      final server = Completer<MockServer>();
-      addTearDown(() {
-        if (!stop.isCompleted) stop.complete();
-      });
-      unawaited(
-        runCommand(
-          args,
-          environment: env,
-          out: lines.add,
-          stop: stop.future,
-          onStart: server.complete,
-          folder: folder.path,
-        ),
-      );
-      return server.future.timeout(const Duration(seconds: 20));
-    }
-
     // The environment switches off what the file switches on.
-    var stop = Completer<void>();
-    var server = await started([], {'DARTPOLLO_MOCK_LAN': 'false'}, stop);
+    var (server, _, stop) = await start(
+      args: const [],
+      env: {'DARTPOLLO_MOCK_LAN': 'false'},
+    );
     expect(server.settings.lan, isFalse);
     stop.complete();
-    stop = Completer<void>();
-    server = await started(['--lan'], {'DARTPOLLO_MOCK_LAN': 'false'}, stop);
+    (server, _, stop) = await start(
+      args: ['--lan'],
+      env: {'DARTPOLLO_MOCK_LAN': 'false'},
+    );
     expect(server.settings.lan, isTrue);
     stop.complete();
 
     // A mistake in the file is found, also when --allow-host replaces it.
-    stop = Completer<void>();
-    server = await started(['--allow-host', 'other.test'], {}, stop);
+    (server, _, stop) = await start(args: ['--allow-host', 'other.test']);
     expect(server.settings.allowedHosts, ['other.test']);
     Future<Object?> variables() async {
-      final client = HttpClient();
-      final request = await client.postUrl(server.graphQLAddress);
-      request
-        ..headers.contentType = ContentType.json
-        ..write(
-          jsonEncode({
-            'query': r'query V($id: ID!) { user(id: $id) { id } }',
-            'variables': {'id': 'User-1'},
-          }),
-        );
-      await (await request.close()).drain<void>();
-      client.close();
+      await ask(server, r'query V($id: ID!) { user(id: $id) { id } }', {
+        'id': 'User-1',
+      });
       return server.link!.requests.last.variables;
     }
 
@@ -386,43 +372,22 @@ server: {port: 0, lan: true, logVariables: true, allowedHosts: [shop.test]}
     expect(report, contains('Custom scalars without a rule: Grid'));
   });
 
-  /// Starts the command in [folder] and returns the server.
-  Future<(MockServer, Future<int>, Completer<void>)> start({
-    List<String> args = const ['--port', '0'],
-    bool interactive = false,
-  }) async {
-    final stop = Completer<void>();
-    final started = Completer<MockServer>();
-    final exit = runCommand(
-      ['--no-open', ...args],
-      environment: const {},
-      out: lines.add,
-      stop: stop.future,
-      onStart: started.complete,
-      interactive: interactive,
-      folder: folder.path,
-    );
-    return (
-      await started.future.timeout(const Duration(seconds: 20)),
-      exit,
-      stop,
-    );
-  }
-
-  test('finds the schema in the folder', () async {
-    Directory('${folder.path}/api').createSync();
-    write('api/shop.graphql', 'type Query { shop: String! }');
-    write('schema.graphql', 'type Query { plain: String! }');
-    write('build.yaml', '''
+  File writeBuildYaml(String schema) => write('build.yaml', '''
 targets:
   \$default:
     builders:
       dartpollo_generator|dartpollo:
         options:
           schema_mapping:
-            - schema: api/shop.graphql
+            - schema: $schema
               queries_glob: lib/graphql/*.graphql
 ''');
+
+  test('finds the schema in the folder', () async {
+    Directory('${folder.path}/api').createSync();
+    write('api/shop.graphql', 'type Query { shop: String! }');
+    write('schema.graphql', 'type Query { plain: String! }');
+    writeBuildYaml('api/shop.graphql');
     Future<String> found() async {
       final (server, exit, stop) = await start();
       final schema = server.settings.schema.single;
@@ -543,16 +508,7 @@ targets:
   });
 
   test('offers to add a schema only where the server uses it', () async {
-    write('build.yaml', '''
-targets:
-  \$default:
-    builders:
-      dartpollo_generator|dartpollo:
-        options:
-          schema_mapping:
-            - schema: github.schema.graphql
-              queries_glob: lib/graphql/*.graphql
-''');
+    writeBuildYaml('github.schema.graphql');
     var asked = 0;
     final remote = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(remote.close);

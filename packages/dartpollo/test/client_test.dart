@@ -14,19 +14,14 @@ class _TestContextEntry extends ContextEntry {
 
 void main() {
   group('DartpolloClient', () {
-    group('fromLink constructor', () {
-      test('creates client with custom link', () {
-        final client = DartpolloClient.fromLink(MockLink({'hello': 'world'}));
-        expect(client, isNotNull);
-      });
-    });
-
     group('execute', () {
       test('returns parsed response', () async {
         final client = DartpolloClient.fromLink(
-          MockLink({
-            'user': {'name': 'John'},
-          }),
+          CapturingLink(
+            data: {
+              'user': {'name': 'John'},
+            },
+          ),
         );
 
         final response = await client.execute(SimpleQuery());
@@ -100,7 +95,7 @@ void main() {
 
     group('dispose', () {
       test('dispose on fromLink client does not throw', () {
-        final client = DartpolloClient.fromLink(MockLink({}));
+        final client = DartpolloClient.fromLink(CapturingLink(data: {}));
         expect(client.dispose, returnsNormally);
       });
     });

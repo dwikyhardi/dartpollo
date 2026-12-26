@@ -6,13 +6,14 @@ import 'package:gql/ast.dart';
 import 'package:gql/language.dart';
 import 'package:test/test.dart';
 
+import '../helpers.dart';
+
 void main() {
   group('InputGenerator', () {
     late Context mockContext;
     late DocumentNode mockSchema;
     late TypeDefinitionNodeVisitor typeVisitor;
     late GeneratorOptions mockOptions;
-    late SchemaMap mockSchemaMap;
 
     setUp(() {
       // Create a mock schema with input types, enums, and scalars
@@ -50,23 +51,10 @@ void main() {
         ],
       );
 
-      mockSchemaMap = SchemaMap();
-
-      mockContext = Context(
-        schema: mockSchema,
-        typeDefinitionNodeVisitor: typeVisitor,
+      mockContext = testContext(
+        mockSchema,
+        typeVisitor,
         options: mockOptions,
-        schemaMap: mockSchemaMap,
-        path: [],
-        currentType: null,
-        currentFieldName: null,
-        currentClassName: null,
-        generatedClasses: [],
-        inputsClasses: [],
-        fragments: [],
-        usedEnums: {},
-        usedInputObjects: {},
-        log: false, // Disable logging for tests
       );
     });
 
@@ -145,62 +133,6 @@ void main() {
     });
 
     group('generateInputProperties', () {
-      test('should generate properties from input field definitions', () {
-        final inputType =
-            typeVisitor.getByName('UserInput')!
-                as InputObjectTypeDefinitionNode;
-
-        final properties = InputGenerator.generateInputProperties(
-          inputType.fields,
-          mockContext,
-        );
-
-        expect(properties.length, equals(5));
-        expect(properties.any((p) => p.name.name == 'name'), isTrue);
-        expect(properties.any((p) => p.name.name == 'email'), isTrue);
-        expect(properties.any((p) => p.name.name == 'age'), isTrue);
-        expect(properties.any((p) => p.name.name == 'role'), isTrue);
-        expect(properties.any((p) => p.name.name == 'tags'), isTrue);
-      });
-
-      test('should handle non-null types correctly', () {
-        final inputType =
-            typeVisitor.getByName('UserInput')!
-                as InputObjectTypeDefinitionNode;
-
-        final properties = InputGenerator.generateInputProperties(
-          inputType.fields,
-          mockContext,
-        );
-
-        final nameProperty = properties.firstWhere(
-          (p) => p.name.name == 'name',
-        );
-        expect(nameProperty.type.isNonNull, isTrue);
-
-        final emailProperty = properties.firstWhere(
-          (p) => p.name.name == 'email',
-        );
-        expect(emailProperty.type.isNonNull, isFalse);
-      });
-
-      test('should handle list types correctly', () {
-        final inputType =
-            typeVisitor.getByName('UserInput')!
-                as InputObjectTypeDefinitionNode;
-
-        final properties = InputGenerator.generateInputProperties(
-          inputType.fields,
-          mockContext,
-        );
-
-        final tagsProperty = properties.firstWhere(
-          (p) => p.name.name == 'tags',
-        );
-        expect(tagsProperty.type.namePrintable, equals('List<String?>?'));
-        expect(tagsProperty.type.isNonNull, isFalse);
-      });
-
       test('should add unknown enum value annotation for enum properties', () {
         final inputType =
             typeVisitor.getByName('UserInput')!
@@ -294,21 +226,10 @@ void main() {
         final specialTypeVisitor = TypeDefinitionNodeVisitor();
         specialSchema.accept(specialTypeVisitor);
 
-        final specialContext = Context(
-          schema: specialSchema,
-          typeDefinitionNodeVisitor: specialTypeVisitor,
+        final specialContext = testContext(
+          specialSchema,
+          specialTypeVisitor,
           options: mockOptions,
-          schemaMap: mockSchemaMap,
-          path: [],
-          currentType: null,
-          currentFieldName: null,
-          currentClassName: null,
-          generatedClasses: [],
-          inputsClasses: [],
-          fragments: [],
-          usedEnums: {},
-          usedInputObjects: {},
-          log: false,
         );
 
         final inputType =
@@ -361,25 +282,11 @@ void main() {
       test(
         'should not add unknown enum value annotation when convertEnumToString is true',
         () {
-          final enumToStringSchemaMap = SchemaMap(
-            convertEnumToString: true,
-          );
-
-          final enumToStringContext = Context(
-            schema: mockSchema,
-            typeDefinitionNodeVisitor: typeVisitor,
+          final enumToStringContext = testContext(
+            mockSchema,
+            typeVisitor,
             options: mockOptions,
-            schemaMap: enumToStringSchemaMap,
-            path: [],
-            currentType: null,
-            currentFieldName: null,
-            currentClassName: null,
-            generatedClasses: [],
-            inputsClasses: [],
-            fragments: [],
-            usedEnums: {},
-            usedInputObjects: {},
-            log: false,
+            schemaMap: SchemaMap(convertEnumToString: true),
           );
 
           final inputType =

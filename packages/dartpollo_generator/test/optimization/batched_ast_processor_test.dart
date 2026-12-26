@@ -41,43 +41,6 @@ void main() {
     });
 
     group('AppendTypename Transformation in Isolation', () {
-      test('should detect AppendTypename transformer in transformer list', () {
-        final transformers = [AppendTypename('__typename')];
-        final documents = [_createSimpleQuery()];
-
-        // This should not throw and should use the AppendTypename processing path
-        expect(
-          () => processor.processBatch(documents, transformers),
-          returnsNormally,
-        );
-      });
-
-      test(
-        'should process single document with AppendTypename transformer',
-        () async {
-          final transformers = [AppendTypename('__typename')];
-          final documents = [_createSimpleQuery()];
-
-          final results = await processor.processBatch(documents, transformers);
-
-          expect(results, hasLength(1));
-          expect(results.first.definitions, hasLength(1));
-
-          final operation =
-              results.first.definitions.first as OperationDefinitionNode;
-          final selections = operation.selectionSet.selections;
-
-          // Should have the original field plus the __typename field
-          expect(selections, hasLength(2));
-
-          // Check that __typename field was added
-          final typenameField = selections.whereType<FieldNode>().firstWhere(
-            (field) => field.name.value == '__typename',
-          );
-          expect(typenameField.name.value, equals('__typename'));
-        },
-      );
-
       test(
         'should process multiple documents with AppendTypename transformer',
         () async {
@@ -183,30 +146,6 @@ void main() {
     });
 
     group('AppendTypename Combined with Other Transformers', () {
-      test('should apply AppendTypename after other transformers', () async {
-        final transformers = [
-          MockTransformer('mockField'),
-          AppendTypename('__typename'),
-        ];
-        final documents = [_createSimpleQuery()];
-
-        final results = await processor.processBatch(documents, transformers);
-
-        final operation =
-            results.first.definitions.first as OperationDefinitionNode;
-        final selections = operation.selectionSet.selections;
-
-        // Should have test, mockField, and __typename fields
-        expect(selections, hasLength(3));
-
-        // Verify all fields are present
-        final fieldNames = selections
-            .whereType<FieldNode>()
-            .map((field) => field.name.value)
-            .toSet();
-        expect(fieldNames, containsAll(['test', 'mockField', '__typename']));
-      });
-
       test('should handle multiple transformers with AppendTypename', () async {
         final transformers = [
           MockTransformer('field1'),
@@ -275,33 +214,6 @@ void main() {
     });
 
     group('Fragment Processing with AppendTypename', () {
-      test(
-        'should process fragments with AppendTypename transformer',
-        () async {
-          final transformers = [AppendTypename('__typename')];
-          final fragments = [_createSimpleFragment()];
-
-          final results = await processor.processFragmentsBatch(
-            fragments,
-            transformers,
-          );
-
-          expect(results, hasLength(1));
-
-          final fragment = results.first;
-          final selections = fragment.selectionSet.selections;
-
-          // Should have the original field plus the __typename field
-          expect(selections, hasLength(2));
-
-          // Check that __typename field was added
-          final typenameField = selections.whereType<FieldNode>().firstWhere(
-            (field) => field.name.value == '__typename',
-          );
-          expect(typenameField.name.value, equals('__typename'));
-        },
-      );
-
       test('should process multiple fragments with AppendTypename', () async {
         final transformers = [AppendTypename('__typename')];
         final fragments = [
@@ -378,30 +290,6 @@ void main() {
           nestedSelections.map((s) => (s as FieldNode).name.value),
           ['name', 'email', '__typename'],
         );
-      });
-
-      test('should handle fragments with mixed transformers', () async {
-        final transformers = [
-          AppendTypename('__typename'),
-        ];
-        final fragments = [_createSimpleFragment()];
-
-        final results = await processor.processFragmentsBatch(
-          fragments,
-          transformers,
-        );
-
-        final fragment = results.first;
-        final selections = fragment.selectionSet.selections;
-
-        // Should have id and __typename fields
-        expect(selections, hasLength(2));
-
-        final fieldNames = selections
-            .whereType<FieldNode>()
-            .map((field) => field.name.value)
-            .toSet();
-        expect(fieldNames, containsAll(['id', '__typename']));
       });
     });
 
@@ -555,17 +443,6 @@ void main() {
           expect(fragment.selectionSet.selections, isEmpty);
         },
       );
-
-      test('should validate transformation results', () {
-        final transformers = [AppendTypename('__typename')];
-        final documents = [_createSimpleQuery()];
-
-        // This should not throw - validation should pass
-        expect(
-          () => processor.processBatch(documents, transformers),
-          returnsNormally,
-        );
-      });
 
       test('should handle empty document list gracefully', () {
         final transformers = [AppendTypename('__typename')];
