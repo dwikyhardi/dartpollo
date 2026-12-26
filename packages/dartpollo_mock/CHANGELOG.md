@@ -2,6 +2,7 @@
 
 - A list argument such as `statuses`, `buses`, `movies` or `sizes` now filters by `status`, `bus`, `movie` or `size`. It had no effect
 - A list of IDs for a related object, such as `authors: ["User-1"]`, now returns the items that fit instead of an empty list
+- A mutation input such as `categoryIds` now sets the field `categories`
 
 ## 0.1.0-alpha.2
 
