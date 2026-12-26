@@ -292,10 +292,11 @@ class Objects {
     }
     final List<Object?> values;
     if (value is MockValue) {
-      values = {
+      final made = {
         for (var i = 0; i < 3; i++)
           Model.evaluate(value, sampleOf(parent, field.name, i), field.name),
-      }.toList();
+      };
+      values = _nested(field.type, [...made])! as List<Object?>;
     } else if (value is Iterable) {
       values = [...value];
     } else {
@@ -402,7 +403,9 @@ class Objects {
       if (draw.chance(chance)) return null;
     }
     final shape = model.shapeOf(field);
-    if (shape != null) return _list(parent, field, shape, args);
+    if (shape != null) {
+      return _nested(field.type, _list(parent, field, shape, args));
+    }
     final type = schema.types[field.type.named]!;
     if (type.isLeaf) return _leaf(parent, field, type);
     return _one(parent, field, type, args);
@@ -627,6 +630,19 @@ class Objects {
   }
 
   // --- Lists -----------------------------------------------------------------
+
+  /// Puts each item of a generated [list] in a list of its own for every
+  /// further level of [type], such as `[[Int]]`.
+  static Object? _nested(TypeRef type, Object? list) {
+    if (type.nullable case ListRef(
+      of: final item,
+    ) when item.isList && list is List) {
+      return [
+        for (final value in list) _nested(item, [value]),
+      ];
+    }
+    return list;
+  }
 
   Object? _list(
     MockObject parent,

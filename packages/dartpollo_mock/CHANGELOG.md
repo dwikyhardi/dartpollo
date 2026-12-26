@@ -20,6 +20,7 @@
 - When a request asks for more than `limits.listLength`, `totalPages`, `page` and `pageSize` now describe the size that is returned, and `last` returns the end of the list
 - A `MockValue.custom` function for an ID field now gets the name of the field. It was empty
 - `MockValue.between` with small numbers, such as `between(0.001, 0.002)`, now stays in its range. It was rounded to two decimals, which gave 0
+- A field that returns a list of lists, such as `[[Int!]!]!`, now has generated data. It always gave an error
 
 ## 0.1.0-alpha.2
 
