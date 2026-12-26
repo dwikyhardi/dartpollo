@@ -26,6 +26,7 @@
 - A connection whose nodes are plain values, such as `String`, now has data. It always gave an error
 - A list of a union or interface no longer shows an object twice after it was created with an ID of the generated data
 - A null in an `ids` argument now returns null. It returned an object with the ID `null`
+- When the control page gets a schema from another server, a key with a character that cannot be sent, such as "…", now gives a message about the key. It blamed the address
 
 ## 0.1.0-alpha.2
 

@@ -676,6 +676,14 @@ targets:
       'address': 'not an address',
     });
     expect(wrong.status, 400);
+    // A key that was copied with an ellipsis or curly quotes.
+    final key = await control(server, 'POST', 'schema/fetch', {
+      'address': '${remote.graphQLAddress}',
+      'authorization': 'Bearer s3cret\u2026',
+    });
+    expect(key.status, 400);
+    expect(key.message, contains('"authorization"'));
+    expect('${key.json}$lines', isNot(contains('s3cret')));
 
     final saved = await control(server, 'POST', 'schema/fetch', {
       'address': '${remote.graphQLAddress}',

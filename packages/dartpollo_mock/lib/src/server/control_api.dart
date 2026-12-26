@@ -379,7 +379,17 @@ class ControlApi {
         'server, such as https://api.example.com/graphql.',
       );
     }
-    final authorization = body['authorization'];
+    final authorization = switch (body['authorization']) {
+      final String text => text.trim(),
+      _ => '',
+    };
+    if (!RegExp(r'^[\t\x20-\x7f]*$').hasMatch(authorization)) {
+      throw const Refusal(
+        400,
+        'The "authorization" field has a character that cannot be sent, such '
+        'as "…" or a curly quote. Copy the whole key again and paste it.',
+      );
+    }
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 10);
     final int status;
@@ -389,8 +399,8 @@ class ControlApi {
       request.headers
         ..contentType = ContentType.json
         ..set('accept', 'application/json');
-      if (authorization is String && authorization.trim().isNotEmpty) {
-        request.headers.set('authorization', authorization.trim());
+      if (authorization.isNotEmpty) {
+        request.headers.set('authorization', authorization);
       }
       request.write(jsonEncode({'query': introspectionQuery}));
       final response = await request.close().timeout(_waitForSchema);
