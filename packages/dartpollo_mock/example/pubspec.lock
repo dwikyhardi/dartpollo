@@ -167,28 +167,28 @@ packages:
       path: "../../dartpollo"
       relative: true
     source: path
-    version: "0.1.0-alpha.7"
+    version: "0.2.0"
   dartpollo_annotation:
     dependency: "direct overridden"
     description:
       path: "../../dartpollo_annotation"
       relative: true
     source: path
-    version: "0.1.0-alpha.8"
+    version: "0.2.0"
   dartpollo_generator:
     dependency: "direct dev"
     description:
       path: "../../dartpollo_generator"
       relative: true
     source: path
-    version: "0.1.0-alpha.9"
+    version: "0.2.0"
   dartpollo_mock:
     dependency: "direct dev"
     description:
       path: ".."
       relative: true
     source: path
-    version: "0.1.0-alpha.2"
+    version: "0.2.0"
   dio:
     dependency: transitive
     description:

@@ -1,14 +1,17 @@
-## Unreleased
+## 0.2.0
 
 - **Breaking:** `CacheStore` no longer has `contains` and `evictExpired`. Use `get(key) != null` and `getAll()`: the stores of this package remove expired entries when they are read. A store of your own keeps its methods, but must drop their `@override`
 - **Breaking:** `CacheEntry` no longer has `copyWith`. Call the constructor
+
+## 0.1.0-alpha.8
+
 - The cache key now contains the query text. After you changed the fields of a query, the cache could still answer with the data of the old query. Entries stored by older versions are no longer found
 - `DartpolloCachedClient` can send file uploads. A request whose variables are not JSON goes to the network without the cache, with every policy except `cacheOnly`
 - A response with GraphQL errors is no longer stored in the cache, where it later looked like a success or replaced a good entry
 - A subscription is no longer answered from the cache or stored in it. With the default policy, the second use of a subscription gave one old event and ended
 - A mutation is no longer answered from the cache or stored in it, whatever the policy. With the default policy, sending the same mutation twice did not reach the server the second time. With `networkFirst`, a mutation that failed could look like a success. With `cacheOnly`, a mutation is not sent and `execute` throws, as for a query that is not in the cache
 - With `networkFirst`, a cancelled request throws `DioLinkCanceledException` instead of returning old data from the cache
-- `HiveCacheStore` treats a damaged entry as a miss and removes it. Before, one such entry made `get`, `size` and `getAll` throw every time
+- `HiveCacheStore` treats a damaged entry as a miss and removes it. Before, one such entry made `get`, `size`, `getAll` and `evictExpired` throw every time
 - Two `CacheEntry` objects are equal when their data is equal. Before, the printed text was compared, so different data could be equal and the order of the keys mattered
 - The text of an `InMemoryCacheStore` without a size limit no longer says `unlimited%`
 - `clearCache`, `evictCache` and `writeCache` wait until `HiveCacheStore` has changed the file. Before, `readCache` could return the data of a logged-out user after an awaited `clearCache`, and a failed write could not be caught

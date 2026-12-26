@@ -18,18 +18,18 @@ A Dart GraphQL client with built-in caching support. Executes typed GraphQL quer
 
 ## Installation
 
-These instructions target published `alpha.7` (Dart `^3.10.0`). Use this runtime in a separate consumer from `graphql` 5.2.x because their link dependency constraints conflict. Follow the [complete runtime guide](https://dwikyhardi.github.io/dartpollo/dartpollo-client/) for setup and a runnable main. Other usage snippets below are excerpts using application-owned queries and values.
+These instructions target published `0.2.0` (Dart `^3.10.0`). Use this runtime in a separate consumer from `graphql` 5.2.x because their link dependency constraints conflict. Follow the [complete runtime guide](https://dwikyhardi.github.io/dartpollo/dartpollo-client/) for setup and a runnable main. Other usage snippets below are excerpts using application-owned queries and values.
 
 ```yaml
 dependencies:
-  dartpollo: 0.1.0-alpha.7
+  dartpollo: 0.2.0
   equatable: ^2.0.8
   gql: ^1.0.1
   json_annotation: ^4.12.0
 
 dev_dependencies:
   build_runner: ^2.10.0
-  dartpollo_generator: 0.1.0-alpha.9
+  dartpollo_generator: 0.2.0
   json_serializable: ^6.11.0
 ```
 
@@ -268,14 +268,14 @@ dev_dependencies:
 **After:**
 ```yaml
 dependencies:
-  dartpollo: 0.1.0-alpha.7
+  dartpollo: 0.2.0
   equatable: ^2.0.8
   gql: ^1.0.1
   json_annotation: ^4.12.0
 
 dev_dependencies:
   build_runner: ^2.10.0
-  dartpollo_generator: 0.1.0-alpha.9
+  dartpollo_generator: 0.2.0
   json_serializable: ^6.11.0
 ```
 
