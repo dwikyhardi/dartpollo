@@ -5,6 +5,7 @@
 - `append_type_name` no longer removes an aliased type name field, such as `kind: __typename`. The generated class has a field for the alias
 - With `convert_enum_to_string`, an enum field of an input type is sent under its GraphQL name, also when the Dart name differs, such as `user_role` and `new`. Before, the server got the Dart name
 - Two results of a union or an interface are equal only when the fields selected outside the inline fragments, such as `id`, are equal too
+- A named fragment on a union or an interface can now contain inline fragments, such as `fragment F on U { __typename ... on A { id } }`. Before, the generated code did not compile. The classes are the same as with the inline fragments written in the query
 
 ## 0.1.0-alpha.9
 
