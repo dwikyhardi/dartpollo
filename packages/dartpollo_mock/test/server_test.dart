@@ -675,7 +675,16 @@ void main() {
         (await ask(server, '{ viewer { email } }')).json,
         isNot(contains('errors')),
       );
-      await control(server, 'DELETE', 'failure', body: {'index': 1});
+      final left = await control(
+        server,
+        'DELETE',
+        'failure',
+        body: {'index': 1},
+      );
+      expect(
+        (left.json['failures']! as List).single,
+        containsPair('name', 'Slow'),
+      );
       final bad = await control(
         server,
         'POST',
