@@ -152,7 +152,7 @@ if (data == null) throw StateError('Mutation returned no data');
 print(data.updateViewer.visibility);
 ```
 
-With Dartpollo helpers enabled, use `UpdateViewerMutation(variables: variables)`. If you use `DartpolloCachedClient`, run mutations with `networkOnly` and evict affected query entries; see [mutation caching](../caching/#mutations-and-invalidation).
+With Dartpollo helpers enabled, use `UpdateViewerMutation(variables: variables)`. If you use `DartpolloCachedClient`, evict affected query entries after a mutation; see [mutation caching](../caching/#mutations-and-invalidation).
 
 ## Generate subscriptions
 
