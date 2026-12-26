@@ -3,6 +3,7 @@
 - A list argument such as `statuses`, `buses`, `movies` or `sizes` now filters by `status`, `bus`, `movie` or `size`. It had no effect
 - A list of IDs for a related object, such as `authors: ["User-1"]`, now returns the items that fit instead of an empty list
 - A mutation input such as `categoryIds` now sets the field `categories`
+- A `page` argument without a size now returns 20 items for each page of a plain list. Page 1 returned the whole list, and page 2 repeated part of it
 
 ## 0.1.0-alpha.2
 

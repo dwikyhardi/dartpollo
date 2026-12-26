@@ -36,6 +36,10 @@ void main() {
     return [for (final item in data['ps']! as List) (item as Json)['id']];
   }
 
+  List<String> range(int from, int to) => [
+    for (var i = from; i <= to; i++) 'P-$i',
+  ];
+
   group('a plural argument filters by the field', () {
     for (final (plural, field) in const [
       ('statuses', 'status'),
@@ -97,6 +101,31 @@ void main() {
 
     test('of a field that is a list', () async {
       expect(await idsOf(mock, 'tags: ["User-4", "User-6"]'), ['P-1', 'P-2']);
+    });
+  });
+
+  group('a page number without a size', () {
+    test('gives every item once', () async {
+      final mock = items('page: Int', count: 30);
+      expect(await idsOf(mock, 'page: 1'), range(1, 20));
+      expect(await idsOf(mock, 'page: 2'), range(21, 30));
+      expect(await idsOf(mock, 'page: 3'), isEmpty);
+    });
+
+    test('is not needed', () async {
+      final mock = items('page: Int, limit: Int', count: 30);
+      expect(await idsOf(mock, 'page: null'), range(1, 30));
+      expect(await idsOf(mock, 'page: 2, limit: 5'), range(6, 10));
+    });
+
+    test('works in an object', () async {
+      final mock = items(
+        'pagination: Paging',
+        types: 'input Paging { page: Int }',
+        count: 30,
+      );
+      expect(await idsOf(mock, 'pagination: {page: 1}'), range(1, 20));
+      expect(await idsOf(mock, 'pagination: {page: 2}'), range(21, 30));
     });
   });
 }

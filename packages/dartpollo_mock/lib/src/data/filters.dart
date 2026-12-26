@@ -71,13 +71,12 @@ class Slice {
         end = _find(cursor, all, idOf).$1;
       }
     }
-    final limit = size ?? (last == null ? defaultSize : null);
+    final page = number(pageNames);
+    final pageSize = defaultSize ?? (page == null ? null : 20);
+    final limit = size ?? (last == null ? pageSize : null);
     final skip =
         number(skipNames) ??
-        switch (number(pageNames)) {
-          final page? when page > 1 => (page - 1) * (limit ?? 20),
-          _ => 0,
-        };
+        (page != null && page > 1 ? (page - 1) * (limit ?? pageSize!) : 0);
     start = (start + skip).clamp(0, all.length);
     if (end < start) end = start;
     if (limit != null && end - start > limit) end = start + limit;
