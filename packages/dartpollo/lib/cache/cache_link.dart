@@ -132,12 +132,7 @@ class CacheLink extends Link {
     }
 
     // Fallback to network
-    if (forward != null) {
-      await for (final response in forward(request)) {
-        _store(cacheKey, response, ttl);
-        yield response;
-      }
-    }
+    yield* _networkOnly(request, forward, cacheKey, ttl);
   }
 
   /// Network-first policy: Fetch from network first, fallback to cache on error.
@@ -148,22 +143,13 @@ class CacheLink extends Link {
     Duration? ttl,
   ) async* {
     if (forward == null) {
-      // No network available, try cache
-      final cached = store.get(cacheKey);
-      if (cached != null) {
-        yield Response(
-          data: cached.data,
-          response: const <String, dynamic>{'fromCache': true},
-          context: request.context,
-        );
-      }
+      yield* _cacheOnly(request, cacheKey);
       return;
     }
 
     try {
-      await for (final response in forward(request)) {
-        _store(cacheKey, response, ttl);
-        yield response;
+      await for (final r in _networkOnly(request, forward, cacheKey, ttl)) {
+        yield r;
       }
     } catch (e) {
       // Network error, fallback to cache
@@ -214,23 +200,11 @@ class CacheLink extends Link {
     String cacheKey,
     Duration? ttl,
   ) async* {
-    // Yield cached data immediately if available
-    final cached = store.get(cacheKey);
-    if (cached != null) {
-      yield Response(
-        data: cached.data,
-        response: const <String, dynamic>{'fromCache': true},
-        context: request.context,
-      );
+    await for (final cached in _cacheOnly(request, cacheKey)) {
+      yield cached;
     }
 
-    // Then fetch from network
-    if (forward != null) {
-      await for (final response in forward(request)) {
-        _store(cacheKey, response, ttl);
-        yield response;
-      }
-    }
+    yield* _networkOnly(request, forward, cacheKey, ttl);
   }
 
   /// Stores [response], unless it has no data or has GraphQL errors. A cache
