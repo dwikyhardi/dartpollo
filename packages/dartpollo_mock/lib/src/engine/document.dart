@@ -1,5 +1,4 @@
 import 'package:gql/ast.dart';
-import 'package:gql/language.dart' as lang;
 import 'package:source_span/source_span.dart';
 
 import 'errors.dart';
@@ -26,7 +25,7 @@ class CheckedDocument {
 /// Parses and checks [source].
 CheckedDocument checkSource(Schema schema, String source) {
   try {
-    final document = lang.parseString(repairStrings(source));
+    final document = parseGraphQL(source);
     if (document.definitions.isEmpty) {
       return CheckedDocument(document, const [
         GraphQLError(message: 'Syntax Error: Unexpected <EOF>.'),
@@ -152,7 +151,7 @@ class _Validator {
     }
     for (final node in fragmentNodes) {
       if (!used.contains(node.name.value)) {
-        report('Fragment "${node.name.value}" is never used.', [node.name], 9);
+        report('Fragment "${node.name.value}" is never used.', [node.name], 1);
       }
     }
     _checkCycles();
@@ -320,7 +319,7 @@ class _Validator {
             'Cannot spread fragment "${spread.value}" within itself'
             '${via.isEmpty ? '' : ' via $via'}.',
             cycle,
-            3,
+            1,
           );
         }
         path.removeLast();
@@ -338,13 +337,9 @@ class _Validator {
     SchemaType? parent,
     _Scope scope,
   ) {
-    if (set.selections.isEmpty) {
-      report('Syntax Error: Expected Name, found "}".');
-      return;
-    }
     _visitSelections(set, parent, scope);
     if (set.selections.length > 1 ||
-        set.selections.first is InlineFragmentNode) {
+        set.selections.firstOrNull is InlineFragmentNode) {
       _checkConflicts(set, parent);
     }
   }
@@ -371,14 +366,11 @@ class _Validator {
                 'Fragment cannot be spread here as objects of type "$parent" '
                 'can never be of type "$type".',
                 [typeCondition.on.name],
-                7,
+                2,
               );
             }
           }
           _checkDirectives(selection.directives, 'INLINE_FRAGMENT', scope);
-          if (selection.selectionSet.selections.isEmpty) {
-            report('Syntax Error: Expected Name, found "}".');
-          }
           _visitSelections(selection.selectionSet, type, scope);
         case FragmentSpreadNode(:final name):
           scope.spreads.add(name);
@@ -397,7 +389,7 @@ class _Validator {
               'Fragment "${name.value}" cannot be spread here as objects of '
               'type "$parent" can never be of type "$type".',
               [name],
-              3,
+              1,
             );
           }
       }
@@ -430,11 +422,9 @@ class _Validator {
       at,
     );
     _checkDirectives(node.directives, 'FIELD', scope);
-    if (name == '__schema' || name == '__type') {
-      if (_introspectsTooDeep(node, 0, {})) {
-        report('Maximum introspection depth exceeded', at);
-        return;
-      }
+    if ((name == '__schema' || name == '__type') &&
+        _introspectsTooDeep(node, 0, {})) {
+      report('Maximum introspection depth exceeded', at);
     }
 
     final set = node.selectionSet;

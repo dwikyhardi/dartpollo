@@ -282,4 +282,130 @@ void main() {
       }
     }
   });
+
+  test('a new object gets an ID when the rule for it has few values', () async {
+    for (final (key, id) in [
+      ('currency: String!', null),
+      ('code: ID!', 'fixed'),
+      ('code: Int!', 7),
+      ('code: ID!', const MockValue.oneOf(['a', 'b'])),
+    ]) {
+      final name = key.split(':').first;
+      final mock = MockApi(
+        '''
+          type Query { all: [Money!]! }
+          type Money { $key text: String }
+          type Mutation { createMoney(text: String): Money! }
+        ''',
+        settings: MockSettings(
+          types: {
+            'Money': MockType(key: name, count: 5, fields: {name: ?id}),
+          },
+        ),
+      ).link();
+      for (var i = 0; i < 20; i++) {
+        await mock.ask('mutation { createMoney(text: "x") { $name } }');
+      }
+      expect(mock.ids('Money').toSet(), hasLength(25), reason: '$key $id');
+    }
+  });
+
+  test('a new object gets a free value of the rule for its ID', () async {
+    const codes = ['USD', 'EUR', 'GBP', 'JPY', 'IDR', 'SGD', 'AUD', 'CHF'];
+    final mock = MockApi(
+      '''
+        type Query { all: [Money!]! }
+        type Money { code: ID! text: String }
+        type Mutation { createMoney(text: String): Money! }
+      ''',
+      settings: const MockSettings(
+        types: {
+          'Money': MockType(
+            key: 'code',
+            count: 3,
+            fields: {'code': MockValue.oneOf(codes)},
+          ),
+        },
+      ),
+    ).link();
+    final start = mock.ids('Money').length;
+    for (var i = start; i < codes.length; i++) {
+      await mock.ask('mutation { createMoney(text: "x") { code } }');
+    }
+    expect(mock.ids('Money'), unorderedEquals(codes));
+    await mock.ask('mutation { createMoney(text: "x") { code } }');
+    expect(mock.ids('Money').toSet(), hasLength(codes.length + 1));
+  });
+
+  test('a new object gets the time that the input left out', () async {
+    final mock = MockApi('''
+      scalar DateTime
+      type Query { notes: [Note!]! }
+      type Note { id: ID! title: String createdAt: DateTime updatedAt: DateTime }
+      input NoteInput { title: String createdAt: DateTime updatedAt: DateTime }
+      type Mutation { createNote(input: NoteInput!): Note! }
+    ''').link();
+    Future<Object?> create(String input) async => (await mock.ask(
+      'mutation { createNote(input: {$input}) { title createdAt updatedAt } }',
+    ))['createNote'];
+
+    expect(await create(''), {
+      'title': null,
+      'createdAt': '2026-01-01T00:00:01Z',
+      'updatedAt': '2026-01-01T00:00:01Z',
+    });
+    expect(await create('createdAt: null, updatedAt: "2020-01-01T00:00:00Z"'), {
+      'title': null,
+      'createdAt': null,
+      'updatedAt': '2020-01-01T00:00:00Z',
+    });
+  });
+
+  test('a mutation can return its result in a list', () async {
+    final mock = MockApi('''
+      type Query { todos: [Todo!]! }
+      type Todo { id: ID! text: String }
+      type TodoEdge { node: Todo! cursor: String! }
+      type Payload { todoEdges: [TodoEdge!]! }
+      type Mutation {
+        deleteTodo(id: ID!): [ID!]!
+        updateTodo(id: ID!, text: String): [Todo!]!
+        createTodo(text: String): Payload!
+        addTodo(text: String): [Payload!]!
+      }
+    ''').link();
+    const edges = 'todoEdges { node { id text } }';
+    expect(
+      await mock.ask('''
+        mutation {
+          deleteTodo(id: "Todo-1")
+          updateTodo(id: "Todo-2", text: "b") { id text }
+          createTodo(text: "c") { $edges }
+          addTodo(text: "d") { $edges }
+        }
+      '''),
+      {
+        'deleteTodo': ['Todo-1'],
+        'updateTodo': [
+          {'id': 'Todo-2', 'text': 'b'},
+        ],
+        'createTodo': {
+          'todoEdges': [
+            {
+              'node': {'id': 'Todo-11', 'text': 'c'},
+            },
+          ],
+        },
+        'addTodo': [
+          {
+            'todoEdges': [
+              {
+                'node': {'id': 'Todo-12', 'text': 'd'},
+              },
+            ],
+          },
+        ],
+      },
+    );
+  });
 }

@@ -5,6 +5,27 @@
 - A mutation input such as `categoryIds` now sets the field `categories`
 - A `page` argument without a size now returns 20 items for each page of a plain list. Page 1 returned the whole list, and page 2 repeated part of it
 - Names such as `after`, `before` and `count` in a filter now compare the field, as in `filter: {createdAt: {after: "2025-06-01"}}`. They were read as paging arguments, which failed or cut the list
+- A field that a query selects through an interface now uses the argument defaults of each object type. Every object got the defaults of the first type
+- A query that goes too deep in introspection no longer gets extra errors about fragments and variables that are "never used"
+- Errors now point to the right column after an escaped backslash in a string, and for fragments, variables and directives with unusual spacing such as `...on User` or `... UserFields`
+- An empty selection such as `{ user { } }` is now accepted, like in `graphql-js` 17, and returns an empty object. It gave a syntax error
+- A schema in which the default of an input field uses itself, such as `input A { b: A = {} }`, is now refused with a message. A query with that input crashed
+- A malformed default value in introspection JSON now always gives a readable message
+- A number that is too large, such as `1e400`, is now refused as a `Float` variable, and no longer stops the request
+- `MockLink` now answers with a GraphQL error when a custom value cannot be sent as JSON, like the server. It threw a raw JSON error
+- Cancelling a request that waits for a `timeout` or `status` failure of `MockLink` now ends quietly. It waited for the delay and then threw the failure
+- The time in `MockTimeoutException` and `MockRequest.duration` now includes the delays of failures when a test controls the clock with `fake_async`. It was about 0
+- Creating an object no longer hangs when the rule for its ID has only a few values, such as `types: {Currency: {key: currency}}`. The new ID gets a number, as in `USD-11`
+- A new object now gets the time in `createdAt` and `updatedAt` when the input has these fields and the request leaves them out. They were null
+- When a request asks for more than `limits.listLength`, `totalPages`, `page` and `pageSize` now describe the size that is returned, and `last` returns the end of the list
+- A `MockValue.custom` function for an ID field now gets the name of the field. It was empty
+- `MockValue.between` with small numbers, such as `between(0.001, 0.002)`, now stays in its range. It was rounded to two decimals, which gave 0
+- A field that returns a list of lists, such as `[[Int!]!]!`, now has generated data. It always gave an error
+- A rule inside a fixed list, such as `tags: [{$oneOf: [new, sale]}]`, now gives its value. It gave an error
+- A mutation that returns a list of IDs, or a payload with a list of edges, now returns a list. It changed the data and then answered with an error
+- A connection whose nodes are plain values, such as `String`, now has data. It always gave an error
+- A list of a union or interface no longer shows an object twice after it was created with an ID of the generated data
+- A null in an `ids` argument now returns null. It returned an object with the ID `null`
 
 ## 0.1.0-alpha.2
 

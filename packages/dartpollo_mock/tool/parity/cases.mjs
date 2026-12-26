@@ -110,6 +110,14 @@ export const schemas = {
     extend type Rock { colour: String }
     extend enum Unit { INCH }
   `,
+  defaults: `
+    interface Sized { size(unit: Int = 0): JSON }
+    type Box implements Sized { size(unit: Int = 1): JSON }
+    type Bag implements Sized { size(unit: Int = 2): JSON }
+    type Jar implements Sized { size(unit: Int = 3, must: Int = 4): JSON }
+    scalar JSON
+    type Query { list: [Sized] }
+  `,
   small: 'type Query { a: Int b: String self: Query list: [Query] arg(x: Int, y: String): String }',
 };
 
@@ -360,3 +368,51 @@ each('introspection', [
   'query($n: String!) { __type(name: $n) { name } }',
 ]);
 add('introspection', 'query($n: String!) { __type(name: $n) { name __typename } }', { variables: { n: 'Cat' } });
+
+const sized = (...names) => ({ list: names.map((n) => ({ __typename: n, size: { $args: true } })) });
+for (const query of [
+  '{ list { size } }',
+  '{ list { ... on Sized { size } } }',
+  '{ list { size(unit: 9) } }',
+  'query($u: Int) { list { size(unit: $u) } }',
+]) add('defaults of one field in several types', query, { schema: 'defaults', root: sized('Box', 'Bag', 'Jar', 'Box') });
+
+each('invalid operations', [
+  // The rest of an operation that goes too deep is still checked.
+  '{ __schema { types { ...F } } } fragment F on __Type { fields { type { fields { type { fields { name } } } } } }',
+  'query($n: Boolean) { __schema { types { fields { type { fields { type { fields(includeDeprecated: $n) { name } } } } } } } }',
+  '{ __schema { types { fields { type { fields { type { fields { nope } } } } } } } }',
+]);
+each('locations', [
+  '{ echo(string: "\\\\") nope }',
+  '{ echo(string: "a\\\\b\\\\" int: "\\\\") nope }\n',
+  '{ echo(string: "\\\\")\n  nope }',
+  '{ echo(string: "\\\\") { x ',
+  '{ echo(string: "\\\\") fails }',
+  '{ echo(string: "\\\\u0041 \\u0041") }',
+  '{ dog { ...on Cat { lives } } }',
+  '{ dog { ...  on   Cat { lives } } }',
+  '{ dog { ... # on Cat\n on Cat { lives } } }',
+  '{ dog { ... C } } fragment C on Cat { lives }',
+  '{ dog { ... , # ...C\n C } } fragment C on Cat { lives }',
+  '{ int } fragment   Unused on Dog { name }',
+  '{ int } fragment\nUnused on Dog { name }',
+  '{ dog { ...  A } } fragment A on Dog { name ... A }',
+  'query($ a: Int) { int }',
+  'query($ a: Int) { echo(string: $ a) }',
+  '{ int @ nope }',
+  '{ int @ once @once }',
+  '{ int @ skip }',
+  'query($ v: Int!) { echo(int: $v) }',
+]);
+each('empty selections', [
+  '{ }',
+  '{ dog { } }',
+  '{ dog { ... on Dog { } name } }',
+  '{ dog { ...F } } fragment F on Dog { }',
+  '{ animals { } }',
+  '{ int { } }',
+  '{ nope dog { } }',
+  '{ nope { } }',
+  '{ dog { name } dog { } }',
+]);

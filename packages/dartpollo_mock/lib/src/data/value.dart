@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'hash.dart';
 import 'samples.dart';
 
@@ -71,7 +73,24 @@ final class BetweenValue extends MockValue {
       return draw.between(min as int, max as int);
     }
     final value = min + (max - min) * draw.fraction();
-    return double.parse(value.toStringAsFixed(2));
+    // Two decimals would leave only a few values in a small range.
+    if (max - min >= 1) {
+      final short = double.parse(value.toStringAsFixed(2));
+      if (short >= min && short <= max) return short;
+    }
+    final digits = math.max(2, math.max(_decimals(min), _decimals(max)));
+    // A double can have more digits than toStringAsFixed takes.
+    return double.parse(
+      value.toStringAsFixed(math.min(20, digits)),
+    ).clamp(min.toDouble(), max.toDouble());
+  }
+
+  /// The digits after the point, such as 3 for 0.001 and 7 for 1e-7.
+  static int _decimals(num value) {
+    final [digits, ...exponent] = '$value'.split('e');
+    final point = digits.indexOf('.');
+    return (point < 0 ? 0 : digits.length - point - 1) -
+        (exponent.isEmpty ? 0 : int.parse(exponent.single));
   }
 }
 

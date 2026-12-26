@@ -228,8 +228,10 @@ class _Execution {
   final List<GraphQLError> errors = [];
 
   /// Arguments do not change between the items of a list, so each node is
-  /// read once. Holds the values, or the [FieldFailure] they gave.
-  final Map<List<ArgumentNode>, Object> _argumentsOf = Map.identity();
+  /// read once for each definition: types with one interface can have other
+  /// defaults. Holds the values, or the [FieldFailure] they gave.
+  final Map<List<ArgumentNode>, Map<Map<String, InputDef>, Object>>
+  _argumentsOf = Map.identity();
 
   /// Selections below the same nodes are the same for every item of a list.
   final Map<List<FieldNode>, Map<String, Map<String, List<FieldNode>>>>
@@ -306,7 +308,7 @@ class _Execution {
     String owner,
   ) {
     if (definitions.isEmpty) return const {};
-    final known = _argumentsOf[nodes] ??= () {
+    final known = (_argumentsOf[nodes] ??= Map.identity())[definitions] ??= () {
       try {
         return _readArguments(nodes, definitions, owner);
       } on FieldFailure catch (e) {

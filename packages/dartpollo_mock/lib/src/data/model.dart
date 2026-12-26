@@ -188,10 +188,10 @@ class Model {
       now: settings.today,
       valueSeed: mixText(seed, key.name),
     );
-    if (isFixed) return '${evaluate(rule, sample) ?? '$type-$index'}';
+    if (isFixed) return '${evaluate(rule, sample, key.name) ?? '$type-$index'}';
     if (name == 'Int' || name == 'Float') return '$index';
     if (settings.scalars[name] case final rule?) {
-      return '${evaluate(rule, sample)}';
+      return '${evaluate(rule, sample, key.name)}';
     }
     final normal = splitName(key.name).last;
     final isPlain =
@@ -206,23 +206,25 @@ class Model {
     return '${customSample(name, key.name, sample) ?? '$type-$index'}';
   }
 
-  /// Runs a rule that does not need an object. Custom functions get no data.
-  static Object? evaluate(Object? rule, Sample sample) => switch (rule) {
-    OneOfValue(:final options) => sample.draw.pick(options),
-    BetweenValue() => rule.from(sample.draw),
-    PatternValue() => rule.from(sample.draw),
-    LikeValue(:final kind) => kinds[kind]!(sample),
-    CustomValue(:final create) => create(
-      MockField(
-        typeName: sample.typeName,
-        fieldName: '',
-        id: '${sample.index}',
-        args: const {},
-        draw: sample.draw,
-      ),
-    ),
-    _ => rule,
-  };
+  /// Runs a rule for [field] that does not need an object. Custom functions get
+  /// the number of the object as its ID.
+  static Object? evaluate(Object? rule, Sample sample, String field) =>
+      switch (rule) {
+        OneOfValue(:final options) => sample.draw.pick(options),
+        BetweenValue() => rule.from(sample.draw),
+        PatternValue() => rule.from(sample.draw),
+        LikeValue(:final kind) => kinds[kind]!(sample),
+        CustomValue(:final create) => create(
+          MockField(
+            typeName: sample.typeName,
+            fieldName: field,
+            id: '${sample.index}',
+            args: const {},
+            draw: sample.draw,
+          ),
+        ),
+        _ => rule,
+      };
 
   /// Finds the type of an object from its ID alone.
   SchemaType? typeOfId(SchemaType type, String id) {
