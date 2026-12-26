@@ -1,6 +1,7 @@
 import 'package:source_span/source_span.dart';
 
 import 'data/model.dart';
+import 'data/mutations.dart';
 import 'data/samples.dart';
 import 'data/value.dart';
 import 'engine/literals.dart';
@@ -396,6 +397,9 @@ class _Check {
         );
       }
       _fields(type, mutation.set, [...path, 'set']);
+    } else if (mutation.set.isNotEmpty) {
+      final type = Mutations(Model(schema, settings)).plans[name]?.type;
+      if (type != null) _fields(type, mutation.set, [...path, 'set']);
     }
     if (mutation.id case final id?) {
       var inputs = field.args;

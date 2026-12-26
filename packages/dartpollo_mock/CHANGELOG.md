@@ -37,6 +37,7 @@
 - A data file (`stateFile`) that cannot be read or copied now gives a message and is left as it is. The command crashed
 - A change that arrives while the data file is being written is now saved too. It waited for the next change or a clean stop
 - A GET request with an empty `variables=` is no longer refused
+- A wrong field name under `set` of a mutation is now refused with a message, also without `type`. It was stored and never shown
 
 ## 0.1.0-alpha.2
 
