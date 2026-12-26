@@ -22,9 +22,9 @@ Use built-in mappings without additional configuration:
 | `Float` | `double` |
 | `ID` | `String` |
 | `UUID` | `String` |
-| `JSONString` | JSON-compatible value |
+| `JSONString` | `String` |
 | `Int` | `int` |
-| `GenericScalar` | JSON-compatible value |
+| `GenericScalar` | `Object`, any JSON value |
 | `String` | `String` |
 
 Add a mapping for any other scalar used by your operations.
