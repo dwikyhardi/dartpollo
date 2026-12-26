@@ -1,4 +1,4 @@
-## Unreleased
+## 0.1.0-alpha.10
 
 - **Behavior change:** `append_type_name` adds the type name field to nested selections again, not only to the root of an operation or fragment. Unions and interfaces inside a query no longer need a `__typename` of their own. Expect the field in more requests and generated classes
 - `append_type_name` no longer adds the type name field to the root of a subscription. GraphQL does not allow it there, so servers refused the subscription
