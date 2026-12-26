@@ -123,6 +123,21 @@ void main() {
     );
   });
 
+  test('an inline fragment without a type can be printed', () async {
+    final result = await _build(
+      r'query Q($x: Boolean!) { a { ... @include(if: $x) { b { ... { name } } } } '
+      '...F } fragment F on Root { ... { a { id } } }',
+    );
+    expect(
+      result.document,
+      r'query Q($x: Boolean!) { a { ... on A @include(if: $x) { b { '
+      '... on B { name __typename } __typename } __typename } __typename } '
+      '...F __typename } '
+      'fragment F on Root { ... on Root { a { id __typename } __typename } '
+      '__typename }',
+    );
+  });
+
   test('a type named Subscription is no root when the schema declares its '
       'roots without it', () async {
     final result = await _build(

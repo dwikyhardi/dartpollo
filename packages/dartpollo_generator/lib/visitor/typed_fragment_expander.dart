@@ -23,12 +23,26 @@ class OptionalFieldNode extends FieldNode {
       );
 }
 
+/// An inline fragment on an interface, for all [objectTypes] that get no fields
+/// from another inline fragment. They share one class.
+class SharedFragmentNode extends InlineFragmentNode {
+  /// Makes [objectTypes] share the fields in [selectionSet].
+  const SharedFragmentNode({
+    required super.typeCondition,
+    required super.selectionSet,
+    required this.objectTypes,
+  });
+
+  /// The names of the object types.
+  final List<String> objectTypes;
+}
+
 /// Puts the fields of inline fragments in the classes that the results get.
 ///
 /// A result gets the class of its object type, or the class of the field. So
 /// the fields of an inline fragment that applies to every result join the
-/// class of the field, and an inline fragment on an interface or a union
-/// becomes one for each object type.
+/// class of the field. An inline fragment on an interface or a union becomes
+/// one for each object type, or a [SharedFragmentNode].
 ///
 /// A named fragment becomes a mixin, and a mixin cannot have a class for each
 /// object type. Its inline fragments move to the places that spread it.
@@ -174,6 +188,13 @@ class TypedFragmentExpander {
         if (possible.contains(object)) (nodesOf[object] ??= []).add(node);
       }
     }
+    // An interface can have hundreds of object types.
+    final sharedBy = Map<InlineFragmentNode, List<String>>.identity();
+    nodesOf.removeWhere((object, nodes) {
+      final shares = nodes.length == 1 && _canShare(nodes.single);
+      if (shares) (sharedBy[nodes.single] ??= []).add(object);
+      return shares;
+    });
     final provided = {
       for (final MapEntry(:key, :value) in _fieldsOf(common).entries)
         key: value.values.first,
@@ -181,6 +202,18 @@ class TypedFragmentExpander {
     return SelectionSetNode(
       selections: [
         ...merged,
+        for (final MapEntry(key: node, value: objects) in sharedBy.entries)
+          SharedFragmentNode(
+            typeCondition: node.typeCondition,
+            objectTypes: objects,
+            selectionSet: _expand(
+              _isConditional(node)
+                  ? [_optional(node.selectionSet)]
+                  : node.selectionSet.selections,
+              node.typeCondition!.on.name.value,
+              inherited: provided,
+            ),
+          ),
         for (final MapEntry(key: object, value: nodes) in nodesOf.entries)
           InlineFragmentNode(
             typeCondition: TypeConditionNode(
@@ -205,6 +238,13 @@ class TypedFragmentExpander {
           ),
       ],
     );
+  }
+
+  /// Whether the class of [node] is the same for each object type.
+  bool _canShare(InlineFragmentNode node) {
+    final type = node.typeCondition!.on.name.value;
+    return _types.getByName(type) is InterfaceTypeDefinitionNode &&
+        _split(node.selectionSet.selections, type).typed.isEmpty;
   }
 
   /// [node], and the spreads inside the fragment that it spreads. A mixin
@@ -262,7 +302,7 @@ class TypedFragmentExpander {
                   _optional(selectionSet)
                 else
                   ...selectionSet.selections,
-          ], _fieldType(type, first));
+          ], gql.fieldTypeName(_types, type, first));
     return isOptional
         ? OptionalFieldNode(first, selectionSet: selectionSet)
         : FieldNode(
@@ -358,29 +398,16 @@ class TypedFragmentExpander {
       )) {
         UnionTypeDefinitionNode(:final types) => {
           for (final member in types) member.name.value,
+          ...?_types.extensions[type],
         },
         InterfaceTypeDefinitionNode(:final name) => {
           for (final object
               in _types.types.values.whereType<ObjectTypeDefinitionNode>())
-            if (object.interfaces.any((i) => i.name.value == name.value))
+            if (object.interfaces.any((i) => i.name.value == name.value) ||
+                (_types.extensions[object.name.value]?.contains(name.value) ??
+                    false))
               object.name.value,
         },
         final other => {other.name.value},
       };
-
-  /// The type of [field] on [type]. An unknown field gives an empty name: the
-  /// visitor reports it.
-  String _fieldType(String type, FieldNode field) {
-    final fields = switch (_types.getByName(type)) {
-      ObjectTypeDefinitionNode(:final fields) => fields,
-      InterfaceTypeDefinitionNode(:final fields) => fields,
-      _ => const <FieldDefinitionNode>[],
-    };
-    for (final definition in fields) {
-      if (definition.name.value == field.name.value) {
-        return gql.getTypeByName(_types, definition.type).name.value;
-      }
-    }
-    return '';
-  }
 }
