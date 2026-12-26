@@ -337,13 +337,9 @@ class _Validator {
     SchemaType? parent,
     _Scope scope,
   ) {
-    if (set.selections.isEmpty) {
-      report('Syntax Error: Expected Name, found "}".');
-      return;
-    }
     _visitSelections(set, parent, scope);
     if (set.selections.length > 1 ||
-        set.selections.first is InlineFragmentNode) {
+        set.selections.firstOrNull is InlineFragmentNode) {
       _checkConflicts(set, parent);
     }
   }
@@ -375,9 +371,6 @@ class _Validator {
             }
           }
           _checkDirectives(selection.directives, 'INLINE_FRAGMENT', scope);
-          if (selection.selectionSet.selections.isEmpty) {
-            report('Syntax Error: Expected Name, found "}".');
-          }
           _visitSelections(selection.selectionSet, type, scope);
         case FragmentSpreadNode(:final name):
           scope.spreads.add(name);

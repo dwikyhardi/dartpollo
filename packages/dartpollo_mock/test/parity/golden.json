@@ -37310,6 +37310,126 @@
      }
     ]
    }
+  },
+  {
+   "group": "empty selections",
+   "schema": "zoo",
+   "query": "{ }",
+   "expected": {
+    "data": {}
+   }
+  },
+  {
+   "group": "empty selections",
+   "schema": "zoo",
+   "query": "{ dog { } }",
+   "expected": {
+    "data": {
+     "dog": {}
+    }
+   }
+  },
+  {
+   "group": "empty selections",
+   "schema": "zoo",
+   "query": "{ dog { ... on Dog { } name } }",
+   "expected": {
+    "data": {
+     "dog": {
+      "name": "Rex"
+     }
+    }
+   }
+  },
+  {
+   "group": "empty selections",
+   "schema": "zoo",
+   "query": "{ dog { ...F } } fragment F on Dog { }",
+   "expected": {
+    "data": {
+     "dog": {}
+    }
+   }
+  },
+  {
+   "group": "empty selections",
+   "schema": "zoo",
+   "query": "{ animals { } }",
+   "expected": {
+    "data": {
+     "animals": [
+      {},
+      {},
+      null
+     ]
+    }
+   }
+  },
+  {
+   "group": "empty selections",
+   "schema": "zoo",
+   "query": "{ int { } }",
+   "expected": {
+    "errors": [
+     {
+      "message": "Field \"int\" must not have a selection since type \"Int\" has no subfields.",
+      "locations": [
+       {
+        "line": 1,
+        "column": 7
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "group": "empty selections",
+   "schema": "zoo",
+   "query": "{ nope dog { } }",
+   "expected": {
+    "errors": [
+     {
+      "message": "Cannot query field \"nope\" on type \"Root\". Did you mean \"node\"?",
+      "locations": [
+       {
+        "line": 1,
+        "column": 3
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "group": "empty selections",
+   "schema": "zoo",
+   "query": "{ nope { } }",
+   "expected": {
+    "errors": [
+     {
+      "message": "Cannot query field \"nope\" on type \"Root\". Did you mean \"node\"?",
+      "locations": [
+       {
+        "line": 1,
+        "column": 3
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "group": "empty selections",
+   "schema": "zoo",
+   "query": "{ dog { name } dog { } }",
+   "expected": {
+    "data": {
+     "dog": {
+      "name": "Rex"
+     }
+    }
+   }
   }
  ],
  "introspection": {

@@ -405,3 +405,14 @@ each('locations', [
   '{ int @ skip }',
   'query($ v: Int!) { echo(int: $v) }',
 ]);
+each('empty selections', [
+  '{ }',
+  '{ dog { } }',
+  '{ dog { ... on Dog { } name } }',
+  '{ dog { ...F } } fragment F on Dog { }',
+  '{ animals { } }',
+  '{ int { } }',
+  '{ nope dog { } }',
+  '{ nope { } }',
+  '{ dog { name } dog { } }',
+]);
