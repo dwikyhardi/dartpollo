@@ -359,8 +359,8 @@ void _writeInputFields(StringBuffer buffer, List<dynamic>? fields) {
 }
 
 void _writeArguments(StringBuffer buffer, List<Map<String, dynamic>> args) {
-  if (args.length == 1) {
-    final arg = args.first;
+  final arg = args.first;
+  if (args.length == 1 && (arg['description'] as String? ?? '').isEmpty) {
     buffer
       ..write('(')
       ..write(
