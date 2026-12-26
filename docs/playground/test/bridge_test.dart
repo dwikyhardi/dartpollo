@@ -98,7 +98,6 @@ const List<(String, String, String, String, String, String?)> problems = [
     'lib/graphql/f.graphql:1:10',
   ),
   ('empty schema', '', '{ viewer { id } }', '', 'root type', null),
-  ('object without a selection', schema, '{ viewer }', '', '', null),
   ('plain text', 'hello', 'world', '', '', 'schema.graphql:1:1'),
 ];
 
@@ -144,21 +143,31 @@ void main() {
         final onVm = asJson(await generate(input.buildYaml, input.files));
         expect(asJson(compiled[index]), onVm);
         expect(await realBuild(input) == null, onVm['error'] != null);
-        if (onVm['error'] case final Map<String, dynamic> error) {
-          expect(error['message'], contains(message));
-          expect(
-            error['message'],
-            isNot(matches('minified|TokenKind|Instance of|Exception')),
-          );
-          if (place != null) {
-            final found = [error['path'], error['line'], error['column']];
-            expect(found.join(':'), place);
-          }
-          expect(onVm['outputs'], isEmpty);
+        final error = onVm['error'] as Map<String, dynamic>;
+        expect(error['message'], contains(message));
+        expect(
+          error['message'],
+          isNot(matches('minified|TokenKind|Instance of|Exception')),
+        );
+        if (place != null) {
+          final found = [error['path'], error['line'], error['column']];
+          expect(found.join(':'), place);
         }
+        expect(onVm['outputs'], isEmpty);
       });
     }
   });
+
+  test(
+    'an object without a selection is generated like build_runner',
+    () async {
+      // The generator accepts this, although a server refuses it.
+      final input = problemCase(('', schema, '{ viewer }', '', '', null));
+      final onVm = asJson(await generate(input.buildYaml, input.files));
+      expect(asJson((await runCompiled([input.request])).single), onVm);
+      expect(await realBuild(input) == null, onVm['error'] != null);
+    },
+  );
 
   test('classes with the same name are explained, not dumped', () async {
     final input = problemCase(
