@@ -63,12 +63,6 @@ class _PlainStore implements CacheStore {
 
   @override
   int get size => entries.length;
-
-  @override
-  bool contains(String key) => entries.containsKey(key);
-
-  @override
-  void evictExpired() {}
 }
 
 /// A store that finishes its changes later.

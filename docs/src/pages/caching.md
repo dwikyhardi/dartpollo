@@ -126,7 +126,7 @@ The client does not close its store. Hive removes expired or corrupt entries laz
 
 ### Custom store
 
-Extend `CacheStore` and implement `get`, `set`, `delete`, `clear`, and `getAll`. A class that implements `CacheStore` instead also needs `size`, `contains`, and `evictExpired`. Implementations should filter and remove expired `CacheEntry` values.
+Extend `CacheStore` and implement `get`, `set`, `delete`, `clear`, and `getAll`. A class that implements `CacheStore` instead also needs `size`. Implementations should filter and remove expired `CacheEntry` values.
 
 `get` and `getAll` are synchronous. `set`, `delete`, and `clear` return `void`, or a future when the change is finished later. The cache methods of the client await that future. A read right after the call must already see the change.
 

@@ -65,20 +65,4 @@ abstract class CacheStore {
   ///
   /// Expired entries should not be counted.
   int get size => getAll().length;
-
-  /// Checks if a key exists in the cache and is not expired.
-  bool contains(String key) => get(key) != null;
-
-  /// Removes all expired entries from the cache.
-  ///
-  /// This is useful for periodic cleanup in long-running applications.
-  /// Some implementations may call this automatically during get/set operations.
-  void evictExpired() {
-    final allEntries = getAll();
-    for (final entry in allEntries.entries) {
-      if (entry.value.isExpired) {
-        delete(entry.key);
-      }
-    }
-  }
 }
