@@ -49,6 +49,7 @@ class GenerationService {
   ///
   /// Returns a [LibraryDefinition] containing all generated code
   ///
+  /// Throws [MissingOperationException] if no document has an operation
   /// Throws [DuplicatedClassesException] if duplicate classes are found
   /// Throws [GenerationProcessError] if generation fails
   LibraryDefinition generateLibrary(
@@ -65,6 +66,11 @@ class GenerationService {
       }
       if (gqlDocs.isEmpty) {
         throw GenerationProcessError('No GraphQL documents provided');
+      }
+      if (!gqlDocs.any(
+        (doc) => doc.definitions.any((d) => d is OperationDefinitionNode),
+      )) {
+        throw const MissingOperationException();
       }
 
       // Set up canonical visitor for enums and input objects
@@ -139,22 +145,29 @@ class GenerationService {
         customImports: customImports,
         schemaMap: schemaMap,
       );
-    } catch (e) {
-      // Preserve original exception types for backward compatibility
-      if (e is GenerationProcessError ||
-          e is DuplicatedClassesException ||
-          e is MissingRootTypeException ||
-          e is MissingFragmentException ||
-          e is MissingScalarConfigurationException) {
-        rethrow;
-      }
-      throw GenerationProcessError(
-        'Failed to generate library: $e',
-        context: 'Path: $path, Documents: ${gqlDocs.length}',
-        suggestion: 'Check your GraphQL documents and schema for errors',
+    } on Object catch (e, stackTrace) {
+      Error.throwWithStackTrace(
+        _documentedError(e, path, gqlDocs.length),
+        stackTrace,
       );
     }
   }
+
+  /// [error] itself when it is of a documented type.
+  Object _documentedError(Object error, String path, int documents) =>
+      error is GenerationProcessError ||
+          error is DuplicatedClassesException ||
+          error is MissingRootTypeException ||
+          error is MissingFragmentException ||
+          error is MissingOperationException ||
+          error is MissingScalarConfigurationException ||
+          error is InvalidTypeUseException
+      ? error
+      : GenerationProcessError(
+          'Failed to generate library: $error',
+          context: 'Path: $path, Documents: $documents',
+          suggestion: 'Check your GraphQL documents and schema for errors',
+        );
 
   /// Generates query definitions from a single GraphQL document.
   ///
@@ -180,21 +193,23 @@ class GenerationService {
     required List<FragmentDefinitionNode> fragmentsCommon,
     required CanonicalVisitor canonicalVisitor,
   }) {
-    final operations = document.definitions
-        .whereType<OperationDefinitionNode>()
-        .toList();
-
-    return operations.map((operation) {
-      return _generateSingleQueryDefinition(
-        path: path,
-        document: document,
-        operation: operation,
-        options: options,
-        schemaMap: schemaMap,
-        fragmentsCommon: fragmentsCommon,
-        canonicalVisitor: canonicalVisitor,
-      );
-    });
+    try {
+      return [
+        for (final operation
+            in document.definitions.whereType<OperationDefinitionNode>())
+          _generateSingleQueryDefinition(
+            path: path,
+            document: document,
+            operation: operation,
+            options: options,
+            schemaMap: schemaMap,
+            fragmentsCommon: fragmentsCommon,
+            canonicalVisitor: canonicalVisitor,
+          ),
+      ];
+    } on Object catch (e, stackTrace) {
+      Error.throwWithStackTrace(_documentedError(e, path, 1), stackTrace);
+    }
   }
 
   /// The path of the file that [selectionSet] was read from.
@@ -214,6 +229,29 @@ class GenerationService {
     return null;
   }
 
+  /// [operation] with a name. Without one of its own it gets the name of the
+  /// file it was read from, or of [path]. Its classes have that name, and
+  /// servers need the name of the request in the document.
+  static OperationDefinitionNode named(
+    OperationDefinitionNode operation,
+    String path,
+  ) {
+    if (operation.name != null) return operation;
+    final file = _fileOf(operation.selectionSet) ?? path;
+    final basename = FileService.extractBasename(file).split('.').first;
+    return OperationDefinitionNode(
+      type: operation.type,
+      name: NameNode(
+        // A file name can have characters that a GraphQL name cannot have.
+        value: basename.replaceAll(RegExp(r'^(?=\d)|\W'), '_'),
+      ),
+      variableDefinitions: operation.variableDefinitions,
+      directives: operation.directives,
+      selectionSet: operation.selectionSet,
+      span: operation.span,
+    );
+  }
+
   /// Generates a single query definition from an operation.
   QueryDefinition _generateSingleQueryDefinition({
     required String path,
@@ -225,9 +263,14 @@ class GenerationService {
     required CanonicalVisitor canonicalVisitor,
   }) {
     // Prepare definitions for this operation
-    final definitions = document.definitions
-        .where((e) => e is! OperationDefinitionNode || e == operation)
-        .toList();
+    final namedOperation = named(operation, path);
+    final definitions = [
+      for (final definition in document.definitions)
+        if (definition == operation)
+          namedOperation
+        else if (definition is! OperationDefinitionNode)
+          definition,
+    ];
 
     // Add required fragments
     if (fragmentsCommon.isNotEmpty) {
@@ -239,10 +282,7 @@ class GenerationService {
     }
 
     // Determine operation details
-    // [path] can be a glob, which is no name for an unnamed operation.
-    final file = _fileOf(operation.selectionSet) ?? path;
-    final basename = FileService.extractBasename(file).split('.').first;
-    final operationName = operation.name?.value ?? basename;
+    final operationName = namedOperation.name!.value;
 
     final (rootTypeName, suffix) = _determineRootTypeAndSuffix(operation);
     final parentType = _findParentType(rootTypeName);
@@ -258,6 +298,7 @@ class GenerationService {
     final classDefinitions = TypedFragmentExpander(
       schemaService.typeVisitor,
       definitions,
+      isSimpleNaming: schemaMap.namingScheme == NamingScheme.simple,
     ).expand(parentType.name.value);
 
     // Create context for generation
@@ -275,9 +316,7 @@ class GenerationService {
       currentClassName: null,
       generatedClasses: [],
       inputsClasses: [],
-      fragments: identical(classDefinitions, definitions)
-          ? fragmentsCommon
-          : classDefinitions.whereType<FragmentDefinitionNode>().toList(),
+      fragments: classDefinitions.whereType<FragmentDefinitionNode>().toList(),
       usedEnums: {},
       usedInputObjects: {},
     );
@@ -289,7 +328,13 @@ class GenerationService {
     return QueryDefinition(
       name: name,
       operationName: operationName,
-      document: DocumentNode(definitions: definitions),
+      document: DocumentNode(
+        definitions: gql.definitionsToSend(
+          definitions,
+          schemaService.schema,
+          schemaService.typeVisitor,
+        ),
+      ),
       classes: [
         // Include enum definitions if convertEnumToString is false
         if (!schemaMap.convertEnumToString)

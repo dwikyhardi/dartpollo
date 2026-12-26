@@ -58,8 +58,8 @@ class ClassPropertyName extends Name with DataPrinter {
   @override
   String normalize(String name) {
     final normalized = super.normalize(name);
-    final suffix = RegExp(r'.*(_+)$').firstMatch(normalized)?.group(1) ?? '';
-    return ReCase(super.normalize(name)).camelCase + suffix;
+    final suffix = RegExp(r'_*$').stringMatch(normalized)!;
+    return escapeClassMember(ReCase(normalized).camelCase + suffix);
   }
 
   @override
@@ -88,6 +88,9 @@ class TypeName extends Name with DataPrinter {
   };
 
   @override
+  String get namePrintable => escapeTypeName(super.namePrintable);
+
+  @override
   List<Object?> get props => [name, isNonNull];
 
   @override
@@ -108,6 +111,10 @@ class DartTypeName extends TypeName with DataPrinter {
     required super.name,
     super.isNonNull,
   });
+
+  // A Dart type can be `Function` itself.
+  @override
+  String get namePrintable => normalize(name);
 
   @override
   String normalize(String name) => '$name${isNonNull ? '' : '?'}';

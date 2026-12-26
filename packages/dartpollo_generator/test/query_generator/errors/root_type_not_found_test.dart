@@ -29,7 +29,7 @@ void main() {
       );
 
       expect(
-        logs.any((l) => l.contains('root type') || l.contains('Query')),
+        logs.any((l) => l.contains('Can\'t find the "Query" root type')),
         isTrue,
       );
     });

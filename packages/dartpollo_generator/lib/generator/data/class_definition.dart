@@ -66,6 +66,9 @@ class ClassName extends Name with DataPrinter {
   }
 
   @override
+  String get namePrintable => escapeTypeName(super.namePrintable);
+
+  @override
   Map<String, Object?> get namedProps => {
     'name': name,
   };

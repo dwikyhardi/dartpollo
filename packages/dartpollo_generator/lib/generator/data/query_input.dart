@@ -35,6 +35,9 @@ class QueryInputName extends Name {
   const QueryInputName({required super.name});
 
   @override
+  String normalize(String name) => escapeClassMember(super.normalize(name));
+
+  @override
   Map<String, Object?> get namedProps => {
     'name': name,
   };

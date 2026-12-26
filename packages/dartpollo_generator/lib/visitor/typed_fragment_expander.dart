@@ -2,258 +2,412 @@ import 'package:dartpollo_generator/generator/graphql_helpers.dart' as gql;
 import 'package:dartpollo_generator/visitor/type_definition_node_visitor.dart';
 import 'package:gql/ast.dart';
 
-/// What a named fragment selects for every type it is on, and its inline
-/// fragments on other types.
+/// What a selection set selects for every object of its type, and its inline
+/// fragments for some of them.
 typedef _Parts = ({
   List<SelectionNode> common,
   List<InlineFragmentNode> typed,
-  bool isChanged,
 });
 
-/// Moves the inline fragments of named fragments to the places that spread
-/// them.
+/// A field that the server can leave out, because it comes from an inline
+/// fragment with `@include` or `@skip`. Its property is nullable.
+class OptionalFieldNode extends FieldNode {
+  /// Makes [node] optional.
+  OptionalFieldNode(FieldNode node, {SelectionSetNode? selectionSet})
+    : super(
+        name: node.name,
+        alias: node.alias,
+        arguments: node.arguments,
+        directives: node.directives,
+        selectionSet: selectionSet ?? node.selectionSet,
+      );
+}
+
+/// An inline fragment on an interface, for all [objectTypes] that get no fields
+/// from another inline fragment. They share one class.
+class SharedFragmentNode extends InlineFragmentNode {
+  /// Makes [objectTypes] share the fields in [selectionSet].
+  const SharedFragmentNode({
+    required super.typeCondition,
+    required super.selectionSet,
+    required this.objectTypes,
+  });
+
+  /// The names of the object types.
+  final List<String> objectTypes;
+}
+
+/// Puts the fields of inline fragments in the classes that the results get.
+///
+/// A result gets the class of its object type, or the class of the field. So
+/// the fields of an inline fragment that applies to every result join the
+/// class of the field. An inline fragment on an interface or a union becomes
+/// one for each object type, or a [SharedFragmentNode].
 ///
 /// A named fragment becomes a mixin, and a mixin cannot have a class for each
-/// possible type. The class of the field that spreads it can. The result is
-/// only for the generation of classes, the document to send stays as it is.
+/// object type. Its inline fragments move to the places that spread it.
+///
+/// The result is only for the generation of classes, the document to send
+/// stays as it is.
 class TypedFragmentExpander {
-  /// Prepares the fragments in [definitions].
-  TypedFragmentExpander(this._types, this._definitions)
-    : _fragments = {
-        for (final fragment
-            in _definitions
-                .whereType<FragmentDefinitionNode>()
-                .toList()
-                .reversed)
-          fragment.name.value: fragment,
-      };
+  /// Prepares the fragments in [definitions]. [isSimpleNaming] tells that the
+  /// name of a class does not depend on the place that selects it.
+  TypedFragmentExpander(
+    this._types,
+    this._definitions, {
+    bool isSimpleNaming = false,
+  }) : _isSimpleNaming = isSimpleNaming,
+       _fragments = {
+         for (final fragment
+             in _definitions
+                 .whereType<FragmentDefinitionNode>()
+                 .toList()
+                 .reversed)
+           fragment.name.value: fragment,
+       };
 
   final TypeDefinitionNodeVisitor _types;
   final List<DefinitionNode> _definitions;
+  final bool _isSimpleNaming;
   final Map<String, FragmentDefinitionNode> _fragments;
-  final Map<String, _Parts> _parts = {};
+  final Map<FragmentDefinitionNode, _Parts> _parts = Map.identity();
+  final Map<String, Set<String>> _objects = {};
 
-  /// The definitions with the inline fragments moved, or the same list when
-  /// no fragment has one to move. [rootType] is the type of the operations.
-  List<DefinitionNode> expand(String rootType) {
-    if (!_fragments.keys.any((name) => _partsOf(name).isChanged)) {
-      return _definitions;
-    }
-    return [
-      for (final definition in _definitions)
-        if (definition is OperationDefinitionNode)
-          OperationDefinitionNode(
-            type: definition.type,
-            name: definition.name,
-            variableDefinitions: definition.variableDefinitions,
-            directives: definition.directives,
-            selectionSet: _expand(definition.selectionSet.selections, rootType),
-          )
-        else if (definition is FragmentDefinitionNode)
-          ?_expandFragment(definition)
-        else
-          definition,
-    ];
-  }
+  /// The definitions with only inline fragments on the object types of a union
+  /// or an interface. [rootType] is the type of the operations.
+  List<DefinitionNode> expand(String rootType) => [
+    for (final definition in _definitions)
+      if (definition is OperationDefinitionNode)
+        OperationDefinitionNode(
+          type: definition.type,
+          name: definition.name,
+          variableDefinitions: definition.variableDefinitions,
+          directives: definition.directives,
+          selectionSet: _expand(definition.selectionSet.selections, rootType),
+        )
+      else if (definition is FragmentDefinitionNode)
+        ?_expandFragment(definition)
+      else
+        definition,
+  ];
 
   FragmentDefinitionNode? _expandFragment(FragmentDefinitionNode node) {
-    final parts = _partsOf(node.name.value);
-    final type = node.typeCondition.on.name.value;
-    if (parts.isChanged && parts.common.isEmpty) return null;
+    final common = _partsOf(node).common;
+    if (common.isEmpty) return null;
     return FragmentDefinitionNode(
       name: node.name,
       typeCondition: node.typeCondition,
       directives: node.directives,
       selectionSet: SelectionSetNode(
-        selections: parts.isChanged
-            ? _merge(parts.common, type)
-            : _expandEach(node.selectionSet.selections, type),
+        selections: _merge(common, node.typeCondition.on.name.value),
       ),
     );
   }
 
-  _Parts _partsOf(String name) => _parts[name] ??= () {
-    final common = <SelectionNode>[];
-    final typed = <InlineFragmentNode>[];
-    final fragment = _fragments[name];
-    if (fragment == null) {
-      return (common: common, typed: typed, isChanged: false);
-    }
-    final type = fragment.typeCondition.on.name.value;
-    final selections = fragment.selectionSet.selections;
-    _split(selections, type, common, typed);
-    return (
-      common: common,
-      typed: typed,
-      isChanged: typed.isNotEmpty || _hasOtherType(selections, type),
-    );
-  }();
-
-  bool _hasOtherType(List<SelectionNode> selections, String type) =>
-      selections.whereType<InlineFragmentNode>().any(
-        (node) =>
-            (node.typeCondition?.on.name.value ?? type) != type ||
-            _hasOtherType(node.selectionSet.selections, type),
+  _Parts _partsOf(FragmentDefinitionNode fragment) =>
+      _parts[fragment] ??= _split(
+        fragment.selectionSet.selections,
+        fragment.typeCondition.on.name.value,
       );
 
-  /// Puts what applies to every object of [type] in [common], and the inline
-  /// fragments that apply to some of them in [typed].
-  void _split(
-    Iterable<SelectionNode> selections,
-    String type,
-    List<SelectionNode> common,
-    List<InlineFragmentNode> typed,
-  ) {
-    for (final node in selections) {
-      if (node is InlineFragmentNode) {
-        final condition = node.typeCondition?.on;
-        if (condition == null ||
-            condition.name.value == type ||
-            _isObject(type) && _objectTypes(condition).contains(type)) {
-          _split(node.selectionSet.selections, type, common, typed);
-        } else {
-          typed.add(node);
+  _Parts _split(List<SelectionNode> selections, String type) {
+    final common = <SelectionNode>[];
+    final typed = <InlineFragmentNode>[];
+
+    void add(List<SelectionNode> selections, {required bool isOptional}) {
+      for (final node in selections) {
+        switch (node) {
+          case InlineFragmentNode(:final selectionSet):
+            if (_isAlways(type, node.typeCondition?.on.name.value ?? type)) {
+              add(
+                selectionSet.selections,
+                isOptional: isOptional || _isConditional(node),
+              );
+            } else {
+              typed.add(
+                isOptional
+                    ? InlineFragmentNode(
+                        typeCondition: node.typeCondition,
+                        selectionSet: SelectionSetNode(
+                          selections: [_optional(selectionSet)],
+                        ),
+                      )
+                    : node,
+              );
+            }
+          case FragmentSpreadNode():
+            final fragment = _fragments[node.name.value];
+            if (fragment == null) {
+              common.add(node);
+              continue;
+            }
+            final parts = _partsOf(fragment);
+            if (isOptional) {
+              // The fields of a mixin cannot be optional in one place only.
+              add(parts.common, isOptional: true);
+            } else if (parts.common.isNotEmpty) {
+              common.add(node);
+            }
+            add(parts.typed, isOptional: isOptional);
+          case FieldNode() when isOptional:
+            common.add(OptionalFieldNode(node));
+          default:
+            common.add(node);
         }
-      } else if (node is FragmentSpreadNode) {
-        final parts = _partsOf(node.name.value);
-        if (!parts.isChanged || parts.common.isNotEmpty) common.add(node);
-        _split(parts.typed, type, common, typed);
-      } else {
-        common.add(node);
       }
     }
+
+    add(selections, isOptional: false);
+    return (common: _inlineClashes(common), typed: typed);
   }
 
+  /// [inherited] has the fields of the class that the class of these
+  /// [selections] extends.
   SelectionSetNode _expand(
     List<SelectionNode> selections,
     String type, {
-    bool isMerged = false,
+    Map<String, FieldNode> inherited = const {},
   }) {
-    final hasTyped = selections.whereType<FragmentSpreadNode>().any(
-      (node) => _partsOf(node.name.value).typed.isNotEmpty,
+    // The field of these selections does not exist. The visitor reports it.
+    if (type.isEmpty) return SelectionSetNode(selections: selections);
+
+    final (:common, :typed) = _split(selections, type);
+    final merged = _merge(
+      common.expand(_withNestedSpreads).toList(),
+      type,
+      inherited: inherited,
     );
-    if (type.isEmpty || !hasTyped && !isMerged) {
-      return SelectionSetNode(selections: _expandEach(selections, type));
+    if (typed.isEmpty || _isObject(type)) {
+      return SelectionSetNode(selections: merged);
     }
 
-    final common = <SelectionNode>[];
-    final typed = <InlineFragmentNode>[];
-    _split(selections, type, common, typed);
-    final typesOf = {
-      for (final node in typed) node: _objectTypes(node.typeCondition!.on),
+    final possible = _objectTypes(type);
+    final nodesOf = <String, List<InlineFragmentNode>>{};
+    for (final node in typed) {
+      for (final object in _objectTypes(node.typeCondition!.on.name.value)) {
+        if (possible.contains(object)) (nodesOf[object] ??= []).add(node);
+      }
+    }
+    // An interface can have hundreds of object types.
+    final sharedBy = Map<InlineFragmentNode, List<String>>.identity();
+    nodesOf.removeWhere((object, nodes) {
+      final shares = nodes.length == 1 && _canShare(nodes.single);
+      if (shares) (sharedBy[nodes.single] ??= []).add(object);
+      return shares;
+    });
+    final provided = {
+      for (final MapEntry(:key, :value) in _fieldsOf(common).entries)
+        key: value.values.first,
     };
-    final possible = _isObject(type)
-        ? const <String>{}
-        : _objectTypes(NamedTypeNode(name: NameNode(value: type)));
     return SelectionSetNode(
       selections: [
-        ..._merge(common, type),
-        for (final object in possible)
-          if (typed.any((node) => typesOf[node]!.contains(object)))
-            InlineFragmentNode(
-              typeCondition: TypeConditionNode(
-                on: NamedTypeNode(name: NameNode(value: object)),
-              ),
-              selectionSet: _expand(
-                typed.where((node) => typesOf[node]!.contains(object)).toList(),
-                object,
-                isMerged: true,
-              ),
+        ...merged,
+        for (final MapEntry(key: node, value: objects) in sharedBy.entries)
+          SharedFragmentNode(
+            typeCondition: node.typeCondition,
+            objectTypes: objects,
+            selectionSet: _expand(
+              _isConditional(node)
+                  ? [_optional(node.selectionSet)]
+                  : node.selectionSet.selections,
+              node.typeCondition!.on.name.value,
+              inherited: provided,
             ),
+          ),
+        for (final MapEntry(key: object, value: nodes) in nodesOf.entries)
+          InlineFragmentNode(
+            typeCondition: TypeConditionNode(
+              on: NamedTypeNode(name: NameNode(value: object)),
+            ),
+            selectionSet: _expand(
+              [
+                for (final node in nodes)
+                  // The server sends this type also without the fields of the
+                  // inline fragment. The fields of a single one on the type
+                  // itself keep the types they always had.
+                  if (_isConditional(node) &&
+                      (nodes.length > 1 ||
+                          node.typeCondition!.on.name.value != object))
+                    _optional(node.selectionSet)
+                  else
+                    ...node.selectionSet.selections,
+              ],
+              object,
+              inherited: provided,
+            ),
+          ),
       ],
     );
   }
 
-  List<SelectionNode> _expandEach(
-    List<SelectionNode> selections,
-    String type,
-  ) => [
-    for (final node in selections)
-      switch (node) {
-        FieldNode(:final selectionSet?) => _field(
-          node,
-          _expand(selectionSet.selections, _fieldType(type, node)),
-        ),
-        InlineFragmentNode() => InlineFragmentNode(
-          typeCondition: node.typeCondition,
-          directives: node.directives,
-          selectionSet: _expand(
-            node.selectionSet.selections,
-            node.typeCondition?.on.name.value ?? type,
-          ),
-        ),
-        _ => node,
-      },
+  /// Whether the class of [node] is the same for each object type.
+  bool _canShare(InlineFragmentNode node) {
+    final type = node.typeCondition!.on.name.value;
+    return _types.getByName(type) is InterfaceTypeDefinitionNode &&
+        _split(node.selectionSet.selections, type).typed.isEmpty;
+  }
+
+  /// [node], and the spreads inside the fragment that it spreads. A mixin
+  /// cannot have mixins, so a class needs them all.
+  Iterable<SelectionNode> _withNestedSpreads(SelectionNode node) => [
+    node,
+    if (node is FragmentSpreadNode)
+      if (_fragments[node.name.value] case final fragment?)
+        ..._partsOf(
+          fragment,
+        ).common.whereType<FragmentSpreadNode>().expand(_withNestedSpreads),
   ];
 
   /// [common] with one field for each response name.
-  List<SelectionNode> _merge(List<SelectionNode> common, String type) {
+  List<SelectionNode> _merge(
+    List<SelectionNode> common,
+    String type, {
+    Map<String, FieldNode> inherited = const {},
+  }) {
     final groups = <String, List<SelectionNode>>{};
     for (final node in common) {
       final key = node is FieldNode
-          ? (node.alias ?? node.name).value
+          ? _responseName(node)
           : '...${(node as FragmentSpreadNode).name.value}';
       (groups[key] ??= []).add(node);
     }
     return [
-      for (final group in groups.values)
-        if (group.first case final FieldNode field
-            when field.selectionSet != null)
-          _field(
-            field,
-            _expand(
-              [
-                for (final node in group.cast<FieldNode>())
-                  ...?node.selectionSet?.selections,
-              ],
-              _fieldType(type, field),
-              isMerged: group.length > 1,
-            ),
+      for (final MapEntry(:key, value: group) in groups.entries)
+        if (group.first case final FieldNode first)
+          _mergeFields(
+            group.cast(),
+            type,
+            isOptional: inherited[key] == null
+                ? group.every((node) => node is OptionalFieldNode)
+                : inherited[key] is OptionalFieldNode,
+            first: first,
           )
         else
           group.first,
     ];
   }
 
-  FieldNode _field(FieldNode node, SelectionSetNode selectionSet) => FieldNode(
-    name: node.name,
-    alias: node.alias,
-    arguments: node.arguments,
-    directives: node.directives,
-    selectionSet: selectionSet,
+  FieldNode _mergeFields(
+    List<FieldNode> group,
+    String type, {
+    required bool isOptional,
+    required FieldNode first,
+  }) {
+    final selectionSet = first.selectionSet == null
+        ? null
+        : _expand([
+            for (final node in group)
+              if (node.selectionSet case final selectionSet?)
+                if (node is OptionalFieldNode && !isOptional)
+                  _optional(selectionSet)
+                else
+                  ...selectionSet.selections,
+          ], gql.fieldTypeName(_types, type, first));
+    return isOptional
+        ? OptionalFieldNode(first, selectionSet: selectionSet)
+        : FieldNode(
+            name: first.name,
+            alias: first.alias,
+            arguments: first.arguments,
+            directives: first.directives,
+            selectionSet: selectionSet,
+          );
+  }
+
+  /// Replaces the spreads in [common] whose mixin has a field that the class,
+  /// or another mixin, has with a different type.
+  List<SelectionNode> _inlineClashes(List<SelectionNode> common) {
+    if (!common.any((node) => node is FragmentSpreadNode)) return common;
+    final clashing = {
+      for (final MapEntry(:key, value: owners) in _fieldsOf(common).entries)
+        if (owners.length > 1 &&
+            (!_isSimpleNaming &&
+                    owners.values.any((field) => field.selectionSet != null) ||
+                owners.values
+                        .map((f) => f is OptionalFieldNode)
+                        .toSet()
+                        .length >
+                    1))
+          key,
+    };
+    if (clashing.isEmpty) return common;
+    return _inlineClashes([
+      for (final node in common)
+        if (node is FragmentSpreadNode &&
+            _fieldsOf([node]).keys.any(clashing.contains))
+          ..._partsOf(_fragments[node.name.value]!).common
+        else
+          node,
+    ]);
+  }
+
+  /// The fields in [selections] by response name, and by the name of the
+  /// fragment that has them. That name is empty for a field outside a fragment.
+  Map<String, Map<String, FieldNode>> _fieldsOf(
+    List<SelectionNode> selections, [
+    String owner = '',
+    Map<String, Map<String, FieldNode>>? result,
+  ]) {
+    final fields = result ?? {};
+    for (final node in selections) {
+      if (node is FieldNode) {
+        final owners = fields[_responseName(node)] ??= {};
+        if (owners[owner] == null || node is! OptionalFieldNode) {
+          owners[owner] = node;
+        }
+      } else if (node is FragmentSpreadNode) {
+        final fragment = _fragments[node.name.value];
+        if (fragment == null) continue;
+        _fieldsOf(_partsOf(fragment).common, node.name.value, fields);
+      }
+    }
+    return fields;
+  }
+
+  String _responseName(FieldNode node) => (node.alias ?? node.name).value;
+
+  bool _isConditional(InlineFragmentNode node) => node.directives.any(
+    (directive) => const {'include', 'skip'}.contains(directive.name.value),
   );
+
+  InlineFragmentNode _optional(SelectionSetNode selectionSet) =>
+      InlineFragmentNode(
+        directives: const [DirectiveNode(name: NameNode(value: 'include'))],
+        selectionSet: selectionSet,
+      );
 
   bool _isObject(String type) =>
       _types.getByName(type) is ObjectTypeDefinitionNode;
 
+  /// Whether every object of [type] is also a [condition].
+  bool _isAlways(String type, String condition) =>
+      type == condition ||
+      switch (_types.getByName(type)) {
+        ObjectTypeDefinitionNode() => _objectTypes(condition).contains(type),
+        InterfaceTypeDefinitionNode(:final interfaces) => interfaces.any(
+          (i) => i.name.value == condition,
+        ),
+        _ => false,
+      };
+
   /// The names of the object types that [type] stands for.
-  Set<String> _objectTypes(NamedTypeNode type) =>
-      switch (gql.getTypeByName(_types, type)) {
+  Set<String> _objectTypes(String type) =>
+      _objects[type] ??= switch (gql.getTypeByName(
+        _types,
+        NamedTypeNode(name: NameNode(value: type)),
+      )) {
         UnionTypeDefinitionNode(:final types) => {
           for (final member in types) member.name.value,
+          ...?_types.extensions[type],
         },
         InterfaceTypeDefinitionNode(:final name) => {
           for (final object
               in _types.types.values.whereType<ObjectTypeDefinitionNode>())
-            if (object.interfaces.any((i) => i.name.value == name.value))
+            if (object.interfaces.any((i) => i.name.value == name.value) ||
+                (_types.extensions[object.name.value]?.contains(name.value) ??
+                    false))
               object.name.value,
         },
         final other => {other.name.value},
       };
-
-  /// The type of [field] on [type]. An unknown field gives an empty name: the
-  /// visitor reports it.
-  String _fieldType(String type, FieldNode field) {
-    final fields = switch (_types.getByName(type)) {
-      ObjectTypeDefinitionNode(:final fields) => fields,
-      InterfaceTypeDefinitionNode(:final fields) => fields,
-      _ => const <FieldDefinitionNode>[],
-    };
-    for (final definition in fields) {
-      if (definition.name.value == field.name.value) {
-        return gql.getTypeByName(_types, definition.type).name.value;
-      }
-    }
-    return '';
-  }
 }

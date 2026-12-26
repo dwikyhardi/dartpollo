@@ -197,6 +197,7 @@ class ClassGenerator {
           dartTypeName: dartTypeName,
           name: name,
           jsonKeyAnnotation: jsonKeyAnnotation,
+          fieldDirectives: fieldDirectives,
         );
       } else {
         // Original behavior when convertEnumToString is false
