@@ -53,7 +53,11 @@ class Model {
   /// The type with this name, written in any style.
   SchemaType? typeNamed(Iterable<String> words) {
     final name = words.join();
-    return _byName[name] ?? _byName[singular(name)];
+    if (_byName[name] case final type?) return type;
+    for (final one in singulars(name)) {
+      if (_byName[one] case final type?) return type;
+    }
+    return null;
   }
 
   /// The field that identifies objects of [type], or null.
@@ -317,6 +321,16 @@ String singular(String word) {
       ? word.substring(0, word.length - 1)
       : word;
 }
+
+/// What [word] can be the plural of, the most likely first. The ending does not
+/// tell: `statuses` is `status`, but `houses` is `house`.
+List<String> singulars(String word) => [
+  singular(word),
+  if (word.endsWith('s') && !word.endsWith('ss')) ...[
+    word.substring(0, word.length - 1),
+    if (word.endsWith('es')) word.substring(0, word.length - 2),
+  ],
+];
 
 String _plainName(String name) => name.replaceAll('_', '').toLowerCase();
 

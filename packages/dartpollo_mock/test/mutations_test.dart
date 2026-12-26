@@ -243,4 +243,43 @@ void main() {
     expect(await copy.ask(query), await mock.ask(query));
     expect(copy.create('Post'), mock.create('Post'));
   });
+
+  test('a list of IDs is found by the plural of its name', () async {
+    const plurals = {
+      'category': 'categories',
+      'tag': 'tags',
+      'box': 'boxes',
+      'status': 'statuses',
+      'key': 'keys',
+    };
+    final api = MockApi('''
+      type C { id: ID! }
+      type P {
+        id: ID! title: String!
+        ${[for (final name in plurals.values) '$name: [C!]!'].join(' ')}
+      }
+      input In {
+        title: String!
+        ${[for (final name in plurals.keys) '${name}Ids: [ID!]'].join(' ')}
+      }
+      type Query { p(id: ID!): P }
+      type Mutation {
+        createP(input: In!): P!
+        updateP(id: ID!, input: In!): P!
+      }
+    ''');
+    expect(api.mutationPlans['createP']!.description, 'creates P');
+    final mock = api.link();
+    for (final field in const ['createP(', 'updateP(id: "P-1", ']) {
+      for (final MapEntry(key: name, value: plural) in plurals.entries) {
+        final data = await mock.ask(
+          'mutation { $field input: {title: "x", ${name}Ids: ["C-2"]}) '
+          '{ $plural { id } } }',
+        );
+        expect((data.values.single! as Json)[plural], [
+          {'id': 'C-2'},
+        ], reason: '$field $plural');
+      }
+    }
+  });
 }
