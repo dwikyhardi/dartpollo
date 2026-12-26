@@ -636,21 +636,20 @@ class _Command {
       await server.useApi(api);
       final after = api.settings.server;
       _lastProblem = null;
-      if (!hadSchema) {
-        print(
-          '${_clock()}  Now using the schema ${after.schema.join(', ')}. '
-          'GraphQL is at ${server.graphQLAddress}',
-        );
-        _warnings(api);
-        return;
-      }
-      print('${_clock()}  Reloaded the schema and settings.');
+      print(
+        hadSchema
+            ? '${_clock()}  Reloaded the schema and settings.'
+            : '${_clock()}  Now using the schema ${after.schema.join(', ')}. '
+                  'GraphQL is at ${server.graphQLAddress}',
+      );
+      // The first schema also brings the first data file.
+      final isFirstFile = !hadSchema && before.stateFile == null;
       // Port 0 means any free port, and the server has one.
       if ((after.port != null &&
               after.port != 0 &&
               after.port != server.port) ||
           after.lan != before.lan ||
-          after.stateFile != before.stateFile) {
+          (after.stateFile != before.stateFile && !isFirstFile)) {
         print(
           'Restart the server to use the new "port", "lan" or "stateFile".',
         );

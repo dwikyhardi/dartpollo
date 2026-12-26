@@ -519,6 +519,30 @@ targets:
     expect(await exit, 0);
   });
 
+  test('asks for a restart when the first good settings need it', () async {
+    write('schema.graphql', shopSchema);
+    write('dartpollo_mock.yaml', 'server: {lan: maybe}\n');
+    var (server, exit, stop) = await start(interactive: true);
+    write('dartpollo_mock.yaml', 'server: {lan: true}\n');
+    await line('Restart the server');
+    expect(server.settings.lan, isFalse);
+    stop.complete();
+    expect(await exit, 0);
+
+    // The data file is only read now, so it needs no restart.
+    write('dartpollo_mock.yaml', 'server: {lan: maybe}\n');
+    lines.clear();
+    (server, exit, stop) = await start(interactive: true);
+    final data = '${folder.path}/data.json';
+    write('dartpollo_mock.yaml', 'server: {stateFile: data.json}\n');
+    await line('Now using the schema');
+    expect(lines.join('\n'), isNot(contains('Restart the server')));
+    server.link!.update('User', 'User-1', {'name': 'Kept'});
+    stop.complete();
+    expect(await exit, 0);
+    expect(File(data).readAsStringSync(), contains('Kept'));
+  });
+
   test('offers to add a schema only where the server uses it', () async {
     writeBuildYaml('github.schema.graphql');
     var asked = 0;

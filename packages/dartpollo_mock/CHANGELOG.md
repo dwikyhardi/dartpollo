@@ -32,6 +32,7 @@
 - After you delete the last object of a page, the control page now shows the page before it. It showed "26 to 25 of 25" and no objects
 - The control page no longer offers "Undo all changes" for an object that was created, because it removed the object
 - With `--port 0`, a reload no longer asks you to restart the server when nothing about the port changed
+- A server that started with a mistake in the settings file now says when the fixed `port` or `lan` needs a restart
 
 ## 0.1.0-alpha.2
 
