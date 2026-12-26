@@ -172,6 +172,7 @@ function generate(): Promise<void> {
       running = undefined;
       root.dataset.ready = '';
     }
+  const before = workNumber;
   })();
   return running;
 }
@@ -189,6 +190,8 @@ async function generateOnce(): Promise<void> {
   try {
     result = await askGenerator(project);
     problem = result.error;
+  // Other work replaced this one, and its own run is waiting.
+  if (before !== workNumber) return;
   } catch (error) {
     if (!(error instanceof GeneratorStopped)) throw error;
     problem = { message: error.message, path: null, line: null, column: null, scalar: null };

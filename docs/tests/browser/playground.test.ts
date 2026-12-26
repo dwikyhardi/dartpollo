@@ -507,6 +507,27 @@ pageTest('unticking a box while a large link is made leaves that part out', asyn
   assert.ok(!unpack(await page.inputValue('#share-link')).includes('large'));
 });
 
+pageTest('going back while a shared version is generated leaves none of its code', async ({ page }) => {
+  await type(page, 'Operations', 'query Own { viewer { nope } }');
+  await stored(page, 'query Own');
+
+  const next = await page.context().newPage();
+  await next.route(/\/_astro\/generator\.[\w-]+\.js$/, async (route) => {
+    await pause(1500);
+    await route.continue();
+  });
+  await next.goto(`${site.url}playground/#${link(shared)}`);
+  await next.getByRole('button', { name: 'Back to my work' }).click();
+  assert.equal(await next.locator('#playground[data-ready]').count(), 0);
+  await ready(next);
+
+  await next.locator('#status[data-state=error]').waitFor();
+  assert.deepEqual(await shown(next, 'Operations'), ['query Own { viewer { nope } }']);
+  assert.equal((await shown(next, 'Generated Dart')).join(''), '');
+  assert.equal(await next.locator('#outdated').isVisible(), false);
+  assert.equal(await next.locator('#copy-dart').isDisabled(), true);
+});
+
 test('opening a share link sends nothing to the address in it', async (context) => {
   const server = await startGraphqlServer();
   context.after(() => server.close());
