@@ -4,6 +4,8 @@ import 'package:dartpollo_generator/generator/class_generator.dart';
 import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:dartpollo_generator/generator/errors.dart'
     show DuplicatedClassesException, MissingRootTypeException;
+import 'package:dartpollo_generator/generator/graphql_helpers.dart'
+    show nullableType;
 import 'package:dartpollo_generator/generator/input_generator.dart';
 import 'package:dartpollo_generator/services/file_service.dart';
 import 'package:dartpollo_generator/services/generation_service.dart';
@@ -149,6 +151,8 @@ Iterable<QueryDefinition> generateDefinitions({
 /// - [context] - The current generation context containing schema and type information
 /// - [onNewClassFound] - Optional callback for when new classes need to be generated
 /// - [markAsUsed] - Whether to mark related types as used (default: true)
+/// - [isOptional] - Whether the server can leave out the field, so that its
+///   property is nullable for a non-null type too
 ///
 /// **Returns:**
 /// A [ClassProperty] object representing the Dart property
@@ -176,6 +180,7 @@ ClassProperty createClassProperty({
   required Context context,
   OnNewClassFoundCallback? onNewClassFound,
   bool markAsUsed = true,
+  bool isOptional = false,
 }) {
   // Handle __typename field
   if (fieldName.name == context.schemaMap.typeNameField) {
@@ -243,7 +248,7 @@ Make sure your query is correct and your schema is updated.''',
     return ClassGenerator.createClassProperty(
       fieldName: fieldName,
       fieldAlias: fieldAlias,
-      fieldType: fieldType,
+      fieldType: isOptional ? nullableType(fieldType) : fieldType,
       fieldDirectives: fieldDirectives,
       context: context,
       onNewClassFound: onNewClassFound ?? (_) {},

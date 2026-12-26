@@ -258,6 +258,7 @@ class GenerationService {
     final classDefinitions = TypedFragmentExpander(
       schemaService.typeVisitor,
       definitions,
+      isSimpleNaming: schemaMap.namingScheme == NamingScheme.simple,
     ).expand(parentType.name.value);
 
     // Create context for generation
@@ -275,9 +276,7 @@ class GenerationService {
       currentClassName: null,
       generatedClasses: [],
       inputsClasses: [],
-      fragments: identical(classDefinitions, definitions)
-          ? fragmentsCommon
-          : classDefinitions.whereType<FragmentDefinitionNode>().toList(),
+      fragments: classDefinitions.whereType<FragmentDefinitionNode>().toList(),
       usedEnums: {},
       usedInputObjects: {},
     );

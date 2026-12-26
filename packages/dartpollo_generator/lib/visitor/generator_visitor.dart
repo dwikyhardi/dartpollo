@@ -7,6 +7,7 @@ import 'package:dartpollo_generator/generator/enum_generator.dart';
 import 'package:dartpollo_generator/generator/ephemeral_data.dart';
 import 'package:dartpollo_generator/generator/graphql_helpers.dart' as gql;
 import 'package:dartpollo_generator/generator/helpers.dart';
+import 'package:dartpollo_generator/visitor/typed_fragment_expander.dart';
 import 'package:gql/ast.dart';
 
 /// Visitor for types generation
@@ -26,7 +27,7 @@ class GeneratorVisitor extends RecursiveVisitor {
   final List<ClassProperty> _classProperties = [];
 
   /// Mixnis
-  final List<FragmentName> _mixins = [];
+  final Set<FragmentName> _mixins = {};
 
   @override
   void visitSelectionSetNode(SelectionSetNode node) {
@@ -77,7 +78,7 @@ class GeneratorVisitor extends RecursiveVisitor {
       ClassDefinition(
         name: name,
         properties: _classProperties,
-        mixins: _mixins,
+        mixins: _mixins.toList(),
         extension: partOfUnion
             ? ClassName.fromPath(
                 path: nextContext.rollbackPath().fullPathName(),
@@ -97,6 +98,7 @@ class GeneratorVisitor extends RecursiveVisitor {
       fieldName: ClassPropertyName(name: fieldName),
       fieldAlias: name != null ? ClassPropertyName(name: name) : null,
       context: context,
+      isOptional: node is OptionalFieldNode,
       onNewClassFound: (nextContext) {
         node.visitChildren(
           GeneratorVisitor(
@@ -110,41 +112,29 @@ class GeneratorVisitor extends RecursiveVisitor {
 
   @override
   void visitInlineFragmentNode(InlineFragmentNode node) {
+    // [TypedFragmentExpander] leaves only inline fragments on one of the object
+    // types of a union or an interface.
+    final typeCondition = node.typeCondition!.on;
     logFn(
       context,
       context.align + 1,
-      '${context.path}: ... on ${node.typeCondition!.on.name.value}',
+      '${context.path}: ... on ${typeCondition.name.value}',
     );
     final nextType = gql.getTypeByName(
       context.typeDefinitionNodeVisitor,
-      node.typeCondition!.on,
+      typeCondition,
     );
-
-    if (nextType.name.value == context.currentType!.name.value) {
-      final visitor = GeneratorVisitor(
-        context: context.nextTypeWithSamePath(
-          nextType: nextType,
-          nextClassName: null,
-          nextFieldName: null,
-          ofUnion: Nullable<TypeDefinitionNode?>(context.currentType),
-          inputsClasses: [],
-          fragments: [],
-        ),
-      );
-      node.selectionSet.visitChildren(visitor);
-    } else {
-      final visitor = GeneratorVisitor(
-        context: context.next(
-          nextType: nextType,
-          nextClassName: ClassName(name: nextType.name.value),
-          nextFieldName: ClassPropertyName(name: nextType.name.value),
-          ofUnion: Nullable<TypeDefinitionNode?>(context.currentType),
-          inputsClasses: [],
-          fragments: [],
-        ),
-      );
-      node.visitChildren(visitor);
-    }
+    final visitor = GeneratorVisitor(
+      context: context.next(
+        nextType: nextType,
+        nextClassName: ClassName(name: nextType.name.value),
+        nextFieldName: ClassPropertyName(name: nextType.name.value),
+        ofUnion: Nullable<TypeDefinitionNode?>(context.currentType),
+        inputsClasses: [],
+        fragments: [],
+      ),
+    );
+    node.visitChildren(visitor);
   }
 
   ///
@@ -174,7 +164,7 @@ class GeneratorVisitor extends RecursiveVisitor {
     // even when its type is non-null. A default of null changes nothing.
     final defaultValue = node.defaultValue?.value;
     final hasDefault = defaultValue != null && defaultValue is! NullValueNode;
-    final type = hasDefault ? _nullable(node.type) : node.type;
+    final type = hasDefault ? gql.nullableType(node.type) : node.type;
 
     final leafType = gql.getTypeByName(
       context.typeDefinitionNodeVisitor,
@@ -365,9 +355,3 @@ class GeneratorVisitor extends RecursiveVisitor {
     );
   }
 }
-
-TypeNode _nullable(TypeNode type) => switch (type) {
-  NamedTypeNode() => NamedTypeNode(name: type.name),
-  ListTypeNode() => ListTypeNode(type: type.type, isNonNull: false),
-  _ => type,
-};

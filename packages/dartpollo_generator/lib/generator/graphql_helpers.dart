@@ -53,6 +53,13 @@ Make sure your query is correct and your schema is updated.''');
   return type;
 }
 
+/// [type] without its outer `!`.
+TypeNode nullableType(TypeNode type) => switch (type) {
+  NamedTypeNode() => NamedTypeNode(name: type.name),
+  ListTypeNode() => ListTypeNode(type: type.type, isNonNull: false),
+  _ => type,
+};
+
 /// Build a string representing a Dart type, given a GraphQL type.
 TypeName buildTypeName(
   Node node,

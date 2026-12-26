@@ -7,6 +7,9 @@
 - Two results of a union or an interface are equal only when the fields selected outside the inline fragments, such as `id`, are equal too
 - A named fragment on a union or an interface can now contain inline fragments, such as `fragment F on U { __typename ... on A { id } }`. Before, the generated code did not compile. The classes are the same as with the inline fragments written in the query
 - An unnamed operation found by a wildcard `queries_glob` gets its class names from its own file. They came from the glob, as in `class **$Query`, which is not valid Dart
+- The fields of an inline fragment on the type of the field itself, such as `user { id ... on User { name } }`, are in the generated class. They were missing. The same is true for an interface that the type implements, as in `... on Node { id }`, and for an inline fragment without a type, as in `... @include(if: $x) { name }`, which stopped the build. When `@include` or `@skip` can leave out such a field, it is nullable
+- An inline fragment on an interface applies to each type of a union or an interface that implements it. Its fields were in a class that no result ever had, such as `Q$Query$U$Node`, or in a class that did not exist
+- A class inside an inline fragment, or inside a named fragment, has the fields of all nested fragments. `... on A { ...X }` missed the fields of a fragment that `X` spreads
 
 ## 0.1.0-alpha.9
 
