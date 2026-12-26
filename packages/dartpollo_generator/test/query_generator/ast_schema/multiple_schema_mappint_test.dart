@@ -16,7 +16,6 @@ void main() {
                     {
                       'schema': 'schemaA.graphql',
                       'queries_glob': 'queries/queryA.graphql',
-                      'output': 'lib/outputA.graphql.dart',
                       'naming_scheme': 'pathedWithFields',
                     },
                     {

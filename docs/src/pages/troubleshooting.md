@@ -164,4 +164,4 @@ For configuration details, use the [generator option reference](../reference/gen
 
 ## Outdated configuration keys
 
-Remove `use_graphql_data_class` from older configurations; it is ignored. Generated output paths are automatic, so older `output` settings can also be removed. See [generated paths](../multiple-schemas/#generated-paths).
+Remove `use_graphql_data_class` from older configurations; it is ignored. Generated output paths are automatic, so `output` in a `schema_mapping` entry has no effect. The build prints one warning with the entries that still have it: remove it there. See [generated paths](../multiple-schemas/#generated-paths).

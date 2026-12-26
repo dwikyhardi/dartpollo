@@ -106,6 +106,13 @@ class GraphQLQueryBuilder implements SharedPartBuilder {
   /// Creates a builder from [BuilderOptions].
   GraphQLQueryBuilder(BuilderOptions builderOptions)
     : options = GeneratorOptions.fromJson(builderOptions.config),
+      _ignoredOutputs = [
+        if (builderOptions.config['schema_mapping']
+            case final List<dynamic> mappings)
+          for (final mapping in mappings.whereType<Map<dynamic, dynamic>>())
+            if (mapping.containsKey('output'))
+              '${mapping['queries_glob']} (output: ${mapping['output']})',
+      ],
       expectedOutputs = _builderOptionsToExpectedOutputs(builderOptions);
 
   /// This generator options, gathered from `build.yaml` file.
@@ -113,6 +120,9 @@ class GraphQLQueryBuilder implements SharedPartBuilder {
 
   /// The generated output file.
   final List<String> expectedOutputs;
+
+  /// The schema mappings with an `output`, which has no effect.
+  final List<String> _ignoredOutputs;
 
   /// Callback fired when the generator processes a [QueryDefinition].
   OnBuildQuery? onBuild;
@@ -373,6 +383,14 @@ class GraphQLQueryBuilder implements SharedPartBuilder {
 
   @override
   Future<void> build(BuildStep buildStep) async {
+    if (_ignoredOutputs.isNotEmpty) {
+      log.warning(
+        'The option `output` of `schema_mapping` has no effect. The path of '
+        'the generated file comes from `queries_glob`. Remove `output` from:\n'
+        '${_ignoredOutputs.map((entry) => '  $entry').join('\n')}',
+      );
+    }
+
     final fragmentsCommon = <FragmentDefinitionNode>[];
 
     var copyOptions = options;
