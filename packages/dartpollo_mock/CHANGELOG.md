@@ -40,6 +40,7 @@
 - A wrong field name under `set` of a mutation is now refused with a message, also without `type`. It was stored and never shown
 - `path: /healthz` is now refused, because GraphQL could not be reached there
 - Saving an object on the control page no longer puts back old values of fields that the app changed while the editor was open
+- The control page now shows failures that a reload or another page added or removed. "Remove" and the switch no longer change a different failure when the list is out of date
 
 ## 0.1.0-alpha.2
 

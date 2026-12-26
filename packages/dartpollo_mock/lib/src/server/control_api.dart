@@ -295,6 +295,20 @@ class ControlApi {
   int _index(ControlJson body) {
     final index = body['index'];
     if (index is int && index >= 0 && index < server.failures.length) {
+      // The failure as the page shows it. A reload or another page can have
+      // changed the list since then.
+      final shown = body['failure'];
+      if (shown is ControlJson &&
+          _failures()[index].entries.any(
+            (entry) =>
+                entry.key != 'enabled' && shown[entry.key] != entry.value,
+          )) {
+        throw const Refusal(
+          409,
+          'The list of failures has changed, so nothing was done. Look at the '
+          'new list and try again.',
+        );
+      }
       return index;
     }
     throw const Refusal(404, 'There is no such failure. Reload the page.');

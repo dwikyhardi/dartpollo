@@ -756,6 +756,44 @@ void main() {
       expect((await control(server, 'GET', 'state')).json['changes'], 0);
     });
 
+    test('a page with an old failure list changes nothing', () async {
+      const a = MockFailure(name: 'A', error: 'a', chance: 1);
+      const b = MockFailure(name: 'B', error: 'b');
+      final server = await start(failures: const [a, b]);
+      Future<List<Object?>> list() async =>
+          (await control(server, 'GET', 'state')).json['failures']!
+              as List<Object?>;
+      final seen = (await list())[1]! as Json;
+      final reloaded = MockApi(
+        shopSchema,
+        settings: const MockSettings(
+          failures: [
+            MockFailure(name: 'New', error: 'n'),
+            a,
+            b,
+          ],
+        ),
+      );
+      await server.useApi(reloaded);
+      final before = await list();
+      for (final (method, body) in [
+        ('DELETE', {'index': 1, 'failure': seen}),
+        ('PUT', {'index': 1, 'failure': seen, 'enabled': false}),
+      ]) {
+        final reply = await control(server, method, 'failure', body: body);
+        expect(reply.status, 409);
+        expect(reply.error, contains('has changed'));
+        expect(await list(), before);
+      }
+      final removed = await control(
+        server,
+        'DELETE',
+        'failure',
+        body: {'index': 2, 'failure': before[2]},
+      );
+      expect(removed.json['failures'], before.sublist(0, 2));
+    });
+
     test('shows requests without variables, messages and headers', () async {
       const secret = 'real-token-123';
       final server = await start();

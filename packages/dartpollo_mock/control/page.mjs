@@ -95,8 +95,8 @@ const schemaOf = (state) => (state.needsSchema
   : JSON.stringify([state.schema, state.types.map((type) => type.name), state.mutations.map((mutation) => mutation.name)]));
 
 // Reads the state every second while there is no schema, else every 2 seconds.
-// It only updates the addresses and the schema problem, so that keyboard focus
-// stays where it is, unless the schema changed.
+// It only updates the addresses, the schema problem and a changed list of
+// failures, so that keyboard focus stays where it is, unless the schema changed.
 async function watch() {
   if (!document.hidden) {
     try {
@@ -116,6 +116,7 @@ async function watch() {
         showAddresses();
         showProblem();
         showSaving();
+        if (JSON.stringify(was.failures) !== JSON.stringify(next.failures)) showFailures(next.failures);
       }
       if (!next.needsSchema && (changed || $('live').checked)) await loadRequests();
     } catch (error) {
@@ -231,7 +232,9 @@ async function addFile(file) {
 }
 
 function showFailures(failures) {
+  state.failures = failures;
   const list = $('failure-list');
+  const hadFocus = list.contains(document.activeElement);
   list.replaceChildren(
     ...failures.map((failure) => {
       const label = `${failure.name ? `${failure.name}: ` : ''}${failure.effect} for ${failure.target}${
@@ -242,7 +245,8 @@ function showFailures(failures) {
         checked: failure.enabled,
         on: {
           change: () => act(async () => {
-            await call('PUT', 'failure', { index: failure.index, enabled: box.checked });
+            // Not shown again, so that the checkbox keeps the focus.
+            state.failures = (await call('PUT', 'failure', { index: failure.index, failure, enabled: box.checked })).failures;
           }, `${label}: ${box.checked ? 'on' : 'off'}.`).then((ok) => { if (!ok) box.checked = !box.checked; }),
         },
       });
@@ -252,9 +256,7 @@ function showFailures(failures) {
         aria: { label: `Remove ${label}` },
         on: {
           click: () => act(async () => {
-            showFailures((await call('DELETE', 'failure', { index: failure.index })).failures);
-            $('failures-title').tabIndex = -1;
-            $('failures-title').focus();
+            showFailures((await call('DELETE', 'failure', { index: failure.index, failure })).failures);
           }, 'Failure removed.'),
         },
       });
@@ -262,6 +264,10 @@ function showFailures(failures) {
     }),
   );
   if (failures.length === 0) list.append(el('li', {}, el('span', { textContent: 'No failures. Every request is answered normally.' })));
+  if (hadFocus) {
+    $('failures-title').tabIndex = -1;
+    $('failures-title').focus();
+  }
 }
 
 const effects = {
