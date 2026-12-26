@@ -201,20 +201,7 @@ class GeneratorVisitor extends RecursiveVisitor {
 
       // Check if convertEnumToString is enabled
       if (context.schemaMap.convertEnumToString) {
-        // Convert enum to String
-        if (type is ListTypeNode) {
-          // For lists of enums, modify the type to be List<String>
-          dartTypeName = ListOfTypeName(
-            typeName: TypeName(name: 'String'),
-            isNonNull: dartTypeName.isNonNull,
-          );
-        } else {
-          // For single enums, use String
-          dartTypeName = TypeName(
-            name: 'String',
-            isNonNull: dartTypeName.isNonNull,
-          );
-        }
+        dartTypeName = EnumGenerator.stringType(dartTypeName);
       } else {
         jsonKeyAnnotation['unknownEnumValue'] =
             '${EnumName(name: dartTypeName.name).dartTypeSafe}.${EnumGenerator.unknownEnumValue.name.namePrintable}';

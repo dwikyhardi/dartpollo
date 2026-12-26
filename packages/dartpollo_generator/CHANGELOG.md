@@ -12,6 +12,7 @@
 - A class inside an inline fragment, or inside a named fragment, has the fields of all nested fragments. `... on A { ...X }` missed the fields of a fragment that `X` spreads
 - An alias of the type name, such as `kind: __typename`, is a field of the generated class under the alias. It was always null, because the class read `__typename`. A union or an interface that has the type name only under an alias uses the alias to choose the class
 - `type_name_field` also chooses the class of a union or an interface. The generated code read `__typename` and did not compile
+- A field that is a list of lists of an enum generates code that compiles. With `convert_enum_to_string`, fields and variables that are lists of lists keep their depth: `[[Color!]!]` is `List<List<String>>?`. It was `List<String?>?`, which could not read the response
 
 ## 0.1.0-alpha.9
 

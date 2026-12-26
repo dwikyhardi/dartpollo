@@ -82,34 +82,34 @@ class EnumGenerator {
     required TypeName dartTypeName,
     required ClassPropertyName name,
     required Map<String, String> jsonKeyAnnotation,
-  }) {
-    if (fieldType is ListTypeNode) {
-      // For lists of enums, we need to modify the type to be List<String>
-      // Use a simpler approach to avoid json_serializable errors
-      // Don't use complex lambda expressions in JsonKey annotations
+    List<DirectiveNode>? fieldDirectives,
+  }) => ClassProperty(
+    type: stringType(dartTypeName),
+    name: name,
+    annotations: [
+      if (name.namePrintable != name.name) "JsonKey(name: '${name.name}')",
+      ...proceedDeprecated(fieldDirectives),
+    ],
+  );
 
-      // Override the dartTypeName to be List<String>
-      return ClassProperty(
-        type: ListOfTypeName(
-          typeName: TypeName(name: 'String'),
-          isNonNull: dartTypeName.isNonNull,
-        ),
-        name: name,
-        // No custom fromJson/toJson functions, let json_serializable handle it
-        annotations: name.namePrintable != name.name
-            ? ['JsonKey(name: \'${name.name}\')']
-            : [],
-      );
-    } else {
-      return ClassProperty(
-        type: TypeName(name: 'String', isNonNull: dartTypeName.isNonNull),
-        name: name,
-        annotations: name.namePrintable != name.name
-            ? ['JsonKey(name: \'${name.name}\')']
-            : [],
-      );
-    }
-  }
+  /// The enum type [type], or a list of it, with `String` instead of the enum.
+  static TypeName stringType(TypeName type) => switch (type) {
+    // The items of a plain list are nullable, also when the schema says that
+    // they are not. Code that uses the generated classes relies on this type.
+    ListOfTypeName(:final typeName) when typeName is! ListOfTypeName =>
+      ListOfTypeName(
+        typeName: TypeName(name: 'String'),
+        isNonNull: type.isNonNull,
+      ),
+    _ => _replaceLeaf(type),
+  };
+
+  static TypeName _replaceLeaf(TypeName type) => type is ListOfTypeName
+      ? ListOfTypeName(
+          typeName: _replaceLeaf(type.typeName),
+          isNonNull: type.isNonNull,
+        )
+      : TypeName(name: 'String', isNonNull: type.isNonNull);
 
   /// Add unknown enum value annotation for regular enum handling
   static void addUnknownEnumValueAnnotation({
@@ -117,14 +117,11 @@ class EnumGenerator {
     required TypeName dartTypeName,
     required Map<String, String> jsonKeyAnnotation,
   }) {
-    if (fieldType is ListTypeNode) {
-      if (dartTypeName is ListOfTypeName) {
-        jsonKeyAnnotation['unknownEnumValue'] =
-            '${dartTypeName.typeName.dartTypeSafe}.${unknownEnumValue.name.namePrintable}';
-      }
-    } else {
-      jsonKeyAnnotation['unknownEnumValue'] =
-          '${dartTypeName.dartTypeSafe}.${unknownEnumValue.name.namePrintable}';
+    var enumType = dartTypeName;
+    while (enumType is ListOfTypeName) {
+      enumType = enumType.typeName;
     }
+    jsonKeyAnnotation['unknownEnumValue'] =
+        '${enumType.dartTypeSafe}.${unknownEnumValue.name.namePrintable}';
   }
 }
