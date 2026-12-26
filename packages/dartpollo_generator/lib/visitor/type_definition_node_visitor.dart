@@ -79,6 +79,12 @@ class TypeDefinitionNodeVisitor extends RecursiveVisitor {
   }
 
   @override
+  void visitInterfaceTypeExtensionNode(InterfaceTypeExtensionNode node) {
+    _extend(node.name, node.interfaces);
+    super.visitInterfaceTypeExtensionNode(node);
+  }
+
+  @override
   void visitUnionTypeExtensionNode(UnionTypeExtensionNode node) {
     _extend(node.name, node.types);
     super.visitUnionTypeExtensionNode(node);

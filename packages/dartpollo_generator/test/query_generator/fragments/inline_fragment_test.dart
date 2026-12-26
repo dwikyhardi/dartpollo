@@ -126,6 +126,59 @@ void main() {
     expect(code, isNot(contains(r'Q$Query$U$A')));
   });
 
+  group('they do not share a class when a field needs its name', () {
+    const schema = '''
+      type Query { file: Entry node: Node }
+      interface Node { id: ID! }
+      interface Entry { parent: Node node: A }
+      type A implements Entry & Node { id: ID! parent: Node node: A }
+      type B implements Entry { parent: Node node: A }
+    ''';
+    for (final (naming, query, name) in [
+      (
+        'pathedWithTypes',
+        '{ file { __typename parent { id } ... on Node { id } } }',
+        r'Q$Query$Entry$A',
+      ),
+      (
+        'pathedWithFields',
+        '{ file { __typename node { id } ... on Node { id } } }',
+        r'Q$Query$File$A',
+      ),
+      (
+        'simple',
+        '{ node { id } file { __typename ... on Node { id } } }',
+        'A',
+      ),
+    ]) {
+      test(naming, () async {
+        final code = await generateCode(
+          schema: schema,
+          query: 'query Q $query',
+          mapping: {'naming_scheme': naming},
+        );
+        expect(declaration(code, name), contains('late String id;'));
+      });
+    }
+  });
+
+  test(
+    'an interface that extend adds to an interface always applies',
+    () async {
+      final code = await generateCode(
+        schema: '''
+        type Query { node: Node }
+        interface Base { id: ID! }
+        interface Node { id: ID! }
+        extend interface Node implements Base { size: Int }
+        type A implements Node & Base { id: ID! size: Int }
+      ''',
+        query: 'query Q { node { ... on Base { id } } }',
+      );
+      expect(declaration(code, r'Q$Query$Node'), contains('late String id;'));
+    },
+  );
+
   group('a field that @include or @skip can leave out is nullable', () {
     test('in the class of the field', () async {
       final code = await _generate(r'''
