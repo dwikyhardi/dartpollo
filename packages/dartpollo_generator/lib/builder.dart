@@ -336,10 +336,7 @@ class GraphQLQueryBuilder implements SharedPartBuilder {
       transformers.add(
         AppendTypename(
           schemaMap.typeNameField,
-          subscriptionType: rootTypeName(
-            gqlSchema.first,
-            OperationType.subscription,
-          ),
+          subscriptionType: subscriptionTypeName(gqlSchema.first),
         ),
       );
     }
