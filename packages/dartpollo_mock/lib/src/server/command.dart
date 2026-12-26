@@ -193,11 +193,16 @@ void _writeStarter(
     throw _Stop(e.message);
   }
   final folder = file.parent.absolute.uri;
-  file.writeAsStringSync(
-    starterYaml(api, [
-      for (final path in schemas) _relative(File(path).absolute.uri, folder),
-    ]),
-  );
+  final text = starterYaml(api, [
+    for (final path in schemas) _relative(File(path).absolute.uri, folder),
+  ]);
+  try {
+    file.writeAsStringSync(text);
+  } on FileSystemException catch (e) {
+    throw _Stop(
+      'Cannot write ${file.path}: ${e.osError?.message ?? e.message}.',
+    );
+  }
   print(
     'Wrote ${file.path}. Start the server with "dartpollo_mock'
     '${file.path == _defaultSettings ? '' : ' --settings ${file.path}'}".',
@@ -628,21 +633,27 @@ class _Command {
     try {
       final api = _read();
       final before = server.settings;
-      await server.useApi(api);
+      try {
+        await server.useApi(api);
+      } on MockServerException catch (e) {
+        throw _Stop(e.message);
+      }
       final after = api.settings.server;
       _lastProblem = null;
-      if (!hadSchema) {
-        print(
-          '${_clock()}  Now using the schema ${after.schema.join(', ')}. '
-          'GraphQL is at ${server.graphQLAddress}',
-        );
-        _warnings(api);
-        return;
-      }
-      print('${_clock()}  Reloaded the schema and settings.');
-      if ((after.port != null && after.port != server.port) ||
+      print(
+        hadSchema
+            ? '${_clock()}  Reloaded the schema and settings.'
+            : '${_clock()}  Now using the schema ${after.schema.join(', ')}. '
+                  'GraphQL is at ${server.graphQLAddress}',
+      );
+      // The first schema also brings the first data file.
+      final isFirstFile = !hadSchema && before.stateFile == null;
+      // Port 0 means any free port, and the server has one.
+      if ((after.port != null &&
+              after.port != 0 &&
+              after.port != server.port) ||
           after.lan != before.lan ||
-          after.stateFile != before.stateFile) {
+          (after.stateFile != before.stateFile && !isFirstFile)) {
         print(
           'Restart the server to use the new "port", "lan" or "stateFile".',
         );
@@ -657,6 +668,7 @@ class _Command {
         _lastProblem = e.message;
         return;
       }
+      server.schemaProblem = e.message;
       print(
         '${_clock()}  Not reloaded, the last working version keeps running:\n'
         '${e.message}',

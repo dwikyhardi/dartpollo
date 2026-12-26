@@ -4,6 +4,7 @@ import 'dart:io' hide BytesBuilder;
 import 'dart:typed_data';
 
 import '../api.dart';
+import '../data/store.dart';
 import '../file.dart';
 import '../link.dart';
 import '../settings.dart';
@@ -57,7 +58,12 @@ class MockServer {
     void Function(String line)? log,
   }) async {
     final server = await _start(api.settings.server, log, null, null, null);
-    await server._use(api);
+    try {
+      await server._use(api);
+    } on MockServerException {
+      await server.close();
+      rethrow;
+    }
     return server;
   }
 
@@ -286,8 +292,7 @@ class MockServer {
       ? 'This server cannot save a schema. Start it with one.'
       : _whyCannotSave?.call();
 
-  /// Why the schema cannot be used, shown on the control page while the
-  /// server has none.
+  /// Why the schema or the settings cannot be used, shown on the control page.
   String? schemaProblem;
 
   MockServerSettings _settings;
@@ -320,37 +325,47 @@ class MockServer {
   /// Continues with another schema or other settings. Data that was changed
   /// stays. The port, [MockServerSettings.lan] and the data file need a
   /// restart to change.
-  Future<void> useApi(MockApi api) => _use(api);
+  Future<void> useApi(MockApi api) {
+    // One after the other: the first one reads the data file.
+    final done = _using.then((_) => _use(api));
+    _using = done.then((_) {}, onError: (_) {});
+    return done;
+  }
+
+  Future<void> _using = Future.value();
 
   Future<void> _use(MockApi api) async {
-    _api = api;
-    _settings = api.settings.server.copyWith(
+    final settings = api.settings.server.copyWith(
       port: _settings.port,
       lan: _settings.lan,
       stateFile: _settings.stateFile,
     );
-    schemaProblem = null;
-    final link = _link;
-    if (link != null) {
+    if (_link case final link?) {
       link
         ..useApi(api)
-        ..keepVariables = _settings.logVariables;
-      return;
+        ..keepVariables = settings.logVariables;
+    } else {
+      final link = MockLink(
+        api,
+        keepVariables: settings.logVariables,
+        keepRequests: _keptRequests,
+        failures: failures
+          ..clear()
+          ..addAll(api.settings.failures),
+      );
+      // The data file is read once the schema is known, so that the types in
+      // it are not dropped as unknown. The server only uses the schema when
+      // that worked, so that it never saves over a file it could not read.
+      if (settings.stateFile case final path?) {
+        final file = File(path);
+        await _loadState(file, link.store, api);
+        _state = file;
+      }
+      _link = link;
     }
-    _link = MockLink(
-      api,
-      keepVariables: _settings.logVariables,
-      keepRequests: _keptRequests,
-      failures: failures
-        ..clear()
-        ..addAll(api.settings.failures),
-    );
-    // The data file is read once the schema is known, so that the types in it
-    // are not dropped as unknown.
-    if (_settings.stateFile case final path?) {
-      _state = File(path);
-      await _loadState();
-    }
+    _api = api;
+    _settings = settings;
+    schemaProblem = null;
   }
 
   Future<void> close() async {
@@ -359,27 +374,39 @@ class MockServer {
       await server.close(force: true);
     }
     await _saving;
-    if (_isDirty) await _save();
+    if (_isDirty || _hasFailed) await _save();
   }
 
   // --- Data ------------------------------------------------------------------
 
   bool _isDirty = false;
+
+  /// The last write failed. It is tried again with the next change, or when the
+  /// server closes.
+  bool _hasFailed = false;
   Future<void>? _saving;
 
-  Future<void> _loadState() async {
-    final file = _state;
-    final store = _link!.store;
+  Future<void> _loadState(File file, MockStore store, MockApi api) async {
     if (file.existsSync()) {
       try {
         store.load(
           jsonDecode(await file.readAsString()),
-          _api!.schema.types.keys.toSet(),
+          api.schema.types.keys.toSet(),
         );
         _log('Loaded ${store.changed.length} changed objects: ${file.path}');
       } on Object catch (e) {
         // Keep the file, because it can hold work of the team.
-        final copy = await file.copy('${file.path}.broken');
+        final File copy;
+        try {
+          copy = await file.copy('${file.path}.broken');
+        } on FileSystemException catch (e) {
+          throw MockServerException(
+            'Cannot read ${file.path}, which holds the saved data, and cannot '
+            'copy it to ${file.path}.broken: '
+            '${e.osError?.message ?? e.message}. The file was not changed. Fix '
+            'it or move it away, then start the mock server again.',
+          );
+        }
         store.clear();
         _log(
           'Cannot read ${file.path}, so the data starts empty. The old file '
@@ -389,12 +416,21 @@ class MockServer {
     }
     store.onChange = () {
       _isDirty = true;
-      // One write for all changes that come shortly after each other.
-      _saving ??= Future<void>.delayed(
-        const Duration(milliseconds: 300),
-        _save,
-      ).whenComplete(() => _saving = null);
+      _planSave();
     };
+  }
+
+  /// One write for all changes that come shortly after each other.
+  void _planSave() {
+    _saving ??=
+        Future<void>.delayed(
+          const Duration(milliseconds: 300),
+          _save,
+        ).whenComplete(() {
+          _saving = null;
+          // A change that came while the file was being written.
+          if (_isDirty && !_isClosed) _planSave();
+        });
   }
 
   Future<void> _save() async {
@@ -402,9 +438,18 @@ class MockServer {
     _isDirty = false;
     try {
       final next = File('${file.path}.new');
-      await next.writeAsString(jsonEncode(_link!.store.toJson()), flush: true);
+      final text = jsonEncode(
+        _link!.store.toJson(),
+        // A number such as 1e400 is read as infinity, which JSON cannot hold.
+        // A custom scalar can be an object of the app.
+        toEncodable: (value) =>
+            value is double ? null : (value as dynamic).toJson(),
+      );
+      await next.writeAsString(text, flush: true);
       await next.rename(file.path);
+      _hasFailed = false;
     } on FileSystemException catch (e) {
+      _hasFailed = true;
       _log('Cannot save the data: ${e.message} ${e.path ?? ''}');
     }
   }
@@ -644,11 +689,12 @@ class MockServer {
       case 'GET':
         await request.drain<void>();
         final query = _query(request);
-        final variables = query['variables'];
+        final variables = query['variables'] ?? '';
         body = {
           ...query,
-          if (variables != null && variables.isNotEmpty)
-            'variables': _decode(variables, 'variables'),
+          'variables': variables.isEmpty
+              ? null
+              : _decode(variables, 'variables'),
         };
       default:
         throw const Refusal(405, 'Send operations with POST.', {

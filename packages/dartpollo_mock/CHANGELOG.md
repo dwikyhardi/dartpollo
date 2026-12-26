@@ -26,6 +26,24 @@
 - A connection whose nodes are plain values, such as `String`, now has data. It always gave an error
 - A list of a union or interface no longer shows an object twice after it was created with an ID of the generated data
 - A null in an `ids` argument now returns null. It returned an object with the ID `null`
+- When the control page gets a schema from another server, a key with a character that cannot be sent, such as "…", now gives a message about the key. It blamed the address
+- `dartpollo_mock init` now gives a message when it cannot write the settings file. It crashed with a stack trace
+- The example record in the file of `dartpollo_mock init` no longer names the ID twice, as in `{id: my-id, id: "Always this"}`
+- After you delete the last object of a page, the control page now shows the page before it. It showed "26 to 25 of 25" and no objects
+- The control page no longer offers "Undo all changes" for an object that was created, because it removed the object
+- With `--port 0`, a reload no longer asks you to restart the server when nothing about the port changed
+- A server that started with a mistake in the settings file now says when the fixed `port` or `lan` needs a restart
+- A mistake in the schema or settings file is now also shown on the control page while the last working version keeps running
+- A data file (`stateFile`) that cannot be read or copied now gives a message and is left as it is. The command crashed
+- A change that arrives while the data file is being written is now saved too. It waited for the next change or a clean stop
+- A number that is too large, such as `1e400`, no longer stops the command when the data is saved. Its field is saved as null
+- When the data file cannot be written, the server now tries again when it closes. The changes were lost
+- A GET request with an empty `variables=` is no longer refused
+- A wrong field name under `set` of a mutation is now refused with a message, also without `type`. It was stored and never shown
+- `path: /healthz` is now refused, because GraphQL could not be reached there
+- Saving an object on the control page no longer puts back old values of fields that the app changed while the editor was open
+- The control page now shows failures that a reload or another page added or removed. "Remove" and the switch no longer change a different failure when the list is out of date
+- A slow answer to an earlier search no longer replaces the result of the last one on the control page
 
 ## 0.1.0-alpha.2
 
