@@ -261,11 +261,14 @@ class Filter {
   }
 
   /// `statuses` and `statusIn` compare with `status`.
-  FieldDef? _plural(MockObject item, String name) =>
-      item.type.fields[singular(name)] ??
-      (name.endsWith('In')
-          ? item.type.fields[name.substring(0, name.length - 2)]
-          : null);
+  FieldDef? _plural(MockObject item, String name) {
+    for (final one in singulars(name)) {
+      if (item.type.fields[one] case final field?) return field;
+    }
+    return name.endsWith('In')
+        ? item.type.fields[name.substring(0, name.length - 2)]
+        : null;
+  }
 
   bool _fieldMatches(MockObject item, FieldDef field, Object value) {
     final actual = _read(item, field);

@@ -1,3 +1,7 @@
+## Unreleased
+
+- A list argument such as `statuses`, `buses`, `movies` or `sizes` now filters by `status`, `bus`, `movie` or `size`. It had no effect
+
 ## 0.1.0-alpha.2
 
 - Text in a schema or an operation now has the value the GraphQL spec gives it. `gql` 1.0.1 read an escaped backslash before `u0041`, as in `"\\u0041"`, as `A` instead of `\u0041`. This also applies to default values in a schema fetched from a GraphQL server
