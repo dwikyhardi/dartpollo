@@ -30,6 +30,7 @@
 - `dartpollo_mock init` now gives a message when it cannot write the settings file. It crashed with a stack trace
 - The example record in the file of `dartpollo_mock init` no longer names the ID twice, as in `{id: my-id, id: "Always this"}`
 - After you delete the last object of a page, the control page now shows the page before it. It showed "26 to 25 of 25" and no objects
+- The control page no longer offers "Undo all changes" for an object that was created, because it removed the object
 
 ## 0.1.0-alpha.2
 

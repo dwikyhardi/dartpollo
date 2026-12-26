@@ -729,7 +729,8 @@ void main() {
           'values': {'name': 'Zed'},
         },
       );
-      expect(created.json['id'], 'User-11');
+      expect((created.json['id'], created.json['isNew']), ('User-11', true));
+      expect(object['isNew'], isFalse);
       await control(
         server,
         'DELETE',

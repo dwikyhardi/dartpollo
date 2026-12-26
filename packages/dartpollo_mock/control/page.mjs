@@ -373,7 +373,8 @@ function edit(object) {
   $('values').value = JSON.stringify(object.values, null, 2);
   $('editor-error').textContent = '';
   $('delete').hidden = !object.id;
-  $('restore').hidden = !object.changed?.length;
+  // An object that was created has no generated data to go back to.
+  $('restore').hidden = object.isNew || !object.changed?.length;
   $('field-types').replaceChildren(
     ...Object.entries(object.fields ?? {}).flatMap(([name, type]) => [
       el('dt', { textContent: name }),

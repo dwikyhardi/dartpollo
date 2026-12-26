@@ -233,6 +233,7 @@ class ControlApi {
         for (final name in values.keys) name: '${type.fields[name]!.type}',
       },
       'changed': [...link.store.valuesOf(typeName, id).keys],
+      'isNew': link.store.isCreated(typeName, id),
     };
   }
 
