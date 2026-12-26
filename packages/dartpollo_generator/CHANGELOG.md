@@ -21,6 +21,7 @@
 - A query and a mutation can have the same name and both have variables. The arguments class of the mutation is then `FooMutationArguments`. Both were `FooArguments`, which did not compile
 - With `optimize_document_nodes`, an operation can contain an empty object, such as `f(filter: {})`. The first use of the document threw an error
 - An operation without a name is sent under the name that its classes have, which comes from the file name: `query { f }` in `viewer.graphql` is sent as `query viewer { f }`. Before, only the request had that name, so servers answered that the operation is unknown
+- When `schema` is a glob, the files it matches form one schema. Only the first file was read
 
 ## 0.1.0-alpha.9
 

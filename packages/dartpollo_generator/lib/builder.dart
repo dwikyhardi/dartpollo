@@ -302,6 +302,7 @@ class GraphQLQueryBuilder implements SharedPartBuilder {
     if (gqlSchema.isEmpty) {
       throw MissingFilesException(schema);
     }
+    final schemaDocument = mergeSchemas(gqlSchema);
 
     // Read GraphQL documents once and reuse for both operation detection and processing
     var gqlDocs = await readGraphQlFilesWithCache(buildStep, queriesGlob);
@@ -318,7 +319,7 @@ class GraphQLQueryBuilder implements SharedPartBuilder {
       transformers.add(
         AppendTypename(
           schemaMap.typeNameField,
-          subscriptionType: subscriptionTypeName(gqlSchema.first),
+          subscriptionType: subscriptionTypeName(schemaDocument),
         ),
       );
     }
@@ -338,7 +339,7 @@ class GraphQLQueryBuilder implements SharedPartBuilder {
       copyOptions,
       schemaMap,
       schemaCommonFragments,
-      gqlSchema.first,
+      schemaDocument,
     );
 
     final buffer = StringBuffer();

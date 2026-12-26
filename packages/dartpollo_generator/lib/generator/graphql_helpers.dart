@@ -6,6 +6,29 @@ import 'package:gql/ast.dart';
 
 import 'data/data.dart';
 
+/// The definitions of all [documents] as one schema, in the order of the file
+/// paths. The first definition of a type counts.
+DocumentNode mergeSchemas(List<DocumentNode> documents) {
+  if (documents.length == 1) return documents.single;
+  // A document has no span of its own.
+  String pathOf(DocumentNode document) =>
+      '${document.definitions.whereType<TypeDefinitionNode>().firstOrNull?.name.span?.sourceUrl}';
+
+  final names = <String>{};
+  return DocumentNode(
+    definitions: [
+      for (final document in documents.sortedBy(pathOf))
+        for (final definition in document.definitions)
+          if (switch (definition) {
+            TypeDefinitionNode(:final name) => names.add(name.value),
+            SchemaDefinitionNode() => names.add('schema {'),
+            _ => true,
+          })
+            definition,
+    ],
+  );
+}
+
 /// The name of the type in [schema] that holds the operations of [type].
 String rootTypeName(DocumentNode schema, OperationType type) =>
     _declaredRootType(schema, type) ??
