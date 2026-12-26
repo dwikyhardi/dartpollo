@@ -3,6 +3,7 @@ import 'package:dartpollo/cache/cache_entry.dart';
 import 'package:dartpollo/cache/cache_link.dart';
 import 'package:dartpollo/cache/cache_policy.dart';
 import 'package:dartpollo/cache/in_memory_cache_store.dart';
+import 'package:dio/dio.dart' show MultipartFile;
 import 'package:gql/language.dart';
 import 'package:gql_exec/gql_exec.dart';
 import 'package:gql_link/gql_link.dart';
@@ -95,6 +96,140 @@ void main() {
         expect(
           cacheLink.generateCacheKey(request1),
           isNot(equals(cacheLink.generateCacheKey(request2))),
+        );
+      });
+
+      test('produces different keys for different query texts', () {
+        final before = _makeRequest();
+        final after = _makeRequest(query: 'query Test { test id }');
+
+        expect(
+          cacheLink.generateCacheKey(before),
+          isNot(cacheLink.generateCacheKey(after)),
+        );
+      });
+
+      test('produces the same key for the same query parsed twice', () {
+        expect(
+          cacheLink.generateCacheKey(_makeRequest()),
+          cacheLink.generateCacheKey(_makeRequest()),
+        );
+      });
+    });
+
+    group('responses with GraphQL errors', () {
+      Stream<Response> partial(Request request) => Stream.value(
+        Response(
+          data: const {'partial': true},
+          errors: const [GraphQLError(message: 'boom')],
+          response: const {},
+          context: request.context,
+        ),
+      );
+
+      for (final policy in CachePolicy.values) {
+        if (policy == CachePolicy.cacheOnly) continue;
+
+        test('are returned but not stored with ${policy.name}', () async {
+          final request = _makeRequest(
+            context: const Context().withCachePolicy(policy),
+          );
+
+          final responses = await cacheLink.request(request, partial).toList();
+
+          expect(responses.single.data, {'partial': true});
+          expect(responses.single.errors, hasLength(1));
+          expect(store.size, 0);
+        });
+      }
+
+      for (final policy in [
+        CachePolicy.networkFirst,
+        CachePolicy.networkOnly,
+        CachePolicy.cacheAndNetwork,
+      ]) {
+        test('keep the good entry with ${policy.name}', () async {
+          final request = _makeRequest(
+            context: const Context().withCachePolicy(policy),
+          );
+          final key = cacheLink.generateCacheKey(request);
+          cacheLink.write(key, {'good': true});
+
+          await cacheLink.request(request, partial).drain<void>();
+
+          expect(store.get(key)!.data, {'good': true});
+        });
+      }
+
+      test('with an empty error list are stored', () async {
+        final request = _makeRequest();
+
+        await cacheLink
+            .request(
+              request,
+              (request) => Stream.value(
+                Response(
+                  data: const {'ok': true},
+                  errors: const [],
+                  response: const {},
+                  context: request.context,
+                ),
+              ),
+            )
+            .drain<void>();
+
+        expect(store.size, 1);
+      });
+    });
+
+    group('variables that are not JSON', () {
+      for (final policy in CachePolicy.values.where(
+        (policy) => policy != CachePolicy.cacheOnly,
+      )) {
+        test('are sent without the cache with ${policy.name}', () async {
+          final file = MultipartFile.fromString('hello', filename: 'a.txt');
+          final request = _makeRequest(
+            query: r'mutation Up($file: Upload!) { up(file: $file) }',
+            operationName: 'Up',
+            variables: {'file': file},
+            context: const Context().withCachePolicy(policy),
+          );
+          final sent = <Request>[];
+
+          for (var i = 0; i < 2; i++) {
+            final responses = await cacheLink.request(request, (request) {
+              sent.add(request);
+              return _mockForward({'up': true})(request);
+            }).toList();
+            expect(responses.single.data, {'up': true});
+          }
+
+          expect(sent, hasLength(2));
+          expect(sent.first.variables['file'], same(file));
+          expect(store.size, 0);
+        });
+      }
+
+      test('are a miss with cacheOnly, without a request', () async {
+        final request = _makeRequest(
+          variables: {'file': Object()},
+          context: const Context().withCachePolicy(CachePolicy.cacheOnly),
+        );
+
+        expect(
+          await cacheLink
+              .request(request, (_) => fail('sent a request'))
+              .toList(),
+          isEmpty,
+        );
+      });
+
+      test('still report a network error', () async {
+        final request = _makeRequest(variables: {'file': Object()});
+
+        await expectLater(
+          cacheLink.request(request, _errorForward(Exception('offline'))),
+          emitsError(isA<Exception>()),
         );
       });
     });
