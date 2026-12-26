@@ -98,7 +98,6 @@ const List<(String, String, String, String, String, String?)> problems = [
     'lib/graphql/f.graphql:1:10',
   ),
   ('empty schema', '', '{ viewer { id } }', '', 'root type', null),
-  ('object without a selection', schema, '{ viewer }', '', '', null),
   ('plain text', 'hello', 'world', '', '', 'schema.graphql:1:1'),
 ];
 
@@ -144,21 +143,31 @@ void main() {
         final onVm = asJson(await generate(input.buildYaml, input.files));
         expect(asJson(compiled[index]), onVm);
         expect(await realBuild(input) == null, onVm['error'] != null);
-        if (onVm['error'] case final Map<String, dynamic> error) {
-          expect(error['message'], contains(message));
-          expect(
-            error['message'],
-            isNot(matches('minified|TokenKind|Instance of|Exception')),
-          );
-          if (place != null) {
-            final found = [error['path'], error['line'], error['column']];
-            expect(found.join(':'), place);
-          }
-          expect(onVm['outputs'], isEmpty);
+        final error = onVm['error'] as Map<String, dynamic>;
+        expect(error['message'], contains(message));
+        expect(
+          error['message'],
+          isNot(matches('minified|TokenKind|Instance of|Exception')),
+        );
+        if (place != null) {
+          final found = [error['path'], error['line'], error['column']];
+          expect(found.join(':'), place);
         }
+        expect(onVm['outputs'], isEmpty);
       });
     }
   });
+
+  test(
+    'an object without a selection is generated like build_runner',
+    () async {
+      // The generator accepts this, although a server refuses it.
+      final input = problemCase(('', schema, '{ viewer }', '', '', null));
+      final onVm = asJson(await generate(input.buildYaml, input.files));
+      expect(asJson((await runCompiled([input.request])).single), onVm);
+      expect(await realBuild(input) == null, onVm['error'] != null);
+    },
+  );
 
   test('classes with the same name are explained, not dumped', () async {
     final input = problemCase(
@@ -353,6 +362,39 @@ fragment F on Query { echo(text: "f\"\\") }
         ).replaceFirst('"name":"a"', '"name":${jsonEncode(name)}');
         expect(() => introspectionJsonToSdl(text), throwsFormatException);
       }
+    });
+
+    test('keeps the description of an argument that is the only one', () {
+      Map<String, Object?> arg(String name, [String? description]) => {
+        'name': name,
+        'description': description,
+        'type': named('Int'),
+        'defaultValue': '1',
+      };
+      final Object? json = jsonDecode(introspection('fine'));
+      final root = ((json! as Map)['data'] as Map)['__schema'] as Map;
+      final [query as Map] = root['types'] as List;
+      ((query['fields'] as List).single as Map)['args'] = [arg('x', 'about x')];
+      root['directives'] = [
+        {
+          'name': 'one',
+          'args': [arg('y', 'about\ny')],
+          'locations': ['FIELD'],
+        },
+        {
+          'name': 'two',
+          'args': [arg('z')],
+          'locations': ['FIELD'],
+        },
+      ];
+      final sdl = introspectionJsonToSdl(jsonEncode(json));
+      expect(sdl, contains('directive @two(z: Int = 1) on FIELD'));
+
+      final [one, _, type] = parseString(sdl).definitions;
+      final [y] = (one as DirectiveDefinitionNode).args;
+      expect(y.description!.value.trim(), 'about\ny');
+      final [x] = (type as ObjectTypeDefinitionNode).fields.single.args;
+      expect(x.description!.value, 'about x');
     });
 
     test('leaves out default values that are more than one value', () {

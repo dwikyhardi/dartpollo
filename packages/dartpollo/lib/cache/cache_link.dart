@@ -1,7 +1,14 @@
+// `FutureOr<void>` lets a subclass return either void or a future.
+// ignore_for_file: avoid_futureor_void
+
+import 'dart:async';
 import 'dart:convert';
+import 'dart:developer';
 
 import 'package:crypto/crypto.dart';
+import 'package:gql/ast.dart';
 import 'package:gql/language.dart';
+import 'package:gql_dio_link/gql_dio_link.dart';
 import 'package:gql_exec/gql_exec.dart';
 import 'package:gql_link/gql_link.dart';
 
@@ -16,6 +23,9 @@ import 'in_memory_cache_store.dart';
 /// CacheLink intercepts GraphQL requests and responses, storing them according
 /// to the configured [CachePolicy]. It integrates seamlessly into the gql_link
 /// chain and can be combined with other links like DedupeLink and DioLink.
+///
+/// A subscription always goes to the next link and is never stored, whatever
+/// the policy.
 ///
 /// Example:
 /// ```dart
@@ -54,6 +64,12 @@ class CacheLink extends Link {
 
   @override
   Stream<Response> request(Request request, [NextLink? forward]) async* {
+    // An event is no answer to the next subscription.
+    if (request.operation.getOperationType() == OperationType.subscription) {
+      if (forward != null) yield* forward(request);
+      return;
+    }
+
     final policy =
         request.context.entry<CachePolicyEntry>()?.policy ?? defaultPolicy;
     final ttl = request.context.entry<CacheTtlEntry>()?.ttl ?? defaultTtl;
@@ -135,7 +151,8 @@ class CacheLink extends Link {
     yield* _networkOnly(request, forward, cacheKey, ttl);
   }
 
-  /// Network-first policy: Fetch from network first, fallback to cache on error.
+  /// Network-first policy: Fetch from network first, fallback to cache on error,
+  /// except when the request was cancelled.
   Stream<Response> _networkFirst(
     Request request,
     NextLink? forward,
@@ -151,6 +168,9 @@ class CacheLink extends Link {
       await for (final r in _networkOnly(request, forward, cacheKey, ttl)) {
         yield r;
       }
+    } on DioLinkCanceledException {
+      // The caller asked for no answer, so an old one is wrong too.
+      rethrow;
     } catch (e) {
       // Network error, fallback to cache
       final cached = store.get(cacheKey);
@@ -212,29 +232,44 @@ class CacheLink extends Link {
   void _store(String cacheKey, Response response, Duration? ttl) {
     final data = response.data;
     if (data == null || (response.errors?.isNotEmpty ?? false)) return;
-    write(cacheKey, data, ttl: ttl);
+    // The response is good, also when the store could not keep it. Not
+    // catchError(), which throws for a store that returns a Future<bool>.
+    unawaited(
+      Future<void>.sync(() => write(cacheKey, data, ttl: ttl)).then<void>(
+        (_) {},
+        onError: (Object e, StackTrace s) => log(
+          'CacheLink: Failed to store a response: $e',
+          level: 900,
+          stackTrace: s,
+        ),
+      ),
+    );
   }
 
   /// Reads a cache entry directly by key.
   CacheEntry? read(String key) => store.get(key);
 
   /// Writes data to cache directly.
-  void write(String key, Map<String, dynamic> data, {Duration? ttl}) {
-    store.set(
-      key,
-      CacheEntry(
-        data: data,
-        timestamp: DateTime.now(),
-        ttl: ttl,
-      ),
-    );
-  }
+  ///
+  /// Returns what [CacheStore.set] returns.
+  FutureOr<void> write(
+    String key,
+    Map<String, dynamic> data, {
+    Duration? ttl,
+  }) => store.set(
+    key,
+    CacheEntry(
+      data: data,
+      timestamp: DateTime.now(),
+      ttl: ttl,
+    ),
+  );
 
-  /// Evicts a specific cache entry.
-  void evict(String key) => store.delete(key);
+  /// Evicts a specific cache entry. Returns what [CacheStore.delete] returns.
+  FutureOr<void> evict(String key) => store.delete(key);
 
-  /// Clears all cache entries.
-  void clear() => store.clear();
+  /// Clears all cache entries. Returns what [CacheStore.clear] returns.
+  FutureOr<void> clear() => store.clear();
 
   /// Returns cache statistics.
   Map<String, dynamic> getStats() {

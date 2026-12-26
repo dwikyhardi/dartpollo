@@ -106,6 +106,6 @@ Cancellation is cooperative. `DioLink` reads this context entry, but a custom tr
 
 ## Resource ownership
 
-Call `dispose()` when the client is no longer used. A client created by the endpoint factory closes the inline Dio transport it created; a client created with `fromLink` does not assume ownership of application-provided links, sockets, stores, or other resources.
+Call `dispose()` when the client is no longer used. A client created by the endpoint factory closes its Dio, also one that you passed as `client`. That `Dio` cannot send another request, so do not dispose a client whose `Dio` you still use. `DartpolloCachedClient.fromLink` closes the `dioLink` that you pass. A client created with `fromLink` closes no other links, sockets, stores, or resources.
 
 Keep references to custom transports and close them according to their own APIs after active streams have ended. Avoid disposing shared Dio or subscription links while another client still uses them.

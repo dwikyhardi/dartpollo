@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:developer' as $dev;
 import 'dart:io';
 
 import 'package:args/args.dart';
@@ -8,7 +7,7 @@ import 'package:http/http.dart' as http;
 
 import 'introspection.dart';
 
-Future<String> fetchGraphQLSchemaStringFromURL(
+Future<http.Response> fetchGraphQLSchemaFromURL(
   String graphqlEndpoint, {
   Map<String, String>? headers,
 }) async {
@@ -19,14 +18,22 @@ Future<String> fetchGraphQLSchemaStringFromURL(
     if (headers != null) ...headers,
   };
 
-  final response = await httpClient.post(
+  Future<http.Response> ask(String query) => httpClient.post(
     Uri.parse(graphqlEndpoint),
     headers: requestHeaders,
-    body:
-        '{"operationName":"IntrospectionQuery","query":${jsonEncode(introspectionQuery)}}',
+    body: jsonEncode({'operationName': 'IntrospectionQuery', 'query': query}),
   );
 
-  return response.body;
+  try {
+    final response = await ask(introspectionQuery);
+    if (_toSdl(response.body) != null || !_hasErrors(response.body)) {
+      return response;
+    }
+    return await ask(olderIntrospectionQuery);
+  } finally {
+    // An open connection keeps the program running for 15 seconds.
+    httpClient.close();
+  }
 }
 
 void main(List<String> args) async {
@@ -53,10 +60,32 @@ void main(List<String> args) async {
       help: 'Output raw JSON introspection result instead of SDL',
       negatable: false,
     );
-  final results = parser.parse(args);
+
+  Never wrongUsage(String message) {
+    stderr.writeln('$message\n\n${parser.usage}');
+    exit(64);
+  }
+
+  final ArgResults results;
+  try {
+    results = parser.parse(args);
+  } on FormatException catch (e) {
+    wrongUsage(e.message);
+  }
 
   if (results['help'] as bool || args.isEmpty) {
-    return $dev.log(parser.usage);
+    return stdout.writeln(parser.usage);
+  }
+
+  final endpoint = results['endpoint'] as String?;
+  final outputPath = results['output'] as String?;
+  if (endpoint == null) wrongUsage('The option --endpoint is missing.');
+  if (outputPath == null) wrongUsage('The option --output is missing.');
+  if (!RegExp('^https?://[^/]', caseSensitive: false).hasMatch(endpoint) ||
+      Uri.tryParse(endpoint) == null) {
+    wrongUsage(
+      'The endpoint is not a web address such as https://example.com/graphql.',
+    );
   }
 
   final headers = <String, String>{};
@@ -74,15 +103,71 @@ void main(List<String> args) async {
     }
   }
 
-  final jsonResponse = await fetchGraphQLSchemaStringFromURL(
-    results['endpoint'] as String,
-    headers: headers.isNotEmpty ? headers : null,
+  Never fail(String message) {
+    stderr.writeln(message);
+    exit(1);
+  }
+
+  final http.Response response;
+  try {
+    response = await fetchGraphQLSchemaFromURL(endpoint, headers: headers);
+  } on http.ClientException catch (e) {
+    fail('The request failed: ${e.message}');
+  } on IOException catch (e) {
+    fail('The request failed: $e');
+  } on FormatException {
+    // Its message holds the value, which can be a key.
+    fail('A header has a name or a value that cannot be sent.');
+  }
+
+  final sdl = _toSdl(response.body);
+  if (sdl == null) {
+    fail(
+      'The server answered with status ${response.statusCode} and no schema, '
+      'so nothing was written:\n${_excerpt(response.body, headers.values)}',
+    );
+  }
+
+  File(outputPath).writeAsStringSync(
+    results['json'] as bool ? response.body : sdl,
+    flush: true,
   );
+}
 
-  final outputJson = results['json'] as bool;
-  final output = outputJson
-      ? jsonResponse
-      : introspectionJsonToSdl(jsonResponse);
+/// The schema in [answer], or null when there is none.
+String? _toSdl(String answer) {
+  try {
+    final sdl = introspectionJsonToSdl(answer);
+    return sdl.trim().isEmpty ? null : sdl;
+  } on Object {
+    return null;
+  }
+}
 
-  File(results['output'] as String).writeAsStringSync(output, flush: true);
+bool _hasErrors(String answer) {
+  try {
+    return (jsonDecode(answer) as Map)['errors'] != null;
+  } on Object {
+    return false;
+  }
+}
+
+/// The start of [answer], without the [secrets] that a server may repeat.
+String _excerpt(String answer, Iterable<String> secrets) {
+  // Some servers write a slash in JSON as `\/`, or a plus sign as `\u002B`.
+  var text = answer.replaceAllMapped(
+    RegExp(r'\\(?:/|u([0-9a-fA-F]{4}))'),
+    (match) => match[1] == null
+        ? '/'
+        : String.fromCharCode(int.parse(match[1]!, radix: 16)),
+  );
+  // A server may repeat only a part, such as the token of "Bearer <token>".
+  // The longest first: a short part can be inside a longer one.
+  final parts = [
+    for (final secret in secrets) ...secret.split(RegExp(r'[\s,;="\\]+')),
+  ]..sort((a, b) => b.length - a.length);
+  for (final part in parts) {
+    if (part.isNotEmpty) text = text.replaceAll(part, '***');
+  }
+  return text.length > 500 ? '${text.substring(0, 500)}…' : text;
 }

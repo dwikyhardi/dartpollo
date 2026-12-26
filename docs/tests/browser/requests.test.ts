@@ -84,7 +84,7 @@ test('Run sends a query with its variables and shows status, time and response b
   const { page, close } = await openAt('/graphql', { variables: '{"first": 1}' });
   await page.context().addCookies([{ name: 'session', value: 'test-value', url: server.origin }]);
   await run(page);
-  await answered(page, /^Status 200 OK · \d+ ms · \d+ characters$/);
+  await answered(page, /^Status 200 OK · \d+ ms · \d+ bytes$/);
 
   assert.deepEqual(JSON.parse(await response(page)), { data: { viewer: { id: 'user-1', login: 'octocat' } } });
   assert.match((await shown(page, 'Generated Dart')).join('\n'), /class Viewer\$Query\$User /);
@@ -95,6 +95,13 @@ test('Run sends a query with its variables and shows status, time and response b
   assert.equal(headers['content-type'], 'application/json');
   assert.equal(headers.cookie, undefined);
   assert.equal(headers.referer, undefined);
+  await close();
+});
+
+test('the size of a response is counted in bytes', async () => {
+  const { page, close } = await openAt('/wide');
+  await run(page);
+  await answered(page, / · 29\.3 KB$/);
   await close();
 });
 
@@ -316,6 +323,18 @@ test('Load schema fills the editor and generates from it', async () => {
   await schemaNote(page, /^Schema loaded/);
   assert.match((await shown(page, 'Schema')).join('\n'), /type User \{\n {2}id: ID!\n {2}login: String!\n\}/);
   assert.deepEqual(received().map(({ body }) => JSON.parse(body).operationName), ['IntrospectionQuery']);
+  await close();
+});
+
+test('Load schema asks an older server again, with the same choice about headers', async () => {
+  const { page, close } = await openShared({ schema: '', endpoint: `${server.origin}/older` });
+  await addHeader(page, 'Authorization', 'test-value');
+  await page.locator('#load-schema').click();
+  await answer(page, 'Send without headers');
+  await schemaNote(page, /^Schema loaded/);
+
+  assert.deepEqual(received().map(({ body }) => body.includes('isRepeatable')), [true, false]);
+  assert.deepEqual(received().map(({ headers }) => headers.authorization), [undefined, undefined]);
   await close();
 });
 

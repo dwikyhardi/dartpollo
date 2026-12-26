@@ -105,8 +105,7 @@ Cancel stream subscriptions when you stop using them.
 <span class="filename">lib/viewer_request.dart</span>
 
 ```dart
-import 'package:gql_dio_link/gql_dio_link.dart';
-import 'package:dio/dio.dart';
+import 'package:dartpollo/dartpollo.dart';
 import 'package:gql_exec/gql_exec.dart';
 
 final token = CancelToken();

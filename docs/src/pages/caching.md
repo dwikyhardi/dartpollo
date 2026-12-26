@@ -32,7 +32,7 @@ The default store is an unbounded in-memory store. The default policy is `cacheF
 | Policy | Cache hit | Cache miss | Network data |
 |---|---|---|---|
 | `cacheFirst` | Return cache | Request network | Write to cache |
-| `networkFirst` | Used only after a thrown network/link failure | Rethrow network failure | Write to cache |
+| `networkFirst` | Used only after a thrown network/link failure, but not after a cancellation | Rethrow network failure | Write to cache |
 | `cacheOnly` | Return cache | Empty stream | No request |
 | `networkOnly` | Ignore cache read | Request network | **Still writes** to cache |
 | `cacheAndNetwork` | Emit cache, then request network | Request network | Emit and cache network data |
@@ -40,6 +40,8 @@ The default store is an unbounded in-memory store. The default policy is `cacheF
 > `execute(...cacheOnly...)` throws `StateError` on a cache miss because it awaits the first event of an empty stream. Use `stream` when an empty result is a valid outcome.
 
 A request whose variables are not JSON, such as a file upload, is never cached. It goes to the network with every policy except `cacheOnly`, where it is a cache miss.
+
+A subscription is never cached. It always goes to the next link, with every policy, also `cacheOnly`.
 
 A response with GraphQL errors is returned but not stored, and an entry that is already there stays.
 
@@ -98,6 +100,8 @@ final stats = client.getCacheStats();
 
 `writeCache` accepts a raw GraphQL data map. Its null TTL means that manually written entry does not expire; it does not inherit the client default.
 
+`writeCache`, `evictCache` and `clearCache` complete when the store has finished the change, and throw when it failed. After an awaited `clearCache`, a Hive store is empty in memory and on disk. A request that was still running can store its response after that, so stop the requests of the old user before you clear the cache at logout.
+
 ## Stores
 
 ### In memory
@@ -122,7 +126,9 @@ The client does not close its store. Hive removes expired or corrupt entries laz
 
 ### Custom store
 
-Implement synchronous `get`, `set`, `delete`, `clear`, and `getAll` on `CacheStore`. Implementations should filter and remove expired `CacheEntry` values.
+Extend `CacheStore` and implement `get`, `set`, `delete`, `clear`, and `getAll`. A class that implements `CacheStore` instead also needs `size`, `contains`, and `evictExpired`. Implementations should filter and remove expired `CacheEntry` values.
+
+`get` and `getAll` are synchronous. `set`, `delete`, and `clear` return `void`, or a future when the change is finished later. The cache methods of the client await that future. A read right after the call must already see the change.
 
 ## Cache isolation
 

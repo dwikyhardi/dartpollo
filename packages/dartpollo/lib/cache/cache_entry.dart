@@ -1,5 +1,7 @@
 // ignore_for_file: unintended_html_in_doc_comment
 
+import 'package:collection/collection.dart';
+
 /// Represents a cached entry with metadata.
 ///
 /// Each cache entry contains the cached data along with timing information
@@ -98,10 +100,11 @@ class CacheEntry {
       identical(this, other) ||
       other is CacheEntry &&
           runtimeType == other.runtimeType &&
-          data.toString() == other.data.toString() &&
+          const DeepCollectionEquality().equals(data, other.data) &&
           timestamp == other.timestamp &&
           ttl == other.ttl;
 
   @override
-  int get hashCode => Object.hash(data.toString(), timestamp, ttl);
+  int get hashCode =>
+      Object.hash(const DeepCollectionEquality().hash(data), timestamp, ttl);
 }

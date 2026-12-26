@@ -3,6 +3,14 @@
 - The cache key now contains the query text. After you changed the fields of a query, the cache could still answer with the data of the old query. Entries stored by older versions are no longer found
 - `DartpolloCachedClient` can send file uploads. A request whose variables are not JSON goes to the network without the cache, with every policy except `cacheOnly`
 - A response with GraphQL errors is no longer stored in the cache, where it later looked like a success or replaced a good entry
+- A subscription is no longer answered from the cache or stored in it. With the default policy, the second use of a subscription gave one old event and ended
+- With `networkFirst`, a cancelled request throws `DioLinkCanceledException` instead of returning old data from the cache
+- `HiveCacheStore` treats a damaged entry as a miss and removes it. Before, one such entry made `get`, `size`, `getAll` and `evictExpired` throw every time
+- Two `CacheEntry` objects are equal when their data is equal. Before, the printed text was compared, so different data could be equal and the order of the keys mattered
+- The text of an `InMemoryCacheStore` without a size limit no longer says `unlimited%`
+- `clearCache`, `evictCache` and `writeCache` wait until `HiveCacheStore` has changed the file. Before, `readCache` could return the data of a logged-out user after an awaited `clearCache`, and a failed write could not be caught
+- A query still gives its answer when the store cannot keep it. An error that `set` of a `CacheStore` threw ended the query
+- `set`, `delete` and `clear` of a `CacheStore` may return a future, which the client awaits. Stores that return `void` need no change. With the lint `unawaited_futures`, the analyzer now marks direct calls that are not awaited
 
 ## 0.1.0-alpha.7
 

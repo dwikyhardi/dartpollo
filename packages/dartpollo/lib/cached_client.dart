@@ -10,6 +10,7 @@ import 'package:json_annotation/json_annotation.dart';
 import 'cache/cache_link.dart';
 import 'cache/cache_policy.dart';
 import 'cache/cache_store.dart';
+import 'cache/hive_cache_store.dart';
 import 'cache/in_memory_cache_store.dart';
 import 'client.dart';
 
@@ -124,7 +125,8 @@ class DartpolloCachedClient {
   /// Streams a [GraphQLQuery], returning a typed response stream.
   ///
   /// Useful for subscriptions or when using [CachePolicy.cacheAndNetwork]
-  /// which yields cached data first, then network data.
+  /// which yields cached data first, then network data. A subscription is never
+  /// answered from the cache or stored in it.
   ///
   /// Example:
   /// ```dart
@@ -184,6 +186,8 @@ class DartpolloCachedClient {
   /// - Pre-populating cache
   /// - Manual cache management
   ///
+  /// Completes when the store has finished the write. Throws when it failed.
+  ///
   /// Example:
   /// ```dart
   /// await client.writeCache(
@@ -197,7 +201,7 @@ class DartpolloCachedClient {
     Map<String, dynamic> data, {
     Duration? ttl,
   }) async {
-    _cacheLink.write(_cacheKey(query), data, ttl: ttl);
+    await _cacheLink.write(_cacheKey(query), data, ttl: ttl);
   }
 
   /// Evicts (removes) cached data for a specific query.
@@ -213,19 +217,21 @@ class DartpolloCachedClient {
   Future<void> evictCache<T, U extends JsonSerializable>(
     GraphQLQuery<T, U> query,
   ) async {
-    _cacheLink.evict(_cacheKey(query));
+    await _cacheLink.evict(_cacheKey(query));
   }
 
   /// Clears all cached data.
   ///
-  /// Use this sparingly as it removes all cache entries.
+  /// Use this sparingly as it removes all cache entries. When it completes, a
+  /// [HiveCacheStore] is empty on disk too. A request that is still running can
+  /// store its response afterwards.
   ///
   /// Example:
   /// ```dart
   /// // On user logout
   /// await client.clearCache();
   /// ```
-  Future<void> clearCache() async => _cacheLink.clear();
+  Future<void> clearCache() async => await _cacheLink.clear();
 
   /// Returns cache statistics.
   ///

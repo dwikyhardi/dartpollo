@@ -1,10 +1,17 @@
+// `FutureOr<void>` is the type of CacheStore.set.
+// ignore_for_file: avoid_futureor_void
+
+import 'dart:async';
+
 import 'package:dartpollo/cache/cache_context.dart';
 import 'package:dartpollo/cache/cache_entry.dart';
 import 'package:dartpollo/cache/cache_link.dart';
 import 'package:dartpollo/cache/cache_policy.dart';
+import 'package:dartpollo/cache/cache_store.dart';
 import 'package:dartpollo/cache/in_memory_cache_store.dart';
 import 'package:dio/dio.dart' show MultipartFile;
 import 'package:gql/language.dart';
+import 'package:gql_dio_link/gql_dio_link.dart';
 import 'package:gql_exec/gql_exec.dart';
 import 'package:gql_link/gql_link.dart';
 import 'package:test/test.dart';
@@ -35,7 +42,101 @@ NextLink _errorForward(Object error) {
   return (Request request) => Stream.error(error);
 }
 
+/// A store as applications write it: every change returns void.
+class _PlainStore implements CacheStore {
+  final entries = <String, CacheEntry>{};
+
+  @override
+  CacheEntry? get(String key) => entries[key];
+
+  @override
+  void set(String key, CacheEntry entry) => entries[key] = entry;
+
+  @override
+  void delete(String key) => entries.remove(key);
+
+  @override
+  void clear() => entries.clear();
+
+  @override
+  Map<String, CacheEntry> getAll() => entries;
+
+  @override
+  int get size => entries.length;
+
+  @override
+  bool contains(String key) => entries.containsKey(key);
+
+  @override
+  void evictExpired() {}
+}
+
+/// A store that finishes its changes later.
+class _SlowStore extends CacheStore {
+  final entries = <String, CacheEntry>{};
+
+  Future<void> _later(void Function() change) =>
+      Future.delayed(const Duration(milliseconds: 5), change);
+
+  @override
+  CacheEntry? get(String key) => entries[key];
+
+  @override
+  Future<void> set(String key, CacheEntry entry) =>
+      _later(() => entries[key] = entry);
+
+  @override
+  Future<void> delete(String key) => _later(() => entries.remove(key));
+
+  @override
+  Future<void> clear() => _later(entries.clear);
+
+  @override
+  Map<String, CacheEntry> getAll() => entries;
+}
+
+/// A store that fails to write, in the way of [failure].
+class _FullStore extends _PlainStore {
+  _FullStore(this.failure);
+
+  final FutureOr<void> Function() failure;
+
+  @override
+  FutureOr<void> set(String key, CacheEntry entry) => failure();
+}
+
 void main() {
+  for (final (name, failure) in <(String, FutureOr<void> Function())>[
+    ('that throws', () => throw StateError('full')),
+    ('with a Future<void>', () => Future<void>.error(StateError('full'))),
+    ('with a Future<bool>', () => Future<bool>.error(StateError('full'))),
+  ]) {
+    test('a store $name that cannot write does not break the query', () async {
+      final link = CacheLink(store: _FullStore(failure));
+      final response = await link
+          .request(_makeRequest(), _mockForward({'n': 1}))
+          .single;
+      expect(response.data, {'n': 1});
+      // An unhandled error of the store would fail the test here.
+      await pumpEventQueue();
+    });
+  }
+
+  for (final store in [_PlainStore(), _SlowStore()]) {
+    test('changes of a ${store.runtimeType} are awaited', () async {
+      final link = CacheLink(store: store);
+
+      await link.write('a', {'n': 1});
+      await link.write('b', {'n': 2});
+      expect(link.read('a')!.data, {'n': 1});
+      await link.evict('a');
+      expect(link.read('a'), isNull);
+      expect(store.size, 1);
+      await link.clear();
+      expect(store.size, 0);
+    });
+  }
+
   group('CacheLink', () {
     late InMemoryCacheStore store;
     late CacheLink cacheLink;
@@ -154,7 +255,7 @@ void main() {
             context: const Context().withCachePolicy(policy),
           );
           final key = cacheLink.generateCacheKey(request);
-          cacheLink.write(key, {'good': true});
+          await cacheLink.write(key, {'good': true});
 
           await cacheLink.request(request, partial).drain<void>();
 
@@ -235,6 +336,50 @@ void main() {
       });
     });
 
+    group('subscriptions', () {
+      const subscription = 'subscription Ticks { n }';
+
+      for (final policy in CachePolicy.values) {
+        test('subscribe every time with ${policy.name}', () async {
+          var subscribed = 0;
+          Stream<Response> ticks(Request request) {
+            subscribed++;
+            return Stream.fromIterable([
+              for (final n in [1, 2, 3])
+                Response(data: {'n': n}, response: const {}),
+            ]);
+          }
+
+          final request = _makeRequest(
+            query: subscription,
+            operationName: 'Ticks',
+            context: const Context().withCachePolicy(policy),
+          );
+
+          for (var i = 0; i < 2; i++) {
+            final events = await cacheLink.request(request, ticks).toList();
+            expect(events.map((e) => e.data!['n']), [1, 2, 3]);
+          }
+          expect(subscribed, 2);
+          expect(store.size, 0);
+        });
+      }
+
+      test('do not end in an old entry when the network fails', () {
+        final request = _makeRequest(
+          query: subscription,
+          operationName: 'Ticks',
+          context: const Context().withCachePolicy(CachePolicy.networkFirst),
+        );
+        seedCache(cacheLink.generateCacheKey(request));
+
+        expect(
+          cacheLink.request(request, _errorForward(Exception('lost'))),
+          emitsError(isA<Exception>()),
+        );
+      });
+    });
+
     group('cacheFirst policy', () {
       test('returns cached data when available', () async {
         final request = _makeRequest();
@@ -307,6 +452,27 @@ void main() {
 
         expect(responses, hasLength(1));
         expect(responses.first.data, {'cached': true});
+      });
+
+      test('throws for a cancelled request instead of using the cache', () {
+        final request = _makeRequest();
+        seedCache(networkFirstLink.generateCacheKey(request));
+
+        expect(
+          networkFirstLink.request(
+            request,
+            _errorForward(
+              const DioLinkCanceledException(
+                originalException: null,
+                originalStackTrace: null,
+              ),
+            ),
+          ),
+          emitsInOrder([
+            emitsError(isA<DioLinkCanceledException>()),
+            emitsDone,
+          ]),
+        );
       });
 
       test('rethrows error when no cache available', () {

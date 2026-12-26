@@ -35,7 +35,7 @@ void main() {
 
     group('open', () {
       test('opens existing box', () async {
-        store.set(
+        await store.set(
           'key',
           CacheEntry(data: {'a': 1}, timestamp: DateTime.now()),
         );
@@ -230,18 +230,81 @@ void main() {
       });
     });
 
+    group('damaged entries', () {
+      final good = CacheEntry(data: {'good': 1}, timestamp: DateTime(2020));
+      final now = DateTime.now().toIso8601String();
+      final damaged = <String, Object>{
+        'no timestamp': {'data': <String, Object>{}},
+        'no data': {'timestamp': now},
+        'data that is no map': {'data': 'x', 'timestamp': now},
+        'a timestamp that is no text': {
+          'data': <String, Object>{},
+          'timestamp': 1,
+        },
+        'a timestamp that is no date': {
+          'data': <String, Object>{},
+          'timestamp': 'y',
+        },
+        'a ttl that is no number': {
+          'data': <String, Object>{},
+          'timestamp': now,
+          'ttl': 'z',
+        },
+        'a value that is no map': 'text',
+      };
+
+      // The box as something else left it: 'bad' and the number 1 are damaged.
+      Future<HiveCacheStore> openWith(Object value) async {
+        final box = await Hive.openBox<dynamic>('damaged');
+        await box.putAll({
+          'bad': value,
+          1: value,
+          '1': good.toJson(),
+          'good': good.toJson(),
+        });
+        await box.close();
+        return await HiveCacheStore.open('damaged');
+      }
+
+      for (final MapEntry(key: name, :value) in damaged.entries) {
+        test('$name is a miss and is removed', () async {
+          var store = await openWith(value);
+          expect(store.size, 2);
+          expect(store.contains('bad'), isFalse);
+          expect(store.get('bad'), isNull);
+          expect(store.getStats()['totalKeys'], 3);
+          expect(store.getAll(), {'1': good, 'good': good});
+          expect(store.getStats()['totalKeys'], 2);
+          await store.close();
+
+          store = await openWith(value)
+            ..evictExpired();
+          await store.close();
+          store = await HiveCacheStore.open('damaged');
+          expect(store.getStats()['totalKeys'], 2);
+          expect(store.get('1'), good);
+          expect(store.get('good'), good);
+        });
+      }
+
+      test('a closed store still says that it is closed', () async {
+        await store.close();
+        expect(() => store.get('key'), throwsA(isA<HiveError>()));
+        expect(store.getAll, throwsA(isA<HiveError>()));
+      });
+    });
+
     group('compact', () {
       test('compacts without error', () async {
-        store
-          ..set(
-            'key1',
-            CacheEntry(data: {'a': 1}, timestamp: DateTime.now()),
-          )
-          ..set(
-            'key2',
-            CacheEntry(data: {'b': 2}, timestamp: DateTime.now()),
-          )
-          ..delete('key1');
+        await store.set(
+          'key1',
+          CacheEntry(data: {'a': 1}, timestamp: DateTime.now()),
+        );
+        await store.set(
+          'key2',
+          CacheEntry(data: {'b': 2}, timestamp: DateTime.now()),
+        );
+        await store.delete('key1');
 
         await expectLater(store.compact(), completes);
       });

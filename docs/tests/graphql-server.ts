@@ -7,9 +7,11 @@
 //   /unauthorized      401 with a JSON message
 //   /no-cors           like /graphql, but does not allow other websites
 //   /no-introspection  like /graphql, but refuses introspection
+//   /older             like /graphql, but does not know `isRepeatable`
 //   /slow              never answers
 //   /slow-body         starts an answer and never finishes it
 //   /broken            closes the connection in the middle of an answer
+//   /wide              30 KB of JSON in 10,000 characters
 //   /big               3 MB of JSON, under the page's limit
 //   /large             12 MB of JSON, over the page's limit
 //   /redirect          307 to /graphql
@@ -98,6 +100,10 @@ function respond(path: string, body: string, response: ServerResponse): void {
       return body.includes('__schema')
         ? json({ errors: [{ message: 'GraphQL introspection is not allowed by Apollo Server, but the query contained __schema or __type.' }] }, 400)
         : json(answer(body, null));
+    case '/older':
+      return body.includes('isRepeatable')
+        ? json({ errors: [{ message: 'Cannot query field "isRepeatable" on type "__Directive".' }] }, 400)
+        : json(answer(body, null));
     case '/errors':
       return json({ errors: [{ message: 'Viewer is not available', path: ['viewer'] }], data: null });
     case '/tricky-error':
@@ -124,6 +130,8 @@ function respond(path: string, body: string, response: ServerResponse): void {
       response.writeHead(200, { 'content-type': 'application/json' });
       response.end(`{"data":${'['.repeat(20_000)}${']'.repeat(20_000)}}`);
       return;
+    case '/wide':
+      return json({ data: { text: '字'.repeat(10_000) } });
     case '/big':
       return json({ data: { text: 'x'.repeat(3_000_000) } });
     case '/large':
