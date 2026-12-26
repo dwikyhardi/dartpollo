@@ -25,6 +25,7 @@
 - The build stops with a clear message when no file of a `queries_glob` has an operation, as the documentation says. It wrote a library that does not compile
 - `generateDefinitions` throws its errors when it is called, as a `GenerationProcessError`. They came while the caller read the result
 - The build stops with a clear message when a query selects an object field without its fields, or when a variable or an input type has an output type. It wrote code that uses classes that do not exist
+- A syntax error after an escaped backslash or in an indented block string has the right column, and shows the line as it is in the file
 
 ## 0.1.0-alpha.9
 

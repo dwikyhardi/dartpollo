@@ -73,4 +73,16 @@ void main() {
       );
     });
   }
+
+  test(
+    'a syntax error after an escaped backslash has the right column',
+    () async {
+      final errors = await _errors(
+        schema: 'type Query { a(s: String): Int }',
+        queries: {'query': r'{ a(s: "\\") ? }'},
+      );
+      expect(errors, contains('line 1, column 14 of queries/query.graphql'));
+      expect(errors, contains(r'{ a(s: "\\") ? }'));
+    },
+  );
 }
