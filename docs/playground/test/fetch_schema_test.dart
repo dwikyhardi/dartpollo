@@ -98,4 +98,58 @@ void main() {
     expect((await fetchHere(['--json'])).exitCode, 0);
     expect(output.readAsStringSync(), good);
   });
+
+  test('keeps the file when the answer is no schema', () async {
+    for (final (status, text) in [
+      (401, '{"message": "Bad credentials"}'),
+      (500, '<h1>Broken</h1>'),
+      (200, '{"errors": [{"message": "No introspection"}], "data": null}'),
+      (200, '{"data": {"__schema": {}}}'),
+      (200, '[]'),
+    ]) {
+      answer = (_) => (status, text);
+      for (final more in [
+        <String>[],
+        ['--json'],
+      ]) {
+        final result = await fetchHere(more);
+        expect(result.exitCode, 1);
+        expect(result.stderr, contains('status $status'));
+        expect(result.stderr, contains(text));
+        expect(result.stderr, isNot(contains('.dart')));
+        expect(output.readAsStringSync(), 'good schema');
+      }
+    }
+  });
+
+  test('does not print a key', () async {
+    answer = (_) =>
+        (401, '{"message": "Bearer s3cret and k3y: no s3cret, \\"d1gest\\""}');
+    final refused = await fetchHere([
+      '-a',
+      'Bearer s3cret',
+      '-H',
+      'X-Key: k3y',
+      '-H',
+      'X-Digest: a="d1gest"',
+    ]);
+    expect(refused.stderr, contains('status 401'));
+    // A key with a line break cannot be sent.
+    final unsent = await fetchHere(['-a', 'Bearer s3cret\nx']);
+    for (final result in [refused, unsent]) {
+      expect(result.exitCode, 1);
+      expect(result.stderr, isNotEmpty);
+      expect('${result.stdout}${result.stderr}', isNot(contains('s3cret')));
+      expect('${result.stdout}${result.stderr}', isNot(contains('k3y')));
+      expect('${result.stdout}${result.stderr}', isNot(contains('d1gest')));
+    }
+  });
+
+  test('says that the server cannot be reached', () async {
+    await server.close(force: true);
+    final result = await fetchHere();
+    expect(result.exitCode, 1);
+    expect(result.stderr, contains('Connection refused'));
+    expect(result.stderr, isNot(contains('.dart')));
+  });
 }

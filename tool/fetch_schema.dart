@@ -7,7 +7,7 @@ import 'package:http/http.dart' as http;
 
 import 'introspection.dart';
 
-Future<String> fetchGraphQLSchemaStringFromURL(
+Future<http.Response> fetchGraphQLSchemaFromURL(
   String graphqlEndpoint, {
   Map<String, String>? headers,
 }) async {
@@ -19,13 +19,12 @@ Future<String> fetchGraphQLSchemaStringFromURL(
   };
 
   try {
-    final response = await httpClient.post(
+    return await httpClient.post(
       Uri.parse(graphqlEndpoint),
       headers: requestHeaders,
       body:
           '{"operationName":"IntrospectionQuery","query":${jsonEncode(introspectionQuery)}}',
     );
-    return response.body;
   } finally {
     // An open connection keeps the program running for 15 seconds.
     httpClient.close();
@@ -99,15 +98,55 @@ void main(List<String> args) async {
     }
   }
 
-  final jsonResponse = await fetchGraphQLSchemaStringFromURL(
-    endpoint,
-    headers: headers.isNotEmpty ? headers : null,
+  Never fail(String message) {
+    stderr.writeln(message);
+    exit(1);
+  }
+
+  final http.Response response;
+  try {
+    response = await fetchGraphQLSchemaFromURL(endpoint, headers: headers);
+  } on http.ClientException catch (e) {
+    fail('The request failed: ${e.message}');
+  } on IOException catch (e) {
+    fail('The request failed: $e');
+  } on FormatException {
+    // Its message holds the value, which can be a key.
+    fail('A header has a name or a value that cannot be sent.');
+  }
+
+  final sdl = _toSdl(response.body);
+  if (sdl == null) {
+    fail(
+      'The server answered with status ${response.statusCode} and no schema, '
+      'so nothing was written:\n${_excerpt(response.body, headers.values)}',
+    );
+  }
+
+  File(outputPath).writeAsStringSync(
+    results['json'] as bool ? response.body : sdl,
+    flush: true,
   );
+}
 
-  final outputJson = results['json'] as bool;
-  final output = outputJson
-      ? jsonResponse
-      : introspectionJsonToSdl(jsonResponse);
+/// The schema in [answer], or null when there is none.
+String? _toSdl(String answer) {
+  try {
+    final sdl = introspectionJsonToSdl(answer);
+    return sdl.trim().isEmpty ? null : sdl;
+  } on Object {
+    return null;
+  }
+}
 
-  File(outputPath).writeAsStringSync(output, flush: true);
+/// The start of [answer], without the [secrets] that a server may repeat.
+String _excerpt(String answer, Iterable<String> secrets) {
+  var text = answer;
+  for (final secret in secrets) {
+    // A server may repeat only a part, such as the token of "Bearer <token>".
+    for (final part in secret.split(RegExp(r'[\s,;="\\]+'))) {
+      if (part.isNotEmpty) text = text.replaceAll(part, '***');
+    }
+  }
+  return text.length > 500 ? '${text.substring(0, 500)}…' : text;
 }
