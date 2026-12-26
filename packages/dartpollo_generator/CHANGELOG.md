@@ -4,6 +4,7 @@
 - `append_type_name` no longer adds the type name field to the root of a subscription. GraphQL does not allow it there, so servers refused the subscription
 - `append_type_name` no longer removes an aliased type name field, such as `kind: __typename`. The generated class has a field for the alias
 - With `convert_enum_to_string`, an enum field of an input type is sent under its GraphQL name, also when the Dart name differs, such as `user_role` and `new`. Before, the server got the Dart name
+- Two results of a union or an interface are equal only when the fields selected outside the inline fragments, such as `id`, are equal too
 
 ## 0.1.0-alpha.9
 
