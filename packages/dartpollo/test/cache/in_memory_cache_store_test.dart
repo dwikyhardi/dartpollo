@@ -372,7 +372,11 @@ void main() {
       expect(str, contains('InMemoryCacheStore'));
       expect(str, contains('size'));
       expect(str, contains('maxSize'));
-      expect(str, contains('utilization'));
+      expect(str, contains('utilization: 10.0%'));
+      expect(
+        InMemoryCacheStore().toString(),
+        contains('utilization: unlimited)'),
+      );
     });
   });
 }

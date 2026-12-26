@@ -12,6 +12,8 @@ export type Outcome =
       statusText: string;
       milliseconds: number;
       text: string;
+      /** The size of [text] as it was received. */
+      bytes: number;
       /** The parsed JSON, or undefined when it is not JSON or was cut off. */
       body: unknown;
       truncated: boolean;
@@ -134,7 +136,7 @@ export async function send(
         detail: 'It was not followed, so your operation and headers went only to the address you typed. Enter the final address of the server.',
       };
     }
-    const { text, truncated } = await readBody(response);
+    const { text, bytes, truncated } = await readBody(response);
     return {
       kind: 'response',
       status: response.status,
@@ -142,6 +144,7 @@ export async function send(
       statusText: response.statusText.slice(0, 100),
       milliseconds: performance.now() - started,
       text,
+      bytes,
       body: truncated ? undefined : parse(text),
       truncated,
     };
@@ -165,7 +168,7 @@ export async function send(
   }
 }
 
-async function readBody(response: Response): Promise<{ text: string; truncated: boolean }> {
+async function readBody(response: Response): Promise<{ text: string; bytes: number; truncated: boolean }> {
   const reader = response.body?.getReader();
   const decoder = new TextDecoder();
   let text = '';
@@ -177,11 +180,11 @@ async function readBody(response: Response): Promise<{ text: string; truncated: 
     if (value.length > left) {
       // Stops the download; a failure to stop changes nothing for the reader.
       reader.cancel().catch(() => {});
-      return { text, truncated: true };
+      return { text, bytes: maxResponseBytes, truncated: true };
     }
     left -= value.length;
   }
-  return { text: text + decoder.decode(), truncated: false };
+  return { text: text + decoder.decode(), bytes: maxResponseBytes - left, truncated: false };
 }
 
 function parse(text: string): unknown {

@@ -1,3 +1,7 @@
+// `FutureOr<void>` lets a subclass return either void or a future.
+// ignore_for_file: avoid_futureor_void
+
+import 'dart:async';
 import 'dart:developer';
 
 import 'package:hive_ce/hive.dart';
@@ -69,85 +73,93 @@ class HiveCacheStore implements CacheStore {
 
   @override
   CacheEntry? get(String key) {
-    final json = _storageBox.get(key);
-    if (json == null) return null;
+    final entry = _read(key);
+    if (entry == null || entry.isExpired) {
+      _drop([key]);
+      return null;
+    }
+    return entry;
+  }
 
+  /// The entry at [key], or null when there is none or it is damaged.
+  CacheEntry? _read(Object? key) {
+    final box = _storageBox;
     try {
-      final entry = CacheEntry.fromJson(Map<String, dynamic>.from(json));
-
-      // Check expiration
-      if (entry.isExpired) {
-        delete(key);
-        return null;
-      }
-
-      return entry;
-    } on Exception catch (e, s) {
+      final json = box.get(key);
+      return json == null
+          ? null
+          : CacheEntry.fromJson(Map<String, dynamic>.from(json));
+    } on Object catch (e, s) {
+      // A value of the wrong type or range. Anything else, such as a full
+      // stack, says nothing about the entry.
+      if (e is! Exception && e is! TypeError && e is! ArgumentError) rethrow;
       log(
         'HiveCacheStore: Failed to deserialize cache entry for key "$key": $e',
         level: 900,
         stackTrace: s,
       );
-      // If deserialization fails, remove the corrupted entry
-      delete(key);
       return null;
     }
   }
 
+  /// Reads see the entry at once. The future completes when it is on disk, or
+  /// with an error when it could not be written.
   @override
-  void set(String key, CacheEntry entry) {
-    _storageBox.put(key, entry.toJson());
+  FutureOr<void> set(String key, CacheEntry entry) =>
+      _storageBox.put(key, entry.toJson());
+
+  /// The entry is gone at once. The future completes when it is gone from disk.
+  @override
+  FutureOr<void> delete(String key) => _storageBox.delete(key);
+
+  /// Reads see an empty store at once. The future completes when the file is
+  /// empty.
+  @override
+  FutureOr<void> clear() {
+    final box = _storageBox;
+    // Box.clear() keeps the entries readable until the file is empty.
+    // deleteAll() hides them now. When it fails, the result of clear() counts.
+    box.deleteAll(box.keys.toList()).ignore();
+    final Future<void> cleared = box.clear();
+    return cleared;
   }
 
-  @override
-  void delete(String key) {
-    _storageBox.delete(key);
-  }
-
-  @override
-  void clear() {
-    _storageBox.clear();
-  }
+  /// Removes entries that a read found to be expired or damaged. A read cannot
+  /// report that this failed, and the next read tries again.
+  void _drop(Iterable<Object?> keys) => unawaited(
+    _storageBox.deleteAll(keys).catchError((Object e, StackTrace s) {
+      log(
+        'HiveCacheStore: Failed to remove cache entries: $e',
+        level: 900,
+        stackTrace: s,
+      );
+    }),
+  );
 
   @override
   Map<String, CacheEntry> getAll() {
-    final (entries, expiredKeys) = _scan();
-
-    // Clean up expired/corrupted entries
-    expiredKeys.forEach(delete);
+    final (entries, deadKeys) = _scan();
+    _drop(deadKeys);
 
     return Map.unmodifiable(entries);
   }
 
-  /// Splits stored entries into live ones and expired or corrupted keys.
-  (Map<String, CacheEntry>, List<String>) _scan() {
-    final result = <String, CacheEntry>{};
-    final expiredKeys = <String>[];
+  /// Splits stored entries into live ones and the keys of expired or damaged
+  /// ones. Those are the keys of the box, which need not be text.
+  (Map<String, CacheEntry>, List<Object?>) _scan() {
+    final entries = <String, CacheEntry>{};
+    final deadKeys = <Object?>[];
 
-    for (final key in _storageBox.keys) {
-      final json = _storageBox.get(key);
-      if (json == null) continue;
-
-      try {
-        final entry = CacheEntry.fromJson(Map<String, dynamic>.from(json));
-
-        if (entry.isExpired) {
-          expiredKeys.add(key.toString());
-        } else {
-          result[key.toString()] = entry;
-        }
-      } on Exception catch (e, s) {
-        log(
-          'HiveCacheStore: Failed to deserialize cache entry for key "$key": $e',
-          level: 900,
-          stackTrace: s,
-        );
-        // If deserialization fails, mark for deletion
-        expiredKeys.add(key.toString());
+    for (final Object? key in _storageBox.keys) {
+      final entry = _read(key);
+      if (entry == null || entry.isExpired) {
+        deadKeys.add(key);
+      } else {
+        entries[key.toString()] = entry;
       }
     }
 
-    return (result, expiredKeys);
+    return (entries, deadKeys);
   }
 
   @override
@@ -157,31 +169,7 @@ class HiveCacheStore implements CacheStore {
   bool contains(String key) => get(key) != null;
 
   @override
-  void evictExpired() {
-    final expiredKeys = <String>[];
-
-    for (final key in _storageBox.keys) {
-      final json = _storageBox.get(key);
-      if (json == null) continue;
-
-      try {
-        final entry = CacheEntry.fromJson(Map<String, dynamic>.from(json));
-        if (entry.isExpired) {
-          expiredKeys.add(key.toString());
-        }
-      } on Exception catch (e, s) {
-        log(
-          'HiveCacheStore: Failed to deserialize cache entry for key "$key": $e',
-          level: 900,
-          stackTrace: s,
-        );
-        // Mark corrupted entries for deletion
-        expiredKeys.add(key.toString());
-      }
-    }
-
-    expiredKeys.forEach(delete);
-  }
+  void evictExpired() => _drop(_scan().$2);
 
   /// Whether the underlying Hive box is currently open.
   bool get isOpen => _box.isOpen;

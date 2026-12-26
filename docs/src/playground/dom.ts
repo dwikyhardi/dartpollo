@@ -78,6 +78,25 @@ function showQuestion(title: string, lines: string[], choices: { label: string; 
   return new Promise((resolve) => dialog.addEventListener('close', () => resolve(dialog.returnValue), { once: true }));
 }
 
+/** Stays on the page until it is taken back. */
+let warning = '';
+let copied: ReturnType<typeof setTimeout> | undefined;
+
+/** Shows a lasting problem, and reads it out once rather than on every change. */
+export function warn(text: string): void {
+  clearTimeout(copied);
+  $('toast').textContent = text;
+  if (warning !== text) announce(text);
+  warning = text;
+}
+
+/** Takes the warning [text] back, if it is the one that lasts. */
+export function unwarn(text: string): void {
+  if (warning !== text) return;
+  warning = '';
+  if ($('toast').textContent === text) $('toast').textContent = '';
+}
+
 export async function copy(text: string, what: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(text);
@@ -87,5 +106,6 @@ export async function copy(text: string, what: string): Promise<void> {
     announce('The browser did not allow copying.');
     $('toast').textContent = 'The browser did not allow copying. Select the text and copy it.';
   }
-  setTimeout(() => ($('toast').textContent = ''), 4000);
+  clearTimeout(copied);
+  copied = setTimeout(() => ($('toast').textContent = warning), 4000);
 }

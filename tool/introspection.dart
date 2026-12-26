@@ -16,6 +16,7 @@ const String introspectionQuery = '''
         name
         description
         locations
+        isRepeatable
         args {
           ...InputValue
         }
@@ -96,6 +97,13 @@ const String introspectionQuery = '''
     }
   }
 ''';
+
+/// [introspectionQuery] for servers from before `isRepeatable`, which refuse the
+/// whole query for a field that they do not know.
+final String olderIntrospectionQuery = introspectionQuery.replaceFirst(
+  '        isRepeatable\n',
+  '',
+);
 
 /// Converts a JSON introspection query result to GraphQL SDL (Schema Definition Language).
 String introspectionJsonToSdl(String jsonString) {
@@ -184,6 +192,8 @@ String introspectionJsonToSdl(String jsonString) {
     if (args.isNotEmpty) {
       _writeArguments(buffer, args);
     }
+
+    if (directive['isRepeatable'] == true) buffer.write(' repeatable');
 
     final locations = (directive['locations'] as List?)?.cast<String>() ?? [];
     if (locations.isNotEmpty) {
@@ -359,8 +369,8 @@ void _writeInputFields(StringBuffer buffer, List<dynamic>? fields) {
 }
 
 void _writeArguments(StringBuffer buffer, List<Map<String, dynamic>> args) {
-  if (args.length == 1) {
-    final arg = args.first;
+  final arg = args.first;
+  if (args.length == 1 && (arg['description'] as String? ?? '').isEmpty) {
     buffer
       ..write('(')
       ..write(

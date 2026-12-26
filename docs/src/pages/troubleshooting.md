@@ -32,9 +32,9 @@ An omitted nullable input field, or an omitted variable without a GraphQL defaul
 
 Add at least one mapping under the builder's `options`.
 
-**Message:** ``Missing `schema` configuration option. check `build.yaml` configuration``
+**Message:** ``Missing `schema_map => schema` configuration option. check `build.yaml` configuration``
 
-**Message:** ``Missing `queries_glob` configuration option. check `build.yaml` configuration``
+**Message:** ``Missing `schema_mapping => queries_glob required` configuration option. check `build.yaml` configuration``
 
 Every mapping requires both local SDL and an operation path or glob.
 

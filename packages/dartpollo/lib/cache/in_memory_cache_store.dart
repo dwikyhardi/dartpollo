@@ -147,6 +147,7 @@ class InMemoryCacheStore implements CacheStore {
   @override
   String toString() {
     final stats = getStats();
-    return 'InMemoryCacheStore(size: ${stats['size']}, maxSize: ${stats['maxSize']}, utilization: ${stats['utilizationPercent']}%)';
+    final unit = maxSize == null ? '' : '%';
+    return 'InMemoryCacheStore(size: ${stats['size']}, maxSize: ${stats['maxSize']}, utilization: ${stats['utilizationPercent']}$unit)';
   }
 }

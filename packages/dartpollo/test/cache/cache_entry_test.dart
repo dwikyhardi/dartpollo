@@ -190,6 +190,30 @@ void main() {
         expect(entry1, isNot(equals(entry2)));
       });
 
+      test('compares the data, not its text', () {
+        final timestamp = DateTime(2024);
+        CacheEntry entry(Map<String, dynamic> data) =>
+            CacheEntry(data: data, timestamp: timestamp);
+
+        expect(entry({'a': '1, b: 2'}), isNot(entry({'a': '1', 'b': '2'})));
+        expect(entry({'a': 1}), isNot(entry({'a': '1'})));
+
+        final nested = entry({
+          'a': 1,
+          'b': [
+            {'c': 2, 'd': null},
+          ],
+        });
+        final reordered = entry({
+          'b': [
+            {'d': null, 'c': 2},
+          ],
+          'a': 1,
+        });
+        expect(nested, reordered);
+        expect(nested.hashCode, reordered.hashCode);
+      });
+
       test('entries with different timestamps are not equal', () {
         final entry1 = CacheEntry(
           data: {'key': 'value'},

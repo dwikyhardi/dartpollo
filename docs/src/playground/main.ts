@@ -6,7 +6,7 @@ import {
   schemaPath,
   type Options,
 } from './build-yaml.ts';
-import { $, announce, ask, button, copy, h, wireTabs } from './dom.ts';
+import { $, announce, ask, button, copy, h, unwarn, warn, wireTabs } from './dom.ts';
 import { createEditor, type Editor, type Place } from './editor.ts';
 import generatorUrl from './generated/generator.js?url';
 import { GeneratorStopped, createGenerator } from './generator-client.ts';
@@ -130,12 +130,7 @@ function apply(): void {
   void generate();
 }
 
-/** Shows a saving problem, and reads it out once rather than on every change. */
-function warn(text: string): void {
-  if ($('toast').textContent === text) return;
-  $('toast').textContent = text;
-  announce(text);
-}
+const notSaved = 'Not saved: the browser blocks storage, or this is too large for it.';
 
 function keep(): void {
   timer = undefined;
@@ -143,9 +138,8 @@ function keep(): void {
   exampleSelect.value = matchingExample(work)?.id ?? '';
   if (!unsaved || ownWork) return;
   unsaved = false;
-  const saved = saveWork(work);
-  if (!saved) warn('Not saved: the browser blocks storage, or this is too large for it.');
-  else if ($('toast').textContent?.startsWith('Not saved')) $('toast').textContent = '';
+  if (saveWork(work)) unwarn(notSaved);
+  else warn(notSaved);
 }
 
 addEventListener('pagehide', keep);
@@ -178,6 +172,7 @@ function generate(): Promise<void> {
 
 async function generateOnce(): Promise<void> {
   const work = collect();
+  const before = workNumber;
   const project = projectFiles(work);
   yamlView.setText(project.buildYaml);
   showProject(project.files);
@@ -195,6 +190,8 @@ async function generateOnce(): Promise<void> {
   } finally {
     clearTimeout(busy);
   }
+  // Other work replaced this one, and its own run is waiting.
+  if (before !== workNumber) return;
 
   if (!problem) {
     output = result!.outputs[0];
@@ -365,8 +362,16 @@ function showRunState(): void {
         : 'Run needs a query or mutation that the generator can read.';
 }
 
-/** Sends [payload], or returns undefined when the visitor decides against it. */
-async function sendTo(target: Target, payload: Payload, signal: AbortSignal): Promise<Outcome | undefined> {
+/**
+ * Sends [payload], or returns undefined when the visitor decides against it.
+ * [retry] may give another payload for the first answer, sent with the same headers.
+ */
+async function sendTo(
+  target: Target,
+  payload: Payload,
+  signal: AbortSignal,
+  retry?: (outcome: Outcome) => Payload | undefined,
+): Promise<Outcome | undefined> {
   const { url } = target;
   let sent = target.headers;
   if (!signal.aborted && needsHeaderConfirmation(target.linkHost, url, sent)) {
@@ -394,7 +399,9 @@ async function sendTo(target: Target, payload: Payload, signal: AbortSignal): Pr
     }
   }
   // An aborted signal makes this give up without sending.
-  return send(url, payload, sent, signal);
+  const outcome = await send(url, payload, sent, signal);
+  const next = retry?.(outcome);
+  return next ? send(url, next, sent, signal) : outcome;
 }
 
 function readVariables(): { variables?: unknown } | undefined {
@@ -458,10 +465,10 @@ function showResponse(outcome: Outcome): void {
     responseView.setText('');
     return announce(cancelled ? 'Request cancelled.' : `${outcome.title}. ${outcome.detail}`);
   }
-  const { status: code, statusText, milliseconds, text, body, truncated } = outcome;
+  const { status: code, statusText, milliseconds, text, bytes, body, truncated } = outcome;
   const errors = (body as { errors?: unknown } | null | undefined)?.errors;
   const count = Array.isArray(errors) ? errors.length : 0;
-  const size = text.length < 1024 ? `${text.length} characters` : `${(text.length / 1024).toFixed(1)} KB`;
+  const size = bytes < 1024 ? `${bytes} bytes` : `${(bytes / 1024).toFixed(1)} KB`;
   const summary = [
     `Status ${code}${statusText ? ` ${statusText}` : ''}`,
     ...(count ? [`${count} GraphQL error${count > 1 ? 's' : ''}`] : []),
@@ -524,8 +531,13 @@ async function loadSchema(signal: AbortSignal): Promise<void> {
   };
   note('schema-note', null);
   try {
-    const { query } = await askGenerator({ introspectionQuery: true });
-    const outcome = await sendTo(target, { query, operationName: 'IntrospectionQuery' }, signal);
+    const { query, olderQuery } = await askGenerator({ introspectionQuery: true });
+    const operationName = 'IntrospectionQuery';
+    // An older server refuses the whole query for a field that it does not know.
+    const outcome = await sendTo(target, { query, operationName }, signal, (first) =>
+      first.kind === 'response' && describeSchemaFailure(first) && (first.body as { errors?: unknown } | null | undefined)?.errors
+        ? { query: olderQuery, operationName }
+        : undefined);
     if (!outcome) return;
     const failure = describeSchemaFailure(outcome);
     if (failure || outcome.kind !== 'response') return say(`${failure?.title}. ${failure?.detail}`);

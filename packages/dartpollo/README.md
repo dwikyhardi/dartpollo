@@ -208,7 +208,7 @@ print('Cache size: ${stats['size']}');
 | `evictCache(query)` | `DartpolloCachedClient` | Remove a query from cache |
 | `clearCache()` | `DartpolloCachedClient` | Clear all cached data |
 | `getCacheStats()` | `DartpolloCachedClient` | Get cache size and configuration info |
-| `dispose()` | Both | Close the Dio client and release resources |
+| `dispose()` | Both | Close the Dio client, also one that you passed in |
 
 ### Cache
 
@@ -218,7 +218,8 @@ print('Cache size: ${stats['size']}');
 - `CacheLink` — GQL link that intercepts requests for caching
 - `CachePolicy` — Cache behavior policies (`cacheFirst`, `networkFirst`, `cacheOnly`, `networkOnly`, `cacheAndNetwork`)
 - `CacheEntry` — Individual cache entries with data, timestamp, and TTL
-- `CacheContext` — Context entries and extensions for per-request cache configuration
+- `CacheContextExtension` — Methods on `Context` for per-request cache configuration
+- `CachePolicyEntry` and `CacheTtlEntry` — The context entries that those methods add
 
 ### Context Extensions
 
