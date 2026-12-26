@@ -106,7 +106,7 @@ Future<List<Map<String, Object?>>> _operations(
       for (final map in options.schemaMapping)
         ...await _mappingOperations(
           map,
-          parse(map.schema).first,
+          mergeSchemas(parse(map.schema)),
           parse(map.queriesGlob),
           [...parse(options.fragmentsGlob), ...parse(map.fragmentsGlob)],
         ),

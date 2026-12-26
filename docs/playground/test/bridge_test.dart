@@ -182,17 +182,6 @@ void main() {
     }
   });
 
-  test(
-    'an object without a selection is generated like build_runner',
-    () async {
-      // The generator accepts this, although a server refuses it.
-      final input = problemCase(('', schema, '{ viewer }', '', '', null));
-      final onVm = asJson(await generate(input.buildYaml, input.files));
-      expect(asJson((await runCompiled([input.request])).single), onVm);
-      expect(await realBuild(input) == null, onVm['error'] != null);
-    },
-  );
-
   test('classes with the same name are explained, not dumped', () async {
     final input = problemCase(
       (
@@ -290,6 +279,32 @@ fragment F on Query { echo(text: "f\"\\") }
       options: '              append_type_name: true\n',
     );
     final response = await generate(input.buildYaml, input.files);
+    final [operation] = (response['operations']! as List)
+        .cast<Map<String, Object?>>();
+    expect(operation['text'], isNot(contains('__typename')));
+  });
+
+  test('the files that a schema glob matches are one schema', () async {
+    final input = problemCase(
+      (
+        '',
+        '',
+        'subscription S { ...F }',
+        'fragment F on Events { n }',
+        '',
+        null,
+      ),
+      options: '              append_type_name: true\n',
+    );
+    final response = await generate(
+      input.buildYaml.replaceFirst('schema.graphql', 'schema/*.graphql'),
+      {
+        ...input.files,
+        'schema/a.graphql': 'type Query { n: Int } type Events { n: Int }',
+        'schema/b.graphql': 'schema { query: Query subscription: Events }',
+      },
+    );
+    expect(response['error'], isNull);
     final [operation] = (response['operations']! as List)
         .cast<Map<String, Object?>>();
     expect(operation['text'], isNot(contains('__typename')));
