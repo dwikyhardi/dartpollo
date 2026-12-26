@@ -5,15 +5,18 @@ import '../../generate_code.dart';
 Future<String> _generate({required bool convertEnumToString}) => generateCode(
   schema: '''
     type Query {
-      nested(i: I, v: [[Color!]!]): [[Color]]
+      nested(i: I, v: [[Color!]!], w: [Color!]): [[Color]]
       deep: [[[Color!]!]]!
       plain: [Color!]!
+      optional: [Color]!
     }
     enum Color { RED }
-    input I { input: [[Color!]!] }
+    input I { input: [[Color!]!] plain: [Color!] }
   ''',
   query: r'''
-    query Q($i: I, $v: [[Color!]!]) { nested(i: $i, v: $v) deep plain }
+    query Q($i: I, $v: [[Color!]!], $w: [Color!]) {
+      nested(i: $i, v: $v, w: $w) deep plain optional
+    }
   ''',
   mapping: {'convert_enum_to_string': convertEnumToString},
 );
@@ -36,11 +39,13 @@ void main() {
     final result = declaration(code, r'Q$Query');
     expect(result, contains('\nList<List<String?>?>? nested;'));
     expect(result, contains('late List<List<List<String>>?> deep;'));
-    expect(result, contains('late List<String?> plain;'));
-    expect(declaration(code, 'I'), contains('\nList<List<String>>? input;'));
-    expect(
-      declaration(code, 'QArguments'),
-      contains('final List<List<String>>? v;'),
-    );
+    expect(result, contains('late List<String> plain;'));
+    expect(result, contains('late List<String?> optional;'));
+    final input = declaration(code, 'I');
+    expect(input, contains('\nList<List<String>>? input;'));
+    expect(input, contains('\nList<String>? plain;'));
+    final arguments = declaration(code, 'QArguments');
+    expect(arguments, contains('final List<List<String>>? v;'));
+    expect(arguments, contains('final List<String>? w;'));
   });
 }

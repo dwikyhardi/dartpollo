@@ -41,6 +41,8 @@ The default store is an unbounded in-memory store. The default policy is `cacheF
 
 A request whose variables are not JSON, such as a file upload, is never cached. It goes to the network with every policy except `cacheOnly`, where it is a cache miss.
 
+A mutation is never cached. It goes to the network with every policy except `cacheOnly`, which does not send it: `stream` is empty and `execute` throws.
+
 A subscription is never cached. It always goes to the next link, with every policy, also `cacheOnly`.
 
 A response with GraphQL errors is returned but not stored, and an entry that is already there stays.
@@ -67,15 +69,12 @@ Current limitation: `withCacheTtl(null)` leaves the context unchanged, so it can
 
 ## Mutations and invalidation
 
-Run mutations with `networkOnly`, then evict affected queries. Otherwise the default `cacheFirst` policy can reuse a previous mutation response instead of sending the mutation. Query entries are not updated automatically.
+Mutations need no policy of their own. Query entries are not updated automatically, so evict the affected queries after a mutation.
 
 <span class="filename">lib/update_viewer.dart</span>
 
 ```dart
-await client.execute(
-  UpdateViewerMutation(variables: input),
-  context: const Context().withoutCache(),
-);
+await client.execute(UpdateViewerMutation(variables: input));
 
 await client.evictCache(ViewerQuery());
 ```
