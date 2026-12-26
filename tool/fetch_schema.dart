@@ -154,20 +154,24 @@ bool _hasErrors(String answer) {
 
 /// The start of [answer], without the [secrets] that a server may repeat.
 String _excerpt(String answer, Iterable<String> secrets) {
-  // Some servers write a slash in JSON as `\/`, or a plus sign as `\u002B`.
-  var text = answer.replaceAllMapped(
-    RegExp(r'\\(?:/|u([0-9a-fA-F]{4}))'),
-    (match) => match[1] == null
-        ? '/'
-        : String.fromCharCode(int.parse(match[1]!, radix: 16)),
-  );
+  var text = answer;
   // A server may repeat only a part, such as the token of "Bearer <token>".
   // The longest first: a short part can be inside a longer one.
   final parts = [
     for (final secret in secrets) ...secret.split(RegExp(r'[\s,;="\\]+')),
   ]..sort((a, b) => b.length - a.length);
   for (final part in parts) {
-    if (part.isNotEmpty) text = text.replaceAll(part, '***');
+    if (part.isNotEmpty) text = text.replaceAll(_anySpelling(part), '***');
   }
   return text.length > 500 ? '${text.substring(0, 500)}…' : text;
 }
+
+/// Finds [text], also when JSON has a slash as `\/` or a character as `\u002B`.
+RegExp _anySpelling(String text) => RegExp(
+  text.codeUnits.map((unit) {
+    final hex = unit.toRadixString(16).padLeft(4, '0');
+    final slash = unit == 0x2F ? r'|\\/' : '';
+    return '(?:${RegExp.escape(String.fromCharCode(unit))}'
+        '|\\\\u(?:$hex|${hex.toUpperCase()})$slash)';
+  }).join(),
+);
