@@ -358,10 +358,17 @@ class MockLink extends Link {
     return reply;
   }
 
-  static Map<String, Object?> _kept(Map<String, Object?> variables) =>
-      jsonEncode(variables).length > _maxKeptVariables
-      ? {'(too large to keep)': null}
-      : variables;
+  static Map<String, Object?> _kept(Map<String, Object?> variables) {
+    try {
+      return jsonEncode(variables).length > _maxKeptVariables
+          ? const {'(too large to keep)': null}
+          : variables;
+      // ignore: avoid_catching_errors, it is how jsonEncode reports bad input
+    } on JsonUnsupportedObjectError {
+      // A number such as 1e400 is read as infinity.
+      return const {'(has a number that is too large)': null};
+    }
+  }
 
   /// The number of requests [failure] was checked for, which decides by chance.
   int _use(MockFailure failure) =>

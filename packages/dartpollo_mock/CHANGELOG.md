@@ -11,6 +11,7 @@
 - An empty selection such as `{ user { } }` is now accepted, like in `graphql-js` 17, and returns an empty object. It gave a syntax error
 - A schema in which the default of an input field uses itself, such as `input A { b: A = {} }`, is now refused with a message. A query with that input crashed
 - A malformed default value in introspection JSON now always gives a readable message
+- A number that is too large, such as `1e400`, is now refused as a `Float` variable, and no longer stops the request
 
 ## 0.1.0-alpha.2
 

@@ -313,7 +313,7 @@ class InputValues {
               '${inspect(value)}';
         }
       case 'Float':
-        if (value is! num) {
+        if (value is! num || !value.isFinite) {
           return 'Float cannot represent non numeric value: ${inspect(value)}';
         }
       case 'String':

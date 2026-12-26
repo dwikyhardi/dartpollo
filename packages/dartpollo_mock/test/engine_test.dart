@@ -81,4 +81,27 @@ void main() {
       );
     });
   }
+
+  group('a number that is too large', () {
+    final variables = jsonDecode('{"x": 1e400}') as Json;
+
+    test('is not a Float', () async {
+      final mock = MockApi('type Query { f(x: Float): Int }').link();
+      final errors = await mock.errors(
+        r'query($x: Float) { f(x: $x) }',
+        variables,
+      );
+      expect(
+        errors.single,
+        r'Variable "$x" has invalid value: Float cannot represent non numeric '
+        'value: Infinity',
+      );
+    });
+
+    test('does not stop a request with a custom scalar', () async {
+      final mock = MockApi('scalar Big type Query { f(x: Big): Int! }').link();
+      await mock.ask(r'query($x: Big) { f(x: $x) }', variables);
+      expect(() => jsonEncode(mock.requests.single.variables), returnsNormally);
+    });
+  });
 }
