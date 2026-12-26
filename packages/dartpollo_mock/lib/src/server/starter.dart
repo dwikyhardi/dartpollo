@@ -42,12 +42,15 @@ scalars:
       if (model.isEntity(type)) type,
   ];
   final type = types.firstOrNull;
-  final text = type?.fields.values
-      .where((f) => f.type.named == 'String' && !f.type.isList)
-      .firstOrNull;
   if (type != null) {
-    final key = model.keyOf(type)!.name;
-    final isNumber = model.keyOf(type)!.type.named == 'Int';
+    final keyField = model.keyOf(type)!;
+    final key = keyField.name;
+    final isNumber = keyField.type.named == 'Int';
+    final text = type.fields.values
+        .where(
+          (f) => f.name != key && f.type.named == 'String' && !f.type.isList,
+        )
+        .firstOrNull;
     out.write('''
 
 # How many objects exist, and fixed values. In a value, {\$oneOf: [a, b]},

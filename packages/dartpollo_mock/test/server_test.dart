@@ -118,6 +118,14 @@ void main() {
       expect(get.data, {
         'user': {'id': '7'},
       });
+      // Some clients send every parameter, also the empty ones.
+      final empty = await send(
+        server,
+        'GET',
+        '/graphql?query=%7B__typename%7D&operationName=&variables=',
+      );
+      expect(empty.status, 200);
+      expect(empty.data, {'__typename': 'Query'});
       final mutation = await send(
         server,
         'GET',
@@ -667,7 +675,16 @@ void main() {
         (await ask(server, '{ viewer { email } }')).json,
         isNot(contains('errors')),
       );
-      await control(server, 'DELETE', 'failure', body: {'index': 1});
+      final left = await control(
+        server,
+        'DELETE',
+        'failure',
+        body: {'index': 1},
+      );
+      expect(
+        (left.json['failures']! as List).single,
+        containsPair('name', 'Slow'),
+      );
       final bad = await control(
         server,
         'POST',
@@ -729,7 +746,8 @@ void main() {
           'values': {'name': 'Zed'},
         },
       );
-      expect(created.json['id'], 'User-11');
+      expect((created.json['id'], created.json['isNew']), ('User-11', true));
+      expect(object['isNew'], isFalse);
       await control(
         server,
         'DELETE',
@@ -745,6 +763,44 @@ void main() {
       expect(list['deleted'], ['User-3']);
       await control(server, 'POST', 'reset', body: {'what': 'data'});
       expect((await control(server, 'GET', 'state')).json['changes'], 0);
+    });
+
+    test('a page with an old failure list changes nothing', () async {
+      const a = MockFailure(name: 'A', error: 'a', chance: 1);
+      const b = MockFailure(name: 'B', error: 'b');
+      final server = await start(failures: const [a, b]);
+      Future<List<Object?>> list() async =>
+          (await control(server, 'GET', 'state')).json['failures']!
+              as List<Object?>;
+      final seen = (await list())[1]! as Json;
+      final reloaded = MockApi(
+        shopSchema,
+        settings: const MockSettings(
+          failures: [
+            MockFailure(name: 'New', error: 'n'),
+            a,
+            b,
+          ],
+        ),
+      );
+      await server.useApi(reloaded);
+      final before = await list();
+      for (final (method, body) in [
+        ('DELETE', {'index': 1, 'failure': seen}),
+        ('PUT', {'index': 1, 'failure': seen, 'enabled': false}),
+      ]) {
+        final reply = await control(server, method, 'failure', body: body);
+        expect(reply.status, 409);
+        expect(reply.error, contains('has changed'));
+        expect(await list(), before);
+      }
+      final removed = await control(
+        server,
+        'DELETE',
+        'failure',
+        body: {'index': 2, 'failure': before[2]},
+      );
+      expect(removed.json['failures'], before.sublist(0, 2));
     });
 
     test('shows requests without variables, messages and headers', () async {
@@ -804,6 +860,121 @@ void main() {
       expect(lines.single, contains('the data starts empty'));
       expect(File('${file.path}.broken').readAsStringSync(), '{"a":');
       expect((await ask(server, '{ viewer { id } }')).status, 200);
+    });
+
+    test('a file that cannot be read or kept stops the start', () async {
+      final file = File('${folder.path}/data.json')..writeAsStringSync('{"a":');
+      // Nothing can be copied to the name of a folder.
+      Directory('${file.path}.broken').createSync();
+      final free = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      final port = free.port;
+      await free.close();
+      await expectLater(
+        MockServer.start(
+          MockApi(
+            shopSchema,
+            settings: MockSettings(
+              server: MockServerSettings(port: port, stateFile: file.path),
+            ),
+          ),
+        ),
+        throwsA(
+          isA<MockServerException>().having(
+            (e) => e.message,
+            'message',
+            contains(file.path),
+          ),
+        ),
+      );
+      expect(file.readAsStringSync(), '{"a":');
+      // The server that did not start gives its port back.
+      await (await ServerSocket.bind(
+        InternetAddress.loopbackIPv4,
+        port,
+      )).close();
+    });
+
+    test('saves a change that arrives while the file is written', () async {
+      final file = File('${folder.path}/data.json');
+      final server = await start(
+        server: MockServerSettings(stateFile: file.path),
+      );
+      // Large, so that writing takes a while.
+      server.link!.update('User', 'User-1', {'name': 'x' * 30000000});
+      final next = File('${file.path}.new');
+      final watch = Stopwatch()..start();
+      while (!next.existsSync() && watch.elapsed.inSeconds < 20) {
+        await Future<void>.delayed(const Duration(milliseconds: 1));
+      }
+      expect(file.existsSync(), isFalse, reason: 'It is still being written.');
+      server.link!.update('User', 'User-1', {'name': 'Late'});
+      watch.reset();
+      while (watch.elapsed.inSeconds < 10 &&
+          !(file.existsSync() && file.lengthSync() < 1000)) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(file.lengthSync(), lessThan(1000));
+      expect(file.readAsStringSync(), contains('Late'));
+    });
+
+    test('saves the other changes when a number is too large', () async {
+      final file = File('${folder.path}/data.json');
+      final server = await start(
+        server: MockServerSettings(stateFile: file.path),
+      );
+      server.link!
+        ..update('User', 'User-1', {'name': 'Kept'})
+        ..update('Post', 'Post-1', {'total': double.infinity});
+      await server.close();
+      expect(file.readAsStringSync(), contains('Kept'));
+    });
+
+    test('saves an object that has toJson', () async {
+      final file = File('${folder.path}/data.json');
+      final server = await MockServer.start(
+        MockApi(
+          'scalar Name type User { id: ID! name: Name } type Query { me: User }',
+          settings: MockSettings(
+            server: MockServerSettings(port: 0, stateFile: file.path),
+          ),
+        ),
+        log: lines.add,
+      );
+      server.link!.update('User', 'User-1', {'name': _Name()});
+      await server.close();
+      expect(file.readAsStringSync(), contains('{"first":"Ada"}'));
+    });
+
+    test('tries a failed write again on close', () async {
+      final file = File('${folder.path}/later/data.json');
+      final server = await start(
+        server: MockServerSettings(stateFile: file.path),
+      );
+      server.link!.update('User', 'User-1', {'name': 'Kept'});
+      final watch = Stopwatch()..start();
+      while (lines.isEmpty && watch.elapsed.inSeconds < 10) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(lines.single, startsWith('Cannot save the data'));
+      file.parent.createSync();
+      await server.close();
+      expect(file.readAsStringSync(), contains('Kept'));
+    });
+
+    test('takes the last of two schemas that arrive together', () async {
+      final file = File('${folder.path}/data.json')..writeAsStringSync('{}');
+      final server = await MockServer.startWithoutSchema(
+        MockServerSettings(stateFile: file.path),
+        folder: folder.path,
+        saveSchema: (name, text) => name,
+      );
+      running.add(server);
+      final last = MockApi('type Query { last: Int }');
+      await Future.wait([
+        server.useApi(MockApi('type Query { first: Int }')),
+        server.useApi(last),
+      ]);
+      expect(server.api, last);
     });
   });
 
@@ -1095,4 +1266,8 @@ void main() {
       );
     }
   });
+}
+
+class _Name {
+  Map<String, String> toJson() => {'first': 'Ada'};
 }

@@ -157,6 +157,16 @@ server:
         contains('"https://a.example.com/x" is not an origin'),
       ],
     );
+    expect(problems('server: {path: /healthz}'), [
+      contains('must not be "/control" or "/healthz"'),
+    ]);
+    // Also without "type", which is found like for the mutation itself.
+    expect(
+      problems('mutations: {updatePost: {action: update, set: {titel: x}}}'),
+      [
+        startsWith('mock.yaml:1:48: Type "Post" has no field "titel".'),
+      ],
+    );
     expect(problems('server: {allowedHosts: ["*", "", .com]}'), [
       startsWith('mock.yaml:1:'),
       contains('""'),

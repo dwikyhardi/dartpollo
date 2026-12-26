@@ -233,6 +233,7 @@ class ControlApi {
         for (final name in values.keys) name: '${type.fields[name]!.type}',
       },
       'changed': [...link.store.valuesOf(typeName, id).keys],
+      'isNew': link.store.isCreated(typeName, id),
     };
   }
 
@@ -294,6 +295,20 @@ class ControlApi {
   int _index(ControlJson body) {
     final index = body['index'];
     if (index is int && index >= 0 && index < server.failures.length) {
+      // The failure as the page shows it. A reload or another page can have
+      // changed the list since then.
+      final shown = body['failure'];
+      if (shown is ControlJson &&
+          _failures()[index].entries.any(
+            (entry) =>
+                entry.key != 'enabled' && shown[entry.key] != entry.value,
+          )) {
+        throw const Refusal(
+          409,
+          'The list of failures has changed, so nothing was done. Look at the '
+          'new list and try again.',
+        );
+      }
       return index;
     }
     throw const Refusal(404, 'There is no such failure. Reload the page.');
@@ -379,7 +394,17 @@ class ControlApi {
         'server, such as https://api.example.com/graphql.',
       );
     }
-    final authorization = body['authorization'];
+    final authorization = switch (body['authorization']) {
+      final String text => text.trim(),
+      _ => '',
+    };
+    if (!RegExp(r'^[\t\x20-\x7f]*$').hasMatch(authorization)) {
+      throw const Refusal(
+        400,
+        'The "authorization" field has a character that cannot be sent, such '
+        'as "…" or a curly quote. Copy the whole key again and paste it.',
+      );
+    }
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 10);
     final int status;
@@ -389,8 +414,8 @@ class ControlApi {
       request.headers
         ..contentType = ContentType.json
         ..set('accept', 'application/json');
-      if (authorization is String && authorization.trim().isNotEmpty) {
-        request.headers.set('authorization', authorization.trim());
+      if (authorization.isNotEmpty) {
+        request.headers.set('authorization', authorization);
       }
       request.write(jsonEncode({'query': introspectionQuery}));
       final response = await request.close().timeout(_waitForSchema);

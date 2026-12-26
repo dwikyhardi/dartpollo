@@ -387,6 +387,7 @@ const pageSize = 25;
 
 let state = null;
 let offset = 0;
+let loads = 0;
 let open = null;
 let down = false;
 let busy = false;
@@ -476,8 +477,8 @@ const schemaOf = (state) => (state.needsSchema
   : JSON.stringify([state.schema, state.types.map((type) => type.name), state.mutations.map((mutation) => mutation.name)]));
 
 // Reads the state every second while there is no schema, else every 2 seconds.
-// It only updates the addresses and the schema problem, so that keyboard focus
-// stays where it is, unless the schema changed.
+// It only updates the addresses, the schema problem and a changed list of
+// failures, so that keyboard focus stays where it is, unless the schema changed.
 async function watch() {
   if (!document.hidden) {
     try {
@@ -497,6 +498,7 @@ async function watch() {
         showAddresses();
         showProblem();
         showSaving();
+        if (JSON.stringify(was.failures) !== JSON.stringify(next.failures)) showFailures(next.failures);
       }
       if (!next.needsSchema && (changed || $('live').checked)) await loadRequests();
     } catch (error) {
@@ -612,7 +614,9 @@ async function addFile(file) {
 }
 
 function showFailures(failures) {
+  state.failures = failures;
   const list = $('failure-list');
+  const hadFocus = list.contains(document.activeElement);
   list.replaceChildren(
     ...failures.map((failure) => {
       const label = `${failure.name ? `${failure.name}: ` : ''}${failure.effect} for ${failure.target}${
@@ -623,7 +627,8 @@ function showFailures(failures) {
         checked: failure.enabled,
         on: {
           change: () => act(async () => {
-            await call('PUT', 'failure', { index: failure.index, enabled: box.checked });
+            // Not shown again, so that the checkbox keeps the focus.
+            state.failures = (await call('PUT', 'failure', { index: failure.index, failure, enabled: box.checked })).failures;
           }, `${label}: ${box.checked ? 'on' : 'off'}.`).then((ok) => { if (!ok) box.checked = !box.checked; }),
         },
       });
@@ -633,9 +638,7 @@ function showFailures(failures) {
         aria: { label: `Remove ${label}` },
         on: {
           click: () => act(async () => {
-            showFailures((await call('DELETE', 'failure', { index: failure.index })).failures);
-            $('failures-title').tabIndex = -1;
-            $('failures-title').focus();
+            showFailures((await call('DELETE', 'failure', { index: failure.index, failure })).failures);
           }, 'Failure removed.'),
         },
       });
@@ -643,6 +646,10 @@ function showFailures(failures) {
     }),
   );
   if (failures.length === 0) list.append(el('li', {}, el('span', { textContent: 'No failures. Every request is answered normally.' })));
+  if (hadFocus) {
+    $('failures-title').tabIndex = -1;
+    $('failures-title').focus();
+  }
 }
 
 const effects = {
@@ -697,6 +704,7 @@ function showTypes() {
 }
 
 async function loadObjects() {
+  const load = ++loads;
   const type = $('type').value;
   if (!type) {
     $('objects').replaceChildren(el('tr', {}, el('td', { colSpan: 4, textContent: 'No type in this schema has an ID.' })));
@@ -704,6 +712,13 @@ async function loadObjects() {
   }
   const query = new URLSearchParams({ type, offset, search: $('search').value });
   const { total, objects, deleted } = await call('GET', `objects?${query}`);
+  // A newer search was started, and its answer can be here already.
+  if (load !== loads) return;
+  if (objects.length === 0 && offset > 0) {
+    // The objects of the last page are gone.
+    offset = Math.max(0, Math.ceil(total / pageSize) - 1) * pageSize;
+    return loadObjects();
+  }
   $('objects').replaceChildren(
     ...objects.map((object) => el('tr', {},
       el('td', { className: 'mono', textContent: object.id }),
@@ -749,7 +764,8 @@ function edit(object) {
   $('values').value = JSON.stringify(object.values, null, 2);
   $('editor-error').textContent = '';
   $('delete').hidden = !object.id;
-  $('restore').hidden = !object.changed?.length;
+  // An object that was created has no generated data to go back to.
+  $('restore').hidden = object.isNew || !object.changed?.length;
   $('field-types').replaceChildren(
     ...Object.entries(object.fields ?? {}).flatMap(([name, type]) => [
       el('dt', { textContent: name }),
@@ -768,7 +784,12 @@ async function save() {
     $('editor-error').textContent = `This is not valid JSON: ${error.message}. Fix it, then save again.`;
     return;
   }
-  const { type, id } = open;
+  const { type, id, values: before } = open;
+  if (id && values && typeof values === 'object' && !Array.isArray(values)) {
+    // Only what was edited: the app can change other fields while this is open.
+    values = Object.fromEntries(Object.entries(values)
+      .filter(([name, value]) => JSON.stringify(value) !== JSON.stringify(before[name])));
+  }
   try {
     const saved = id ? await call('PUT', 'object', { type, id, values }) : await call('POST', 'objects', { type, values });
     $('editor').close();

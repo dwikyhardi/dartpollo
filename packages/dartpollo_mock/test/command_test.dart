@@ -192,6 +192,23 @@ void main() {
 
     expect(await run(['init', schema, '--settings', settings]), 1);
     expect(lines.last, contains('--force'));
+
+    final nowhere = '${folder.path}/nodir/x.yaml';
+    expect(await run(['init', schema, '--settings', nowhere]), 1);
+    expect(lines.last, startsWith('Cannot write $nowhere: '));
+  });
+
+  test('init shows a record with the key once', () async {
+    final schema = write(
+      'schema.graphql',
+      'type User { id: String! name: String } type Query { user: User }',
+    ).path;
+    final settings = '${folder.path}/dartpollo_mock.yaml';
+    expect(await run(['init', schema, '--settings', settings]), 0);
+    expect(
+      File(settings).readAsStringSync(),
+      contains('#       - {id: my-id, name: "Always this"}\n'),
+    );
   });
 
   /// Starts the command in [folder] and returns the server.
@@ -240,11 +257,13 @@ types: {Query: {fields: {name: One}}}
     expect(await ask(server, '{ name }'), {
       'data': {'name': 'Two'},
     });
+    expect(lines.join('\n'), isNot(contains('Restart the server')));
 
     lines.clear();
     write('schema.graphql', 'type Query { name: Strin }');
     await line('the last working version keeps running');
     expect(lines.single, contains('Strin'));
+    expect(server.schemaProblem, contains('Strin'));
     expect(await ask(server, '{ name }'), {
       'data': {'name': 'Two'},
     });
@@ -253,6 +272,7 @@ types: {Query: {fields: {name: One}}}
     schema.writeAsStringSync('type Query { name: String! other: Int! }');
     await line('Reloaded');
     expect((await ask(server, '{ other }'))['data'], isNotNull);
+    expect(server.schemaProblem, isNull);
 
     stop.complete();
     expect(await exit, 0);
@@ -501,6 +521,71 @@ targets:
     expect(await exit, 0);
   });
 
+  test('asks for a restart when the first good settings need it', () async {
+    write('schema.graphql', shopSchema);
+    write('dartpollo_mock.yaml', 'server: {lan: maybe}\n');
+    var (server, exit, stop) = await start(interactive: true);
+    write('dartpollo_mock.yaml', 'server: {lan: true}\n');
+    await line('Restart the server');
+    expect(server.settings.lan, isFalse);
+    stop.complete();
+    expect(await exit, 0);
+
+    // The data file is only read now, so it needs no restart.
+    write('dartpollo_mock.yaml', 'server: {lan: maybe}\n');
+    lines.clear();
+    (server, exit, stop) = await start(interactive: true);
+    final data = '${folder.path}/data.json';
+    write('dartpollo_mock.yaml', 'server: {stateFile: data.json}\n');
+    await line('Now using the schema');
+    expect(lines.join('\n'), isNot(contains('Restart the server')));
+    server.link!.update('User', 'User-1', {'name': 'Kept'});
+    stop.complete();
+    expect(await exit, 0);
+    expect(File(data).readAsStringSync(), contains('Kept'));
+  });
+
+  test(
+    'a data file without read permission is left alone',
+    () async {
+      final data = write('data.json', '{"mine": 1}');
+      write('dartpollo_mock.yaml', 'server: {stateFile: data.json}\n');
+      Future<void> mode(String mode) => Process.run('chmod', [mode, data.path]);
+      await mode('000');
+      addTearDown(() => mode('600'));
+
+      // The schema comes later.
+      final (server, exit, stop) = await start(interactive: true);
+      final schema = write('schema.graphql', shopSchema);
+      await line('Cannot read ${data.path}');
+      final state = (await control(server, 'GET', 'state')).json;
+      expect(state['needsSchema'], isTrue);
+      expect(state['schemaProblem'], contains(data.path));
+      // Another try gives the same answer.
+      schema.writeAsStringSync('$shopSchema\n# changed');
+      await Future<void>.delayed(const Duration(seconds: 2));
+      expect(server.api, isNull);
+      stop.complete();
+      expect(await exit, 0);
+
+      // The schema is there at the start.
+      lines.clear();
+      expect(
+        await runCommand(
+          ['--port', '0'],
+          environment: const {},
+          out: lines.add,
+          folder: folder.path,
+        ).timeout(const Duration(seconds: 20)),
+        1,
+      );
+      expect(lines.single, contains('Cannot read ${data.path}'));
+      await mode('600');
+      expect(data.readAsStringSync(), '{"mine": 1}');
+    },
+    skip: Platform.isWindows ? 'Windows has no chmod.' : false,
+  );
+
   test('offers to add a schema only where the server uses it', () async {
     writeBuildYaml('github.schema.graphql');
     var asked = 0;
@@ -676,6 +761,14 @@ targets:
       'address': 'not an address',
     });
     expect(wrong.status, 400);
+    // A key that was copied with an ellipsis or curly quotes.
+    final key = await control(server, 'POST', 'schema/fetch', {
+      'address': '${remote.graphQLAddress}',
+      'authorization': 'Bearer s3cret\u2026',
+    });
+    expect(key.status, 400);
+    expect(key.message, contains('"authorization"'));
+    expect('${key.json}$lines', isNot(contains('s3cret')));
 
     final saved = await control(server, 'POST', 'schema/fetch', {
       'address': '${remote.graphQLAddress}',
