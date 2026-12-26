@@ -98,7 +98,7 @@ test('the recorder notices every kind of stray request', async () => {
     <link rel="icon" href="data:,"><script src="blocked.js"></script><script>document.title = 'inline ran'</script>`);
   write('blocked.js', `fetch('http://${other}/page-fetch').catch(() => {});`);
 
-  const local = await serveSite({ directory });
+  const local = await serveSite(directory);
   try {
     const { page, recording } = await openPage(browser);
     await page.goto(local.url, { waitUntil: 'networkidle' });

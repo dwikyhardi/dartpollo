@@ -46,7 +46,6 @@ void main() {
               'schema': 'api.schema.graphql',
               'queries_glob': 'queries/**.graphql',
               'fragments_glob': '**.schema',
-              'output': 'lib/query.graphql.dart',
             },
           ],
         },

@@ -57,7 +57,6 @@ jobs:
           packages="dartpollo_annotation dartpollo_generator dartpollo dartpollo_mock"
 
           read_version() {
-            # $1 = pubspec content on stdin source already captured
             grep -E '^version:' | head -n1 | sed -E 's/^version:[[:space:]]*//; s/[[:space:]]*$//'
           }
 

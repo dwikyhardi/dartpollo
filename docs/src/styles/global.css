@@ -13,7 +13,6 @@
   --green: #73bd79;
   --violet: #c77dbb;
   --orange: #cf8e6d;
-  --red: #f75464;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-synthesis: none;
 }
@@ -134,9 +133,6 @@ summary::-webkit-details-marker { display: none; }
 .mode-summary h3 { margin: 0 0 .7rem; }
 .mode-summary code { color: var(--blue); font-size: .74rem; }
 .mode-summary p { font-size: .88rem; }
-.file-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-.file-pair > div { min-width: 0; }
-.file-pair span { color: var(--faint); font: .74rem ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; }
 .path-list > a { display: grid; grid-template-columns: 190px 1fr; gap: 1.3rem; padding: 1rem 0; border-top: 1px solid var(--line-soft); text-decoration: none; }
 .path-list > a:last-child { border-bottom: 1px solid var(--line-soft); }
 .path-list span { color: var(--muted); }
@@ -144,8 +140,6 @@ summary::-webkit-details-marker { display: none; }
 .page-lead { margin-bottom: 3rem; padding-bottom: 2rem; border-bottom: 1px solid var(--line-soft); }
 .page-lead > p { font-size: 1.08rem; }
 .option-matrix td:first-child { white-space: nowrap; color: var(--blue-strong); font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; }
-.callout-warning { border-color: #6c513c !important; background: #32271f !important; }
-.callout-warning p { color: #d9b99c !important; }
 .page-nav { margin-top: 5rem; padding-top: 1.2rem; border-top: 1px solid var(--line-soft); display: flex; justify-content: space-between; gap: 1rem; }
 .page-nav a { min-height: 52px; display: grid; align-content: center; text-decoration: none; }
 .page-nav a span { color: var(--faint); font-size: .7rem; letter-spacing: .05em; text-transform: uppercase; }
@@ -191,7 +185,6 @@ footer a { color: var(--faint); }
   .sidebar { display: none; }
   .prose { padding-bottom: 5rem; }
   .home-intro { padding-top: 0; }
-  .file-pair { grid-template-columns: 1fr; }
   .path-list > a { grid-template-columns: 1fr; gap: .25rem; }
   .page-lead { padding-top: 0; }
   .prose table { display: block; overflow-x: auto; }

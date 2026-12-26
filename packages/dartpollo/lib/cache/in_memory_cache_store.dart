@@ -9,10 +9,8 @@ import 'cache_store.dart';
 /// Data is stored in memory and will be lost when the application restarts.
 ///
 /// Features:
-/// - Fast O(1) lookups, inserts, and deletes
 /// - Optional size limit with LRU (Least Recently Used) eviction
 /// - Automatic expiration of TTL-based entries
-/// - Thread-safe operations
 ///
 /// Example:
 /// ```dart

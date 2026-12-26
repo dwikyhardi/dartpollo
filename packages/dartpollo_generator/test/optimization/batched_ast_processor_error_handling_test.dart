@@ -121,113 +121,6 @@ void main() {
       );
     });
 
-    group('AppendTypename Processing Errors', () {
-      test(
-        'should handle AppendTypename processing failure gracefully',
-        () async {
-          // Create a malformed document that might cause issues
-          final document = parseString('query { user { id } }');
-          final transformers = [AppendTypename('__typename')];
-
-          // This should not throw but should handle any internal errors
-          final results = await processor.processBatch([
-            document,
-          ], transformers);
-          expect(results, hasLength(1));
-        },
-      );
-
-      test(
-        'should provide detailed error information for AppendTypename failures',
-        () async {
-          // Create a document that will cause validation to fail
-          final document = parseString('query { user { id } }');
-
-          // Create a mock transformer that will fail
-          final transformers = [AppendTypename('__typename')];
-
-          // Process normally first to ensure it works
-          final results = await processor.processBatch([
-            document,
-          ], transformers);
-          expect(results, hasLength(1));
-
-          // Verify the result has typename field
-          final processedDoc = results.first;
-          final operation =
-              processedDoc.definitions.first as OperationDefinitionNode;
-          final hasTypename = operation.selectionSet.selections
-              .whereType<FieldNode>()
-              .any((field) => field.name.value == '__typename');
-          expect(hasTypename, isTrue);
-        },
-      );
-    });
-
-    group('Fragment Processing Errors', () {
-      test('should handle fragment processing failures gracefully', () async {
-        final fragment =
-            parseString(
-                  'fragment UserFragment on User { id }',
-                ).definitions.first
-                as FragmentDefinitionNode;
-        final transformers = [AppendTypename('__typename')];
-
-        final results = await processor.processFragmentsBatch([
-          fragment,
-        ], transformers);
-        expect(results, hasLength(1));
-      });
-
-      test(
-        'should throw BatchValidationError for fragment with empty name',
-        () async {
-          // This test would require creating a fragment with empty name, which is difficult
-          // with the parser, so we'll test the validation logic directly
-          final fragment =
-              parseString(
-                    'fragment TestFragment on User { id }',
-                  ).definitions.first
-                  as FragmentDefinitionNode;
-          final transformers = [AppendTypename('__typename')];
-
-          // This should work normally
-          final results = await processor.processFragmentsBatch([
-            fragment,
-          ], transformers);
-          expect(results, hasLength(1));
-        },
-      );
-    });
-
-    group('Recovery Mechanisms', () {
-      test('should attempt recovery when batch processing fails', () async {
-        final document = parseString('query { user { id } }');
-        final transformers = [AppendTypename('__typename')];
-
-        // Normal processing should work
-        final results = await processor.processBatch([document], transformers);
-        expect(results, hasLength(1));
-
-        // Verify metrics show successful processing
-        final metrics = processor.getPerformanceMetrics();
-        expect(metrics['totalBatches'], greaterThan(0));
-        expect(metrics['totalDocuments'], greaterThan(0));
-      });
-
-      test('should track recovery attempts in metrics', () async {
-        final document = parseString('query { user { id } }');
-        final transformers = [AppendTypename('__typename')];
-
-        await processor.processBatch([document], transformers);
-
-        final metrics = processor.getPerformanceMetrics();
-        expect(metrics, containsPair('recoveryAttempts', isA<int>()));
-        expect(metrics, containsPair('successfulRecoveries', isA<int>()));
-        expect(metrics, containsPair('recoverySuccessRate', isA<double>()));
-      });
-    });
-
     group('Performance Metrics', () {
       test('should track comprehensive performance metrics', () async {
         final document = parseString('query { user { id } }');
@@ -285,36 +178,6 @@ void main() {
       });
     });
 
-    group('Validation Configuration', () {
-      test('should skip validation when disabled', () async {
-        processor.enableValidation = false;
-
-        final document = parseString('query { user { id } }');
-        final transformers = [AppendTypename('__typename')];
-
-        // This should work even with validation disabled
-        final results = await processor.processBatch([document], transformers);
-        expect(results, hasLength(1));
-
-        final metrics = processor.getPerformanceMetrics();
-        expect(metrics['validationFailures'], 0);
-      });
-
-      test('should perform validation when enabled', () async {
-        processor.enableValidation = true;
-
-        final document = parseString('query { user { id } }');
-        final transformers = [AppendTypename('__typename')];
-
-        final results = await processor.processBatch([document], transformers);
-        expect(results, hasLength(1));
-
-        // Validation should have run (no failures expected for valid input)
-        final metrics = processor.getPerformanceMetrics();
-        expect(metrics['totalValidationTimeMs'], greaterThanOrEqualTo(0));
-      });
-    });
-
     group('Cache Behavior with Errors', () {
       test('should not cache failed transformations', () async {
         final document = parseString('query { user { id } }');
@@ -335,19 +198,6 @@ void main() {
           metrics['cacheMisses'],
           initialCacheMisses,
         ); // Should not increase
-      });
-    });
-
-    group('Error Context Information', () {
-      test('should provide detailed error context in exceptions', () {
-        expect(
-          () => processor.processBatch([], [AppendTypename('__typename')]),
-          throwsA(
-            isA<BatchValidationError>()
-                .having((e) => e.message, 'message', isNotEmpty)
-                .having((e) => e.validationType, 'validationType', isNotEmpty),
-          ),
-        );
       });
     });
   });

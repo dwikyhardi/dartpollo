@@ -59,7 +59,6 @@ class Context {
   /// The [DocumentNode] parsed from `build.yaml` configuration.
   final DocumentNode schema;
 
-  /// The [DocumentNode] parsed from `build.yaml` configuration.
   final TypeDefinitionNodeVisitor typeDefinitionNodeVisitor;
 
   /// Other options parsed from `build.yaml` configuration.

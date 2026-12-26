@@ -66,13 +66,5 @@ class TypeDefinitionNodeVisitor extends RecursiveVisitor {
   }
 
   /// Gets type definition node by type name
-  TypeDefinitionNode? getByName(String name) {
-    final type = types[name];
-
-    if (type != null) {
-      return type;
-    }
-
-    return null;
-  }
+  TypeDefinitionNode? getByName(String name) => types[name];
 }

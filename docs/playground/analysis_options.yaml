@@ -2,13 +2,6 @@
 include: package:pedantic_mono/analysis_options.yaml
 
 analyzer:
-  exclude:
-    - "example/**/*.dart"
-    - "**/*.g.dart"
-    - "**/*.graphql.dart"
-    - "**/*.freezed.dart"
-    - "**/*.config.dart"
-    - "**/*.mocks.dart"
   language:
     strict-casts: true
 

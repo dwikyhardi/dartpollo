@@ -11,14 +11,13 @@ import 'values.dart';
 
 /// A parsed operation document with the result of checking it.
 class CheckedDocument {
-  CheckedDocument(this.node, this.errors)
+  CheckedDocument(DocumentNode node, this.errors)
     : fragments = {
         for (final d in node.definitions.whereType<FragmentDefinitionNode>())
           d.name.value: d,
       },
       operations = [...node.definitions.whereType<OperationDefinitionNode>()];
 
-  final DocumentNode node;
   final List<GraphQLError> errors;
   final Map<String, FragmentDefinitionNode> fragments;
   final List<OperationDefinitionNode> operations;
@@ -407,7 +406,6 @@ class _Validator {
 
   bool _overlap(SchemaType a, SchemaType b) {
     if (a.name == b.name) return true;
-    if (!a.isComposite || !b.isComposite) return true;
     return schema.possibleTypes(a).any((t) => schema.isPossible(b, t.name));
   }
 

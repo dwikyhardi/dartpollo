@@ -4,10 +4,7 @@ name: Mock executables
 # people without Dart can run it, and checks that each file starts and answers.
 # A pull request only builds and checks the one for Linux x64. A
 # `dartpollo_mock-v*` tag builds all of them and attaches the zips to the
-# GitHub release of that tag. `auto-tag.yml` pushes
-# the tags of later versions; the first one, dartpollo_mock-v0.1.0-alpha.1,
-# is pushed by hand, because auto-tag skips a package that pub.dev does not
-# have yet.
+# GitHub release of that tag.
 on:
   pull_request:
     # What ends up in the executable or in this check. A tag always builds.
@@ -139,14 +136,7 @@ jobs:
           fetch-depth: 0
 
       - name: Require a release tag from main
-        env:
-          RELEASE_REF: ${{ github.ref }}
-        run: |
-          case "$RELEASE_REF" in
-            refs/tags/*) ;;
-            *) echo "A release tag is required"; exit 1 ;;
-          esac
-          git merge-base --is-ancestor HEAD origin/main
+        run: git merge-base --is-ancestor HEAD origin/main
 
       - uses: actions/download-artifact@v4
         with:

@@ -242,8 +242,7 @@ function showFailures(failures) {
         checked: failure.enabled,
         on: {
           change: () => act(async () => {
-            const { failures } = await call('PUT', 'failure', { index: failure.index, enabled: box.checked });
-            state.failures = failures;
+            await call('PUT', 'failure', { index: failure.index, enabled: box.checked });
           }, `${label}: ${box.checked ? 'on' : 'off'}.`).then((ok) => { if (!ok) box.checked = !box.checked; }),
         },
       });
@@ -480,9 +479,7 @@ $('effect').addEventListener('change', showEffect);
 $('failure-form').addEventListener('submit', (event) => {
   event.preventDefault();
   act(async () => {
-    const { failures } = await call('POST', 'failures', newFailure());
-    state.failures = failures;
-    showFailures(failures);
+    showFailures((await call('POST', 'failures', newFailure())).failures);
   }, 'Failure added. It is on.');
 });
 $('reset-failures').addEventListener('click', () => change('POST', 'reset', { what: 'failures' }, 'Failures are as in the settings file.'));

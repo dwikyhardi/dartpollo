@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:dartpollo_annotation/schema/graphql_query.dart';
 import 'package:dartpollo_annotation/schema/graphql_response.dart';
 import 'package:dio/dio.dart';
@@ -86,9 +84,7 @@ class DartpolloClient {
         .request(request)
         .map(
           (response) => GraphQLResponse<T>(
-            data: response.data == null
-                ? null
-                : query.parse(response.data ?? {}),
+            data: response.data == null ? null : query.parse(response.data!),
             errors: response.errors,
             context: response.context,
           ),

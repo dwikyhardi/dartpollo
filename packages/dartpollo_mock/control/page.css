@@ -163,7 +163,6 @@ th, td { padding: .5rem .75rem .5rem 0; text-align: left; vertical-align: top; b
 th { font-weight: 600; color: var(--secondary); font-size: .9rem; white-space: nowrap; }
 td { overflow-wrap: anywhere; }
 td.mono, td.whole { white-space: nowrap; }
-td:last-child button { min-height: 44px; }
 .good { color: var(--green); }
 .bad { color: var(--red); }
 dialog {

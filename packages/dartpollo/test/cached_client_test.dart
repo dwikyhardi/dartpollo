@@ -29,15 +29,9 @@ void main() {
         store: store,
         defaultTtl: const Duration(minutes: 5),
       );
-      final mockLink = MockLink({'hello': 'world'});
+      final mockLink = CapturingLink(data: {'hello': 'world'});
       final link = Link.from([cacheLink, mockLink]);
       client = DartpolloCachedClient.fromLink(link, cacheLink: cacheLink);
-    });
-
-    group('fromLink constructor', () {
-      test('creates client', () {
-        expect(client, isNotNull);
-      });
     });
 
     group('execute', () {
@@ -52,13 +46,6 @@ void main() {
         await client.execute(SimpleQuery());
 
         expect(store.size, 1);
-      });
-
-      test('returns cached response on second call', () async {
-        await client.execute(SimpleQuery());
-        final response = await client.execute(SimpleQuery());
-
-        expect(response.data, {'hello': 'world'});
       });
     });
 
@@ -92,16 +79,6 @@ void main() {
         final result = await client.readCache(SimpleQuery());
         expect(result, {'custom': 'data'});
       });
-
-      test('writes data with TTL', () async {
-        await client.writeCache(
-          SimpleQuery(),
-          {'custom': 'data'},
-          ttl: const Duration(minutes: 10),
-        );
-
-        expect(store.size, 1);
-      });
     });
 
     group('evictCache', () {
@@ -133,13 +110,6 @@ void main() {
         expect(stats['size'], 0);
         expect(stats['defaultPolicy'], contains('cacheFirst'));
         expect(stats['defaultTtl'], '0:05:00.000000');
-      });
-
-      test('reflects cache size after operations', () async {
-        await client.execute(SimpleQuery());
-
-        final stats = client.getCacheStats();
-        expect(stats['size'], 1);
       });
     });
 

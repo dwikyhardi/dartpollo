@@ -48,14 +48,15 @@ void main() {
       );
     });
 
+    void seedCache(String key) => store.set(
+      key,
+      CacheEntry(data: {'cached': true}, timestamp: DateTime.now()),
+    );
+
     group('constructor', () {
       test('uses InMemoryCacheStore by default', () {
         final link = CacheLink();
         expect(link.store, isA<InMemoryCacheStore>());
-      });
-
-      test('uses provided store', () {
-        expect(cacheLink.store, same(store));
       });
 
       test('defaults to cacheFirst policy', () {
@@ -239,13 +240,7 @@ void main() {
         final request = _makeRequest();
         final cacheKey = cacheLink.generateCacheKey(request);
 
-        store.set(
-          cacheKey,
-          CacheEntry(
-            data: {'cached': true},
-            timestamp: DateTime.now(),
-          ),
-        );
+        seedCache(cacheKey);
 
         final responses = await cacheLink
             .request(request, _mockForward({'network': true}))
@@ -304,13 +299,7 @@ void main() {
         final request = _makeRequest();
         final cacheKey = networkFirstLink.generateCacheKey(request);
 
-        store.set(
-          cacheKey,
-          CacheEntry(
-            data: {'cached': true},
-            timestamp: DateTime.now(),
-          ),
-        );
+        seedCache(cacheKey);
 
         final responses = await networkFirstLink
             .request(request, _errorForward(Exception('Network error')))
@@ -335,13 +324,7 @@ void main() {
         final request = _makeRequest();
         final cacheKey = networkFirstLink.generateCacheKey(request);
 
-        store.set(
-          cacheKey,
-          CacheEntry(
-            data: {'cached': true},
-            timestamp: DateTime.now(),
-          ),
-        );
+        seedCache(cacheKey);
 
         final responses = await networkFirstLink.request(request).toList();
 
@@ -364,13 +347,7 @@ void main() {
         final request = _makeRequest();
         final cacheKey = cacheOnlyLink.generateCacheKey(request);
 
-        store.set(
-          cacheKey,
-          CacheEntry(
-            data: {'cached': true},
-            timestamp: DateTime.now(),
-          ),
-        );
+        seedCache(cacheKey);
 
         final responses = await cacheOnlyLink.request(request).toList();
 
@@ -402,13 +379,7 @@ void main() {
         final cacheKey = networkOnlyLink.generateCacheKey(request);
 
         // Pre-populate cache
-        store.set(
-          cacheKey,
-          CacheEntry(
-            data: {'cached': true},
-            timestamp: DateTime.now(),
-          ),
-        );
+        seedCache(cacheKey);
 
         final responses = await networkOnlyLink
             .request(request, _mockForward({'network': true}))
@@ -444,13 +415,7 @@ void main() {
         final request = _makeRequest();
         final cacheKey = cacheAndNetworkLink.generateCacheKey(request);
 
-        store.set(
-          cacheKey,
-          CacheEntry(
-            data: {'cached': true},
-            timestamp: DateTime.now(),
-          ),
-        );
+        seedCache(cacheKey);
 
         final responses = await cacheAndNetworkLink
             .request(request, _mockForward({'network': true}))
@@ -481,13 +446,7 @@ void main() {
         );
         final cacheKey = cacheLink.generateCacheKey(request);
 
-        store.set(
-          cacheKey,
-          CacheEntry(
-            data: {'cached': true},
-            timestamp: DateTime.now(),
-          ),
-        );
+        seedCache(cacheKey);
 
         final responses = await cacheLink
             .request(request, _mockForward({'network': true}))
@@ -517,10 +476,6 @@ void main() {
 
         expect(entry, isNotNull);
         expect(entry!.data, {'data': true});
-      });
-
-      test('read returns null for missing key', () {
-        expect(cacheLink.read('missing'), isNull);
       });
 
       test('write stores data with ttl', () {

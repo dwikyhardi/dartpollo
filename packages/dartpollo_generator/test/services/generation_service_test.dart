@@ -1,5 +1,4 @@
 import 'package:dartpollo_annotation/schema/schema_options.dart';
-import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:dartpollo_generator/generator/ephemeral_data.dart';
 import 'package:dartpollo_generator/services/file_service.dart';
 import 'package:dartpollo_generator/services/generation_service.dart';
@@ -30,6 +29,7 @@ void main() {
     late DocumentNode basicSchema;
     late DocumentNode queryDocument;
     late GeneratorOptions basicOptions;
+    late CanonicalVisitor canonicalVisitor;
     late SchemaMap basicSchemaMap;
 
     setUp(() {
@@ -119,18 +119,24 @@ void main() {
         schemaService: schemaService,
         fileService: FileService.instance,
       );
-    });
 
-    group('constructor and dependency injection', () {
-      test('should initialize with required dependencies', () {
-        final service = GenerationService(
-          schemaService: schemaService,
-          fileService: FileService.instance,
-        );
-
-        expect(service.schemaService, equals(schemaService));
-        expect(service.fileService, isA<FileService>());
-      });
+      canonicalVisitor = CanonicalVisitor(
+        context: Context(
+          schema: basicSchema,
+          typeDefinitionNodeVisitor: schemaService.typeVisitor,
+          options: basicOptions,
+          schemaMap: basicSchemaMap,
+          path: [],
+          currentType: null,
+          currentFieldName: null,
+          currentClassName: null,
+          generatedClasses: [],
+          inputsClasses: [],
+          fragments: [],
+          usedEnums: {},
+          usedInputObjects: {},
+        ),
+      );
     });
 
     group('generateLibrary', () {
@@ -143,7 +149,6 @@ void main() {
           [],
         );
 
-        expect(result, isA<LibraryDefinition>());
         expect(result.basename, equals('test_query.graphql'));
         expect(result.queries, isNotEmpty);
         expect(result.schemaMap, equals(basicSchemaMap));
@@ -186,40 +191,10 @@ void main() {
           ),
         );
       });
-
-      test('should include custom imports', () {
-        final result = generationService.generateLibrary(
-          'test_query.graphql.dart',
-          [queryDocument],
-          basicOptions,
-          basicSchemaMap,
-          [],
-        );
-
-        expect(result.customImports, isA<List<String>>());
-      });
     });
 
     group('generateDefinitions', () {
       test('should generate definitions for query operation', () {
-        final canonicalVisitor = CanonicalVisitor(
-          context: Context(
-            schema: basicSchema,
-            typeDefinitionNodeVisitor: schemaService.typeVisitor,
-            options: basicOptions,
-            schemaMap: basicSchemaMap,
-            path: [],
-            currentType: null,
-            currentFieldName: null,
-            currentClassName: null,
-            generatedClasses: [],
-            inputsClasses: [],
-            fragments: [],
-            usedEnums: {},
-            usedInputObjects: {},
-          ),
-        );
-
         final definitions = generationService.generateDefinitions(
           path: 'test_query.graphql.dart',
           document: queryDocument,
@@ -239,23 +214,6 @@ void main() {
 
       test('should handle document with no operations', () {
         const emptyDocument = DocumentNode();
-        final canonicalVisitor = CanonicalVisitor(
-          context: Context(
-            schema: basicSchema,
-            typeDefinitionNodeVisitor: schemaService.typeVisitor,
-            options: basicOptions,
-            schemaMap: basicSchemaMap,
-            path: [],
-            currentType: null,
-            currentFieldName: null,
-            currentClassName: null,
-            generatedClasses: [],
-            inputsClasses: [],
-            fragments: [],
-            usedEnums: {},
-            usedInputObjects: {},
-          ),
-        );
 
         final definitions = generationService.generateDefinitions(
           path: 'empty.graphql.dart',

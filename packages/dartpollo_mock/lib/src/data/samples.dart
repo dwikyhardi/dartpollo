@@ -33,16 +33,7 @@ class Sample {
   late final String words =
       '${adjectives[mix(seed, 1) % adjectives.length]} '
       '${nouns[(index * 3 + mix(seed, 2)) % nouns.length]}';
-  late final ({
-    String city,
-    String region,
-    String country,
-    String code,
-    String zone,
-    double latitude,
-    double longitude,
-  })
-  place = places[mix(seed, 3) % places.length];
+  late final Place place = places[mix(seed, 3) % places.length];
 
   late final DateTime created = now.subtract(
     Duration(minutes: 60 + mix(seed, 4) % (700 * 24 * 60)),

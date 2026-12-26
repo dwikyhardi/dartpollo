@@ -54,8 +54,9 @@ class CacheLink extends Link {
 
   @override
   Stream<Response> request(Request request, [NextLink? forward]) async* {
-    final policy = _getPolicyFromContext(request.context) ?? defaultPolicy;
-    final ttl = _getTtlFromContext(request.context) ?? defaultTtl;
+    final policy =
+        request.context.entry<CachePolicyEntry>()?.policy ?? defaultPolicy;
+    final ttl = request.context.entry<CacheTtlEntry>()?.ttl ?? defaultTtl;
     final String cacheKey;
     try {
       cacheKey = generateCacheKey(request);
@@ -238,18 +239,6 @@ class CacheLink extends Link {
     final data = response.data;
     if (data == null || (response.errors?.isNotEmpty ?? false)) return;
     write(cacheKey, data, ttl: ttl);
-  }
-
-  /// Extracts cache policy from request context.
-  CachePolicy? _getPolicyFromContext(Context context) {
-    final entry = context.entry<CachePolicyEntry>();
-    return entry?.policy;
-  }
-
-  /// Extracts TTL from request context.
-  Duration? _getTtlFromContext(Context context) {
-    final entry = context.entry<CacheTtlEntry>();
-    return entry?.ttl;
   }
 
   /// Reads a cache entry directly by key.

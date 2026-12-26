@@ -35,7 +35,6 @@ void main() {
             {
               'schema': 'api.schema.graphql',
               'queries_glob': 'queries/**.graphql',
-              'output': 'lib/query.graphql.dart',
               'naming_scheme': 'pathedWithTypes',
               'convert_enum_to_string': true,
             },

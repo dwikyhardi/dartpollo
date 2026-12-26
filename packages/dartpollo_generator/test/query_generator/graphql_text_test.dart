@@ -1,10 +1,8 @@
-import 'package:build/build.dart';
-import 'package:build_test/build_test.dart';
-import 'package:dartpollo_generator/builder.dart';
 import 'package:dartpollo_generator/generator/graphql_source.dart';
 import 'package:dartpollo_generator/generator/helpers.dart';
-import 'package:gql/ast.dart';
 import 'package:test/test.dart';
+
+import '../helpers.dart';
 
 /// GraphQL text in a schema, with the value the GraphQL spec gives it.
 const _cases = <String, String>{
@@ -21,39 +19,6 @@ const _cases = <String, String>{
   '"""   only"""': '   only',
 };
 
-Future<String> _generate(Map<String, String> assets) async {
-  late String generated;
-  await testBuilder(
-    graphQLQueryBuilder(
-      const BuilderOptions({
-        'schema_mapping': [
-          {
-            'schema': 'api.schema.graphql',
-            'queries_glob': 'queries/**.graphql',
-          },
-        ],
-      }),
-    ),
-    assets,
-    outputs: {
-      'a|lib/__generated__/**.graphql.dart': decodedMatches(
-        predicate<String>((text) {
-          generated = text;
-          return true;
-        }),
-      ),
-    },
-  );
-  return generated;
-}
-
-class _Texts extends RecursiveVisitor {
-  final texts = <String>[];
-
-  @override
-  void visitStringValueNode(StringValueNode node) => texts.add(node.value);
-}
-
 void main() {
   test('text in an operation has the value the GraphQL spec gives it', () {
     final sources = _cases.keys.toList();
@@ -65,7 +30,7 @@ void main() {
     ].join('\n');
 
     expect(
-      (_Texts()..visitDocumentNode(parseGraphQL(source))).texts,
+      (Texts()..visitDocumentNode(parseGraphQL(source))).texts,
       _cases.values,
     );
     final repaired = repairStrings(source);
@@ -75,7 +40,7 @@ void main() {
 
   test('text in a schema has the value the GraphQL spec gives it', () async {
     final sources = _cases.keys.toList();
-    final generated = await _generate({
+    final generated = await generateText({
       'a|api.schema.graphql': [
         'type Query {',
         for (var i = 0; i < sources.length; i++)
@@ -99,7 +64,7 @@ void main() {
   });
 
   test('a non-null variable with a default value is optional', () async {
-    final generated = await _generate({
+    final generated = await generateText({
       'a|api.schema.graphql': '''
         type Query { f(a: Int, b: Int, c: [Int!], d: Int): Int }
       ''',

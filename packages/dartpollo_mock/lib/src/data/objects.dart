@@ -32,9 +32,6 @@ class MockObject {
   /// Whether [fixed] uses the names of the response instead of field names.
   final bool byResponse;
 
-  bool isSame(MockObject? other) =>
-      other != null && other.type == type && other.id == id;
-
   @override
   String toString() => '$type $id';
 }
@@ -81,7 +78,6 @@ class Objects {
   static const _connectionSize = 20;
   static final _query = RegExp(r'^(?:[^%]|%[0-9A-Fa-f]{2})*$');
 
-  /// How many steps one field of the limit pays for.
   final Model model;
   final MockStore store;
 

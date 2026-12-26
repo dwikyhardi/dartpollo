@@ -1,6 +1,5 @@
 import { readFile, stat } from 'node:fs/promises';
 import { createServer as createHttpServer, type RequestListener } from 'node:http';
-import { createServer as createHttpsServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
 import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,9 +23,7 @@ export interface SiteServer {
 export const siteDirectory = resolve(process.env.SITE_DIR ?? fileURLToPath(new URL('../dist', import.meta.url)));
 
 /** Serves a built site the way GitHub Pages does, on a free local port. */
-export async function serveSite(
-  { directory = siteDirectory, tls }: { directory?: string; tls?: { key: string; cert: string } } = {},
-): Promise<SiteServer> {
+export async function serveSite(directory = siteDirectory): Promise<SiteServer> {
   const root = resolve(directory);
   const listener: RequestListener = async (request, response) => {
     const answer = (status: number, headers = {}, body: string | Buffer = '') => response.writeHead(status, headers).end(body);
@@ -44,10 +41,10 @@ export async function serveSite(
       answer(404);
     }
   };
-  const server = tls ? createHttpsServer(tls, listener) : createHttpServer(listener);
+  const server = createHttpServer(listener);
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
   return {
-    url: `${tls ? 'https' : 'http'}://127.0.0.1:${(server.address() as AddressInfo).port}${base}`,
+    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}${base}`,
     close: () => new Promise((done) => {
       server.close(() => done());
       server.closeAllConnections();

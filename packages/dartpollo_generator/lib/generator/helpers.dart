@@ -71,17 +71,6 @@ List<String> dartKeywords = const [
   'static',
 ];
 
-Iterable<T> _removeDuplicatedBy<T, U>(
-  Iterable<T> list,
-  IterableFunction<T, U> fn,
-) {
-  final values = <U, bool>{};
-  return list.where((i) {
-    final value = fn(i);
-    return values.update(value, (_) => false, ifAbsent: () => true);
-  }).toList();
-}
-
 /// normalizes name
 /// _variable => $variable
 /// __typename => $$typename
@@ -104,19 +93,6 @@ String normalizeName(String name) {
   return name;
 }
 
-Iterable<T> _mergeDuplicatesBy<T, U>(
-  Iterable<T> list,
-  IterableFunction<T, U> fn,
-  MergeAbleFunction<T> mergeFn,
-) {
-  final values = <U, T>{};
-  for (final i in list) {
-    final value = fn(i);
-    values.update(value, (oldI) => mergeFn(oldI, i), ifAbsent: () => i);
-  }
-  return values.values.toList();
-}
-
 /// Merge multiple values from an iterable given a predicate without modifying
 /// the original iterable.
 extension ExtensionsOnIterable<T, U> on Iterable<T> {
@@ -125,12 +101,20 @@ extension ExtensionsOnIterable<T, U> on Iterable<T> {
   Iterable<T> mergeDuplicatesBy(
     IterableFunction<T, U> fn,
     MergeAbleFunction<T> mergeFn,
-  ) => _mergeDuplicatesBy(this, fn, mergeFn);
+  ) {
+    final values = <U, T>{};
+    for (final i in this) {
+      values.update(fn(i), (oldI) => mergeFn(oldI, i), ifAbsent: () => i);
+    }
+    return values.values.toList();
+  }
 
   /// Remove duplicated values from an iterable given a predicate without
   /// modifying the original iterable.
-  Iterable<T> removeDuplicatedBy(IterableFunction<T, U> fn) =>
-      _removeDuplicatedBy(this, fn);
+  Iterable<T> removeDuplicatedBy(IterableFunction<T, U> fn) {
+    final seen = <U>{};
+    return where((i) => seen.add(fn(i))).toList();
+  }
 }
 
 /// Check if [obj] has value (isn't null or empty).

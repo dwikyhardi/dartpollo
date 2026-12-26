@@ -27,41 +27,11 @@ class EnumGenerator {
   /// forward compatibility when the GraphQL schema evolves and new enum
   /// values are added on the server side. The client can gracefully handle
   /// these unknown values instead of failing to deserialize.
-  ///
-  /// Example usage in generated code:
-  /// ```dart
-  /// enum UserRole {
-  ///   ADMIN,
-  ///   USER,
-  ///   UNKNOWN, // This value
-  /// }
-  /// ```
   static final EnumValueDefinition unknownEnumValue = EnumValueDefinition(
     name: EnumValueName(name: 'UNKNOWN'),
   );
 
   /// Generates a complete enum definition from a GraphQL enum type definition.
-  ///
-  /// This method processes a GraphQL enum type definition node and creates
-  /// a corresponding Dart enum definition with all enum values, including
-  /// the automatic UNKNOWN value for forward compatibility.
-  ///
-  /// The generated enum includes:
-  /// - All enum values from the GraphQL schema
-  /// - Proper Dart naming conventions (converted from GraphQL naming)
-  /// - An UNKNOWN value for handling server-side schema evolution
-  /// - Support for deprecated enum values with appropriate annotations
-  ///
-  /// [node] The GraphQL enum type definition node to process
-  /// [context] The generation context containing schema and configuration
-  ///
-  /// Returns an [EnumDefinition] representing the complete Dart enum
-  ///
-  /// Example:
-  /// ```dart
-  /// final enumDef = EnumGenerator.generateEnum(enumNode, context);
-  /// // Generates: enum UserRole { ADMIN, USER, UNKNOWN }
-  /// ```
   static EnumDefinition generateEnum(
     EnumTypeDefinitionNode node,
     Context context,
@@ -148,10 +118,9 @@ class EnumGenerator {
     required Map<String, String> jsonKeyAnnotation,
   }) {
     if (fieldType is ListTypeNode) {
-      final innerDartTypeName = dartTypeName;
-      if (innerDartTypeName is ListOfTypeName) {
+      if (dartTypeName is ListOfTypeName) {
         jsonKeyAnnotation['unknownEnumValue'] =
-            '${innerDartTypeName.typeName.dartTypeSafe}.${unknownEnumValue.name.namePrintable}';
+            '${dartTypeName.typeName.dartTypeSafe}.${unknownEnumValue.name.namePrintable}';
       }
     } else {
       jsonKeyAnnotation['unknownEnumValue'] =

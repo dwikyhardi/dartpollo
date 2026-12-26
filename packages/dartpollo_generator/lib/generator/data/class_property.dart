@@ -118,15 +118,11 @@ class ListOfTypeName extends TypeName with DataPrinter {
   /// Instantiate a type name definition.
   ListOfTypeName({
     required this.typeName,
-    this.isNonNull = true,
-  }) : super(name: typeName.name, isNonNull: isNonNull);
+    super.isNonNull = true,
+  }) : super(name: typeName.name);
 
   /// Internal type name
   final TypeName typeName;
-
-  /// If this list type is non-null
-  @override
-  final bool isNonNull;
 
   @override
   Map<String, Object> get namedProps => {

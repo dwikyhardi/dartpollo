@@ -7,5 +7,3 @@ builders:
     build_to: source
     applies_builders: [ 'json_serializable|json_serializable' ]
     runs_before: [ 'json_serializable' ]
-    # Add incremental build optimizations
-    required_inputs: [ '**.graphql', '**.gql' ]

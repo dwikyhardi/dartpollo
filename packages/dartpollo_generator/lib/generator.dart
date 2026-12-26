@@ -136,8 +136,6 @@ Iterable<QueryDefinition> generateDefinitions({
   );
 }
 
-// Removed _extractCustomImports - now handled by SchemaService.extractCustomImports
-
 /// Creates a class property object from GraphQL field information.
 ///
 /// This function analyzes a GraphQL field and creates the corresponding
@@ -240,7 +238,7 @@ Make sure your query is correct and your schema is updated.''',
       fieldDirectives: regularInputField.directives,
       context: context,
     );
-  } else if (regularField != null) {
+  } else {
     // Use ClassGenerator for regular object fields
     return ClassGenerator.createClassProperty(
       fieldName: fieldName,
@@ -250,10 +248,6 @@ Make sure your query is correct and your schema is updated.''',
       context: context,
       onNewClassFound: onNewClassFound ?? (_) {},
       markAsUsed: markAsUsed,
-    );
-  } else {
-    throw Exception(
-      '''Unable to determine field type for $fieldName in ${context.currentType?.name.value}''',
     );
   }
 }

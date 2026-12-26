@@ -423,6 +423,13 @@ class InputValues {
 bool _isWhole(num value) =>
     value is int || (value.isFinite && value == value.truncateToDouble());
 
+num? _asNumber(Object value) => switch (value) {
+  num() => value,
+  bool() => value ? 1 : 0,
+  String() => num.tryParse(value.trim()),
+  _ => null,
+};
+
 /// Converts a resolved value for the response. Throws a message string when it
 /// does not fit [type].
 Object coerceOutput(SchemaType type, Object value) {
@@ -434,12 +441,7 @@ Object coerceOutput(SchemaType type, Object value) {
   }
   switch (type.name) {
     case 'Int':
-      final number = switch (value) {
-        num() => value,
-        bool() => value ? 1 : 0,
-        String() => num.tryParse(value.trim()),
-        _ => null,
-      };
+      final number = _asNumber(value);
       if (number == null || !_isWhole(number)) {
         throw OutputError(
           'Int cannot represent non-integer value: ${inspect(value)}',
@@ -453,12 +455,7 @@ Object coerceOutput(SchemaType type, Object value) {
       }
       return number.toInt();
     case 'Float':
-      final number = switch (value) {
-        num() => value,
-        bool() => value ? 1 : 0,
-        String() => num.tryParse(value.trim()),
-        _ => null,
-      };
+      final number = _asNumber(value);
       if (number == null || !number.isFinite) {
         throw OutputError(
           'Float cannot represent non numeric value: ${inspect(value)}',

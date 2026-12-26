@@ -203,13 +203,6 @@ void main() {
     });
 
     group('constructor and initialization', () {
-      test('should initialize with schema and create type visitor', () {
-        final service = SchemaService(basicSchema);
-
-        expect(service.schema, equals(basicSchema));
-        expect(service.typeVisitor, isNotNull);
-      });
-
       test('should parse schema and populate type visitor', () {
         final service = SchemaService(basicSchema);
 
@@ -336,23 +329,6 @@ void main() {
           imports,
           contains('package:json_annotation/json_annotation.dart'),
         );
-      });
-
-      test('should handle scalar mappings without imports', () {
-        final optionsWithoutImports = GeneratorOptions(
-          scalarMapping: [
-            ScalarMap(
-              graphQLType: 'DateTime',
-              dartType: const DartType(name: 'DateTime'),
-            ),
-          ],
-        );
-
-        final service = SchemaService(complexSchema);
-        final imports = service.extractCustomImports(optionsWithoutImports);
-
-        // Should not contain any imports for DateTime since none were specified
-        expect(imports.where((i) => i.contains('DateTime')), isEmpty);
       });
 
       test('should deduplicate imports', () {

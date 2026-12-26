@@ -593,7 +593,7 @@ class Mutations {
         changed = objects.object(type, id, fixed: values);
       }
     } else {
-      final found = _existing(objects, root, plan, args);
+      final found = _existing(objects, plan, args);
       if (plan.action == MutationAction.delete) {
         // Its values are still needed for the result.
         changed = objects.object(
@@ -660,7 +660,6 @@ class Mutations {
 
   MockObject _existing(
     Objects objects,
-    MockObject root,
     MutationPlan plan,
     Map<String, Object?> args,
   ) {

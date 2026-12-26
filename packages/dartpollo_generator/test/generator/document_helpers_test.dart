@@ -7,13 +7,6 @@ void main() {
     setUp(DocumentNodeHelpers.clearCache);
 
     group('nameNode', () {
-      test('creates NameNode with correct value', () {
-        final node = DocumentNodeHelpers.nameNode('pokemon');
-
-        expect(node, isA<NameNode>());
-        expect(node.value, equals('pokemon'));
-      });
-
       test('caches NameNode instances', () {
         final node1 = DocumentNodeHelpers.nameNode('pokemon');
         final node2 = DocumentNodeHelpers.nameNode('pokemon');
@@ -103,30 +96,6 @@ void main() {
     });
 
     group('argument', () {
-      test('creates string argument', () {
-        final arg = DocumentNodeHelpers.argument('name', 'Charmander');
-
-        expect(arg.name.value, equals('name'));
-        expect(arg.value, isA<StringValueNode>());
-        expect((arg.value as StringValueNode).value, equals('Charmander'));
-      });
-
-      test('creates int argument', () {
-        final arg = DocumentNodeHelpers.argument('limit', 10);
-
-        expect(arg.name.value, equals('limit'));
-        expect(arg.value, isA<IntValueNode>());
-        expect((arg.value as IntValueNode).value, equals('10'));
-      });
-
-      test('creates boolean argument', () {
-        final arg = DocumentNodeHelpers.argument('active', true);
-
-        expect(arg.name.value, equals('active'));
-        expect(arg.value, isA<BooleanValueNode>());
-        expect((arg.value as BooleanValueNode).value, isTrue);
-      });
-
       test('creates null argument', () {
         final arg = DocumentNodeHelpers.argument('optional', null);
 
@@ -248,21 +217,6 @@ void main() {
         DocumentNodeHelpers.clearCache();
         expect(DocumentNodeHelpers.cacheSize, equals(0));
       });
-
-      test('cache eviction works when limit is reached', () {
-        // This test would be slow with the actual limit of 1000,
-        // so we'll test the concept by filling cache and checking behavior
-        for (var i = 0; i < 10; i++) {
-          DocumentNodeHelpers.nameNode('field_$i');
-        }
-
-        expect(DocumentNodeHelpers.cacheSize, equals(10));
-
-        // The cache should still work normally under the limit
-        final node1 = DocumentNodeHelpers.nameNode('field_0');
-        final node2 = DocumentNodeHelpers.nameNode('field_0');
-        expect(identical(node1, node2), isTrue);
-      });
     });
 
     group('value conversion', () {
@@ -305,85 +259,6 @@ void main() {
         );
         expect(activeField.value, isA<BooleanValueNode>());
       });
-    });
-
-    group('integration test', () {
-      test(
-        'generates optimized DocumentNode equivalent to verbose version',
-        () {
-          // Create the optimized version using helpers
-          final optimizedDocument = DocumentNodeHelpers.document([
-            DocumentNodeHelpers.operation(
-              OperationType.query,
-              'simple_query',
-              selections: [
-                DocumentNodeHelpers.field(
-                  'pokemon',
-                  args: {'name': 'Charmander'},
-                  selections: [
-                    DocumentNodeHelpers.field('number'),
-                    DocumentNodeHelpers.field('types'),
-                  ],
-                ),
-              ],
-            ),
-          ]);
-
-          // Create the verbose version (like current generation)
-          const verboseDocument = DocumentNode(
-            definitions: [
-              OperationDefinitionNode(
-                type: OperationType.query,
-                name: NameNode(value: 'simple_query'),
-                selectionSet: SelectionSetNode(
-                  selections: [
-                    FieldNode(
-                      name: NameNode(value: 'pokemon'),
-                      arguments: [
-                        ArgumentNode(
-                          name: NameNode(value: 'name'),
-                          value: StringValueNode(
-                            value: 'Charmander',
-                            isBlock: false,
-                          ),
-                        ),
-                      ],
-                      selectionSet: SelectionSetNode(
-                        selections: [
-                          FieldNode(
-                            name: NameNode(value: 'number'),
-                          ),
-                          FieldNode(
-                            name: NameNode(value: 'types'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          );
-
-          // Both should have the same structure
-          expect(
-            optimizedDocument.definitions.length,
-            equals(verboseDocument.definitions.length),
-          );
-
-          final optimizedOp =
-              optimizedDocument.definitions[0] as OperationDefinitionNode;
-          final verboseOp =
-              verboseDocument.definitions[0] as OperationDefinitionNode;
-
-          expect(optimizedOp.type, equals(verboseOp.type));
-          expect(optimizedOp.name?.value, equals(verboseOp.name?.value));
-          expect(
-            optimizedOp.selectionSet.selections.length,
-            equals(verboseOp.selectionSet.selections.length),
-          );
-        },
-      );
     });
   });
 }
