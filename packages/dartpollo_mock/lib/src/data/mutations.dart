@@ -712,7 +712,9 @@ class Mutations {
       final name = input.field.name;
       if (!_has(args, input.path)) {
         // What was left out of a new object is empty, not invented.
-        if (isNew && !input.field.type.isNonNull) {
+        if (isNew &&
+            !input.field.type.isNonNull &&
+            _moment(objects, input.field, isNew: isNew) == null) {
           values.putIfAbsent(name, () => null);
         }
         continue;

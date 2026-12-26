@@ -309,4 +309,28 @@ void main() {
       expect(mock.ids('Money').toSet(), hasLength(25), reason: '$key $id');
     }
   });
+
+  test('a new object gets the time that the input left out', () async {
+    final mock = MockApi('''
+      scalar DateTime
+      type Query { notes: [Note!]! }
+      type Note { id: ID! title: String createdAt: DateTime updatedAt: DateTime }
+      input NoteInput { title: String createdAt: DateTime updatedAt: DateTime }
+      type Mutation { createNote(input: NoteInput!): Note! }
+    ''').link();
+    Future<Object?> create(String input) async => (await mock.ask(
+      'mutation { createNote(input: {$input}) { title createdAt updatedAt } }',
+    ))['createNote'];
+
+    expect(await create(''), {
+      'title': null,
+      'createdAt': '2026-01-01T00:00:01Z',
+      'updatedAt': '2026-01-01T00:00:01Z',
+    });
+    expect(await create('createdAt: null, updatedAt: "2020-01-01T00:00:00Z"'), {
+      'title': null,
+      'createdAt': null,
+      'updatedAt': '2020-01-01T00:00:00Z',
+    });
+  });
 }
