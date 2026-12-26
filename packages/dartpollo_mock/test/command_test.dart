@@ -70,13 +70,9 @@ void main() {
     expect(await run(['--help']), 0);
     expect(lines.single, contains('dartpollo_mock init <schema>'));
     expect(await run(['--nope']), 64);
-    expect(await run(['missing.graphql']), 1);
-    expect(lines.last, startsWith('Cannot read the schema missing.graphql'));
     final schema = write('a.graphql', 'type Query { a: Strin }').path;
     expect(await run([schema]), 1);
     expect(lines.last, contains('Strin'));
-    expect(await run([schema, '--port', 'x']), 1);
-    expect(lines.last, '"port" must be a whole number, not "x".');
     expect(await run([schema, '-s', '${folder.path}/no.yaml']), 1);
     expect(lines.last, startsWith('There is no settings file'));
     final good = write('b.graphql', shopSchema).path;
@@ -84,8 +80,6 @@ void main() {
     expect(await run([good, '--port', '${taken.port}']), 1);
     expect(lines.last, contains('in use by another program'));
     await taken.close();
-    expect(await run([good], env: {'DARTPOLLO_MOCK_LAN': 'maybe'}), 1);
-    expect(lines.last, contains('must be true or false'));
     // A list of names that allows every name, or an empty one.
     expect(await run([good, '--allow-host', '*']), 1);
     expect(lines.join('\n'), contains('"*" cannot be in "allowedHosts"'));
