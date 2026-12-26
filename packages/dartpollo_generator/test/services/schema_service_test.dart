@@ -322,7 +322,7 @@ void main() {
         final service = SchemaService(complexSchema);
 
         final imports = service.extractCustomImports(customScalarOptions);
-        expect(imports, isNotEmpty);
+        expect(imports, hasLength(3));
         expect(imports, contains('dart:core'));
         expect(imports, contains('dart:convert'));
         expect(
@@ -356,18 +356,6 @@ void main() {
 
         // Should contain only one instance of 'dart:core'
         expect(imports.where((i) => i == 'dart:core').length, equals(1));
-      });
-
-      test('should only process scalar types from schema', () {
-        final service = SchemaService(complexSchema);
-
-        final imports = service.extractCustomImports(customScalarOptions);
-
-        // Should only process DateTime and JSON scalars, not object types like User
-        expect(
-          imports.length,
-          equals(3),
-        ); // dart:core, dart:convert, json_annotation
       });
     });
 

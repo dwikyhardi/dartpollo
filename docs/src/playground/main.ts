@@ -109,8 +109,7 @@ let outdated = false;
 let unsaved = false;
 /** Changes when other work replaces everything on the page. */
 let workNumber = 0;
-/** True while a shared version waits for a choice, so nothing overwrites the saved work. */
-let paused = false;
+/** Set while a shared version waits for a choice, so nothing overwrites the saved work. */
 let ownWork: Work | null = null;
 
 function changed(generates = true): void {
@@ -142,7 +141,7 @@ function keep(): void {
   timer = undefined;
   const work = collect();
   exampleSelect.value = matchingExample(work)?.id ?? '';
-  if (!unsaved || paused) return;
+  if (!unsaved || ownWork) return;
   unsaved = false;
   const saved = saveWork(work);
   if (!saved) warn('Not saved: the browser blocks storage, or this is too large for it.');
@@ -610,23 +609,24 @@ function closeNotice(): void {
 
 /** Shows [lines], and the choice between the shared and the own version while that is open. */
 function showNotice(lines: string[]): void {
+  const own = ownWork;
   const settle = (action: () => void) => () => {
-    paused = false;
+    ownWork = null;
     closeNotice();
     action();
   };
-  const all = paused
+  const all = own
     ? [...lines, 'Your own work is still saved. Keep this version replaces it; until you choose, changes here are not saved.']
     : lines;
   $('notice-text').replaceChildren(...all.map((line) => h('p', {}, line)));
   $('notice-actions').replaceChildren(
-    ...(paused
+    ...(own
       ? [
           button('Keep this version', settle(() => {
             unsaved = true;
             keep();
           })),
-          button('Back to my work', settle(() => setWork(ownWork!, true))),
+          button('Back to my work', settle(() => setWork(own, true))),
         ]
       : [button('Close', closeNotice)]),
   );
@@ -650,7 +650,6 @@ async function openLink(own: Work | null, notes: string[] = []): Promise<boolean
   const address = webAddress(shared.endpoint ?? '');
   keep();
   ownWork = own && !matchingExample(own) ? own : null;
-  paused = ownWork !== null;
   const { options, refused } = keepShaped(shared.options);
   // As the browser reads it: a look-alike letter shows up as xn--….
   setWork({ ...shared, options, variables: shared.variables ?? '', endpoint: address?.href ?? '', linkHost: address?.hostname }, true);
@@ -692,7 +691,7 @@ $('reset').addEventListener('click', async () => {
   headers.length = 0;
   showHeaders(headers, headersChanged);
   remember.checked = false;
-  paused = false;
+  ownWork = null;
   closeNotice();
   setWork(examples[0].work, false);
   announce('The playground was reset.');
@@ -759,7 +758,7 @@ $('share-copy').addEventListener('click', async () => {
   $('share-copied').textContent = copied ? 'Link copied.' : 'The browser did not allow copying. The link is selected: copy it yourself.';
 });
 
-addEventListener('hashchange', () => void openLink(paused ? ownWork : collect()));
+addEventListener('hashchange', () => void openLink(ownWork ?? collect()));
 
 selectInput('tab-operations');
 selectOutput('tab-dart');

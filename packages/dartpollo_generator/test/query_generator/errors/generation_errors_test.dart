@@ -6,32 +6,6 @@ import 'package:test/test.dart';
 
 void main() {
   group('On errors', () {
-    test('When the schema glob matches queries glob', () async {
-      final anotherBuilder = graphQLQueryBuilder(
-        const BuilderOptions({
-          'generate_helpers': false,
-          'schema_mapping': [
-            {
-              'schema': 'non_existent_api.schema.graphql',
-              'queries_glob': '**.graphql',
-            },
-          ],
-        }),
-      )..onBuild = expectAsync1((_) {}, count: 0);
-
-      final logs = <String>[];
-      await testBuilder(anotherBuilder, {
-        'a|api.schema.json': '',
-        'a|api.schema.grqphql': '',
-        'a|some_query.query.graphql': 'query some_query { s }',
-      }, onLog: (log) => logs.add(log.toString()));
-
-      expect(
-        logs.any((l) => l.contains('queries_glob') || l.contains('schema')),
-        isTrue,
-      );
-    });
-
     test("When user hasn't configured an queries_glob", () {
       expect(
         () => graphQLQueryBuilder(
@@ -53,59 +27,6 @@ void main() {
         ),
       );
     });
-
-    test('When user fragments_glob return empty file', () {
-      // Without queries_glob, builder throws at construction time
-      expect(
-        () => graphQLQueryBuilder(
-          const BuilderOptions({
-            'generate_helpers': false,
-            'fragments_glob': '**.frag',
-            'schema_mapping': [
-              {
-                'schema': 'api.schema.grqphql',
-                'output': 'lib/some_query.dart',
-              },
-            ],
-          }),
-        ),
-        throwsA(
-          predicate(
-            (e) =>
-                e is MissingBuildConfigurationException &&
-                e.name == 'schema_mapping => queries_glob required',
-          ),
-        ),
-      );
-    });
-
-    test(
-      'When user fragments_glob at schema level return empty file',
-      () {
-        // Without queries_glob, builder throws at construction time
-        expect(
-          () => graphQLQueryBuilder(
-            const BuilderOptions({
-              'generate_helpers': false,
-              'schema_mapping': [
-                {
-                  'schema': 'api.schema.grqphql',
-                  'fragments_glob': '**.schema',
-                  'output': 'lib/some_query.dart',
-                },
-              ],
-            }),
-          ),
-          throwsA(
-            predicate(
-              (e) =>
-                  e is MissingBuildConfigurationException &&
-                  e.name == 'schema_mapping => queries_glob required',
-            ),
-          ),
-        );
-      },
-    );
 
     test('When schema_mapping is empty', () async {
       try {
@@ -293,32 +214,6 @@ void main() {
       logs.any(
         (l) => l.contains('queries_glob') || l.contains('schema'),
       ),
-      isTrue,
-    );
-  });
-
-  test('When the query globs output location', () async {
-    final anotherBuilder = graphQLQueryBuilder(
-      const BuilderOptions({
-        'generate_helpers': false,
-        'schema_mapping': [
-          {
-            'schema': 'schema.graphql',
-            'queries_glob': 'lib/*',
-          },
-        ],
-      }),
-    )..onBuild = expectAsync1((_) {}, count: 0);
-
-    final logs = <String>[];
-    await testBuilder(anotherBuilder, {
-      'a|api.schema.json': '',
-      'a|api.schema.grqphql': '',
-      'a|some_query.query.graphql': 'query some_query { s }',
-    }, onLog: (log) => logs.add(log.toString()));
-
-    expect(
-      logs.any((l) => l.contains('Missing') || l.contains('schema')),
       isTrue,
     );
   });

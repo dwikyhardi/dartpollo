@@ -177,24 +177,12 @@ class ClassGenerator {
 
     // Handle custom scalars
     if (nextType is ScalarTypeDefinitionNode) {
-      final scalar = gql.getSingleScalarMap(
-        context.options,
-        nextType.name.value,
+      addCustomScalarParsers(
+        fieldType: fieldType,
+        dartTypeName: dartTypeName,
+        context: context,
+        jsonKeyAnnotation: jsonKeyAnnotation,
       );
-
-      if (scalar?.customParserImport != null) {
-        final graphqlTypeName = gql.buildTypeName(
-          fieldType,
-          context.options,
-          dartType: false,
-          typeDefinitionNodeVisitor: context.typeDefinitionNodeVisitor,
-        );
-
-        jsonKeyAnnotation['fromJson'] =
-            'fromGraphQL${graphqlTypeName.parserSafe}ToDart${dartTypeName.parserSafe}';
-        jsonKeyAnnotation['toJson'] =
-            'fromDart${dartTypeName.parserSafe}ToGraphQL${graphqlTypeName.parserSafe}';
-      }
     }
     // Handle enums
     else if (nextType is EnumTypeDefinitionNode) {
@@ -223,24 +211,7 @@ class ClassGenerator {
     final annotations = <String>[];
 
     if (jsonKeyAnnotation.isNotEmpty) {
-      // Create the JSON key annotation string with consistent ordering
-      final orderedEntries = <String>[];
-      if (jsonKeyAnnotation.containsKey('name')) {
-        orderedEntries.add('name: ${jsonKeyAnnotation['name']}');
-      }
-      if (jsonKeyAnnotation.containsKey('unknownEnumValue')) {
-        orderedEntries.add(
-          'unknownEnumValue: ${jsonKeyAnnotation['unknownEnumValue']}',
-        );
-      }
-      // Add any other entries
-      for (final entry in jsonKeyAnnotation.entries) {
-        if (entry.key != 'name' && entry.key != 'unknownEnumValue') {
-          orderedEntries.add('${entry.key}: ${entry.value}');
-        }
-      }
-      final jsonKey = orderedEntries.join(', ');
-      annotations.add('JsonKey($jsonKey)');
+      annotations.add(jsonKeyString(jsonKeyAnnotation));
     }
     annotations.addAll(proceedDeprecated(fieldDirectives));
 
@@ -249,6 +220,53 @@ class ClassGenerator {
       name: name,
       annotations: annotations,
     );
+  }
+
+  /// Adds the custom scalar parsers of [fieldType] to [jsonKeyAnnotation].
+  static void addCustomScalarParsers({
+    required TypeNode fieldType,
+    required TypeName dartTypeName,
+    required Context context,
+    required Map<String, String> jsonKeyAnnotation,
+  }) {
+    final type = gql.getTypeByName(
+      context.typeDefinitionNodeVisitor,
+      fieldType,
+    );
+    final scalar = gql.getSingleScalarMap(context.options, type.name.value);
+    if (scalar?.customParserImport == null) return;
+
+    final graphqlTypeName = gql.buildTypeName(
+      fieldType,
+      context.options,
+      dartType: false,
+      typeDefinitionNodeVisitor: context.typeDefinitionNodeVisitor,
+    );
+
+    jsonKeyAnnotation['fromJson'] =
+        'fromGraphQL${graphqlTypeName.parserSafe}ToDart${dartTypeName.parserSafe}';
+    jsonKeyAnnotation['toJson'] =
+        'fromDart${dartTypeName.parserSafe}ToGraphQL${graphqlTypeName.parserSafe}';
+  }
+
+  /// The `JsonKey` annotation, with consistent ordering.
+  static String jsonKeyString(Map<String, String> jsonKeyAnnotation) {
+    final orderedEntries = <String>[];
+    if (jsonKeyAnnotation.containsKey('name')) {
+      orderedEntries.add('name: ${jsonKeyAnnotation['name']}');
+    }
+    if (jsonKeyAnnotation.containsKey('unknownEnumValue')) {
+      orderedEntries.add(
+        'unknownEnumValue: ${jsonKeyAnnotation['unknownEnumValue']}',
+      );
+    }
+    // Add any other entries
+    for (final entry in jsonKeyAnnotation.entries) {
+      if (entry.key != 'name' && entry.key != 'unknownEnumValue') {
+        orderedEntries.add('${entry.key}: ${entry.value}');
+      }
+    }
+    return 'JsonKey(${orderedEntries.join(', ')})';
   }
 
   /// Generate class annotations and metadata

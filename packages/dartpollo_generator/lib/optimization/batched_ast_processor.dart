@@ -243,13 +243,6 @@ class BatchedASTProcessor {
         final cached,
       ) when const ListEquality<DocumentNode>().equals(source, documents)) {
         _metrics.cacheHits++;
-        _logDebug(
-          'Cache hit for batch',
-          context: {
-            'batchKey': batchKey,
-            'documentCount': documents.length,
-          },
-        );
         return cached;
       }
 
@@ -358,20 +351,6 @@ class BatchedASTProcessor {
         },
       );
 
-      // Validate fragments
-      if (enableValidation) {
-        for (var i = 0; i < fragments.length; i++) {
-          final fragment = fragments[i];
-          if (fragment.name.value.isEmpty) {
-            throw BatchValidationError(
-              'Fragment at index $i has empty name',
-              'fragment_validation',
-              validationDetails: {'fragmentIndex': i},
-            );
-          }
-        }
-      }
-
       // Check if AppendTypename transformer is present
       final hasAppendTypename = _hasAppendTypenameTransformer(transformers);
 
@@ -394,16 +373,6 @@ class BatchedASTProcessor {
       final results = processedDocs
           .expand((doc) => doc.definitions.whereType<FragmentDefinitionNode>())
           .toList();
-
-      _logDebug(
-        'Fragment batch processing completed successfully',
-        context: {
-          'processedFragments': results.length,
-          'processingTimeMs': DateTime.now()
-              .difference(processingStart)
-              .inMilliseconds,
-        },
-      );
 
       return results;
     } catch (error) {
@@ -622,64 +591,6 @@ class BatchedASTProcessor {
     }
   }
 
-  /// Validate transformation correctness by comparing with expected results
-  void _validateTransformationCorrectness(
-    DocumentNode original,
-    DocumentNode transformed,
-    List<TransformingVisitor> transformers,
-    String documentName,
-  ) {
-    if (!enableValidation) return;
-
-    final validationStart = DateTime.now();
-
-    try {
-      // Basic structural validation
-      if (transformed.definitions.isEmpty && original.definitions.isNotEmpty) {
-        throw TransformationInconsistencyError(
-          'Transformation resulted in empty definitions',
-          documentName: documentName,
-        );
-      }
-
-      // Validate definition count consistency for non-modifying transformers
-      final modifyingTransformers = transformers.whereType<AppendTypename>();
-      if (modifyingTransformers.isEmpty) {
-        if (transformed.definitions.length != original.definitions.length) {
-          throw TransformationInconsistencyError(
-            'Definition count changed without modifying transformers',
-            documentName: documentName,
-            expectedResult: 'Definition count: ${original.definitions.length}',
-            actualResult: 'Definition count: ${transformed.definitions.length}',
-          );
-        }
-      }
-
-      _logDebug(
-        'Transformation correctness validation passed',
-        context: {
-          'documentName': documentName,
-          'originalDefinitions': original.definitions.length,
-          'transformedDefinitions': transformed.definitions.length,
-        },
-      );
-    } catch (e) {
-      _metrics.validationFailures++;
-      _logError(
-        'Transformation correctness validation failed',
-        e,
-        context: {
-          'documentName': documentName,
-        },
-      );
-      rethrow;
-    } finally {
-      _metrics.totalValidationTime += DateTime.now().difference(
-        validationStart,
-      );
-    }
-  }
-
   /// Attempt to recover from batch processing failures
   Future<List<DocumentNode>> _attemptBatchRecovery(
     List<DocumentNode> documents,
@@ -826,14 +737,6 @@ class BatchedASTProcessor {
     List<DocumentNode> documents,
     List<TransformingVisitor> transformers,
   ) async {
-    _logDebug(
-      'Processing batch with AppendTypename',
-      context: {
-        'documentCount': documents.length,
-        'transformerCount': transformers.length,
-      },
-    );
-
     final results = <DocumentNode>[];
 
     // Separate AppendTypename transformers from others for proper sequencing
@@ -846,8 +749,6 @@ class BatchedASTProcessor {
 
     for (var i = 0; i < documents.length; i++) {
       final doc = documents[i];
-      final documentName = 'document_$i';
-
       final docKey = _generateDocumentKey(doc);
       final cacheKey = '$docKey|${_generateTransformersKey(transformers)}';
 
@@ -868,40 +769,12 @@ class BatchedASTProcessor {
       // 2. Apply AppendTypename transformers last to ensure they work on the final structure
       var transformed = doc;
 
-      // Apply non-AppendTypename transformers first
       for (final transformer in otherTransformers) {
-        try {
-          transformed = _applyTransformerToDocument(transformed, transformer);
-        } catch (e) {
-          throw AppendTypenameProcessingError(
-            'Failed to apply transformer ${transformer.runtimeType}',
-            documentName: documentName,
-            originalError: e,
-          );
-        }
+        transformed = _applyTransformerToDocument(transformed, transformer);
       }
-
-      // Apply AppendTypename transformers last
       for (final transformer in appendTypenameTransformers) {
-        try {
-          transformed = _applyTransformerToDocument(transformed, transformer);
-        } catch (e) {
-          throw AppendTypenameProcessingError(
-            'Failed to apply AppendTypename transformer',
-            documentName: documentName,
-            originalError: e,
-          );
-        }
+        transformed = _applyTransformerToDocument(transformed, transformer);
       }
-
-      // Validate transformation result
-      _validateTransformationCorrectness(
-        doc,
-        transformed,
-        transformers,
-        documentName,
-      );
-
       _appendTypenameCache[cacheKey] = (doc, transformed);
       results.add(transformed);
     }
@@ -916,14 +789,6 @@ class BatchedASTProcessor {
     List<FragmentDefinitionNode> fragments,
     List<TransformingVisitor> transformers,
   ) async {
-    _logDebug(
-      'Processing fragments batch with AppendTypename',
-      context: {
-        'fragmentCount': fragments.length,
-        'transformerCount': transformers.length,
-      },
-    );
-
     final results = <FragmentDefinitionNode>[];
 
     // Separate AppendTypename transformers from others for proper sequencing
@@ -964,15 +829,6 @@ class BatchedASTProcessor {
             originalError: e,
           );
         }
-      }
-
-      // Validate fragment transformation result
-      if (enableValidation) {
-        _validateFragmentTransformationResult(
-          fragment,
-          transformed,
-          transformers,
-        );
       }
 
       _fragmentAppendTypenameCache[cacheKey] = (fragment, transformed);
@@ -1052,29 +908,6 @@ class BatchedASTProcessor {
     } catch (e) {
       throw AppendTypenameProcessingError(
         'Failed to apply transformer ${transformer.runtimeType} to fragment: $e',
-      );
-    }
-  }
-
-  /// Validate fragment transformation result
-  /// Ensures the transformation maintains fragment integrity
-  void _validateFragmentTransformationResult(
-    FragmentDefinitionNode original,
-    FragmentDefinitionNode transformed,
-    List<TransformingVisitor> transformers,
-  ) {
-    // Ensure fragment name is preserved
-    if (original.name.value != transformed.name.value) {
-      throw TransformationInconsistencyError(
-        'Fragment name changed during transformation: ${original.name.value} -> ${transformed.name.value}',
-      );
-    }
-
-    // Ensure type condition is preserved
-    if (original.typeCondition.on.name.value !=
-        transformed.typeCondition.on.name.value) {
-      throw TransformationInconsistencyError(
-        'Fragment type condition changed during transformation: ${original.typeCondition.on.name.value} -> ${transformed.typeCondition.on.name.value}',
       );
     }
   }

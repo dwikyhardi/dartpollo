@@ -1,4 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -37,7 +36,6 @@ void main() {
             createThing(input: CreateThingInput): CreateThingResponse
           }
         ''',
-        libraryDefinition: libraryDefinition,
         generatedFile: generatedFile,
       ),
     );
@@ -55,195 +53,71 @@ mutation createThing($createThingInput: CreateThingInput) {
 }
 ''';
 
-final LibraryDefinition libraryDefinition = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'CreateThing$_MutationRoot'),
-      operationName: r'createThing',
-      classes: [
-        ClassDefinition(
-          name: ClassName(
-            name: r'CreateThing$_MutationRoot$_CreateThingResponse$_Thing',
-          ),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r'id'),
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'message'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(
-            name: r'CreateThing$_MutationRoot$_CreateThingResponse',
-          ),
-          properties: [
-            ClassProperty(
-              type: TypeName(
-                name: r'CreateThing$_MutationRoot$_CreateThingResponse$_Thing',
-              ),
-              name: const ClassPropertyName(name: r'thing'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'CreateThing$_MutationRoot'),
-          properties: [
-            ClassProperty(
-              type: TypeName(
-                name: r'CreateThing$_MutationRoot$_CreateThingResponse',
-              ),
-              name: const ClassPropertyName(name: r'createThing'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'CreateThingInput'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r'clientId'),
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'message'),
-            ),
-            ClassProperty(
-              type: ListOfTypeName(
-                typeName: TypeName(name: r'OtherObjectInput', isNonNull: true),
-                isNonNull: false,
-              ),
-              name: const ClassPropertyName(name: r'shares'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-          isInput: true,
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'OtherObjectInput'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r'id'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-          isInput: true,
-        ),
-      ],
-      inputs: [
-        QueryInput(
-          type: TypeName(name: r'CreateThingInput'),
-          name: const QueryInputName(name: r'createThingInput'),
-        ),
-      ],
-      suffix: r'Mutation',
-    ),
-  ],
-);
-
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
-import 'package:json_annotation/json_annotation.dart';
-import 'package:equatable/equatable.dart';
-import 'package:gql/ast.dart';
-part 'query.graphql.g.dart';
+// dart format off
+import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class CreateThing$MutationRoot$CreateThingResponse$Thing extends JsonSerializable with EquatableMixin {CreateThing$MutationRoot$CreateThingResponse$Thing();
 
-@JsonSerializable(explicitToJson: true)
-class CreateThing$MutationRoot$CreateThingResponse$Thing
-    extends JsonSerializable with EquatableMixin {
-  CreateThing$MutationRoot$CreateThingResponse$Thing();
+factory CreateThing$MutationRoot$CreateThingResponse$Thing.fromJson(Map<String, dynamic> json) => _$CreateThing$MutationRoot$CreateThingResponse$ThingFromJson(json);
 
-  factory CreateThing$MutationRoot$CreateThingResponse$Thing.fromJson(
-          Map<String, dynamic> json) =>
-      _$CreateThing$MutationRoot$CreateThingResponse$ThingFromJson(json);
+late String id;
 
-  late String id;
+String? message;
 
-  String? message;
+@override List<Object?> get props => [id, message];
 
-  @override
-  List<Object?> get props => [id, message];
-  @override
-  Map<String, dynamic> toJson() =>
-      _$CreateThing$MutationRoot$CreateThingResponse$ThingToJson(this);
+@override Map<String, dynamic> toJson() => _$CreateThing$MutationRoot$CreateThingResponse$ThingToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class CreateThing$MutationRoot$CreateThingResponse extends JsonSerializable with EquatableMixin {CreateThing$MutationRoot$CreateThingResponse();
 
-@JsonSerializable(explicitToJson: true)
-class CreateThing$MutationRoot$CreateThingResponse extends JsonSerializable
-    with EquatableMixin {
-  CreateThing$MutationRoot$CreateThingResponse();
+factory CreateThing$MutationRoot$CreateThingResponse.fromJson(Map<String, dynamic> json) => _$CreateThing$MutationRoot$CreateThingResponseFromJson(json);
 
-  factory CreateThing$MutationRoot$CreateThingResponse.fromJson(
-          Map<String, dynamic> json) =>
-      _$CreateThing$MutationRoot$CreateThingResponseFromJson(json);
+CreateThing$MutationRoot$CreateThingResponse$Thing? thing;
 
-  CreateThing$MutationRoot$CreateThingResponse$Thing? thing;
+@override List<Object?> get props => [thing];
 
-  @override
-  List<Object?> get props => [thing];
-  @override
-  Map<String, dynamic> toJson() =>
-      _$CreateThing$MutationRoot$CreateThingResponseToJson(this);
+@override Map<String, dynamic> toJson() => _$CreateThing$MutationRoot$CreateThingResponseToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class CreateThing$MutationRoot extends JsonSerializable with EquatableMixin {CreateThing$MutationRoot();
 
-@JsonSerializable(explicitToJson: true)
-class CreateThing$MutationRoot extends JsonSerializable with EquatableMixin {
-  CreateThing$MutationRoot();
+factory CreateThing$MutationRoot.fromJson(Map<String, dynamic> json) => _$CreateThing$MutationRootFromJson(json);
 
-  factory CreateThing$MutationRoot.fromJson(Map<String, dynamic> json) =>
-      _$CreateThing$MutationRootFromJson(json);
+CreateThing$MutationRoot$CreateThingResponse? createThing;
 
-  CreateThing$MutationRoot$CreateThingResponse? createThing;
+@override List<Object?> get props => [createThing];
 
-  @override
-  List<Object?> get props => [createThing];
-  @override
-  Map<String, dynamic> toJson() => _$CreateThing$MutationRootToJson(this);
+@override Map<String, dynamic> toJson() => _$CreateThing$MutationRootToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class CreateThingInput extends JsonSerializable with EquatableMixin {CreateThingInput({required this.clientId, this.message, this.shares, });
 
-@JsonSerializable(explicitToJson: true)
-class CreateThingInput extends JsonSerializable with EquatableMixin {
-  CreateThingInput({
-    required this.clientId,
-    this.message,
-    this.shares,
-  });
+factory CreateThingInput.fromJson(Map<String, dynamic> json) => _$CreateThingInputFromJson(json);
 
-  factory CreateThingInput.fromJson(Map<String, dynamic> json) =>
-      _$CreateThingInputFromJson(json);
+late String clientId;
 
-  late String clientId;
+String? message;
 
-  String? message;
+List<OtherObjectInput>? shares;
 
-  List<OtherObjectInput>? shares;
+@override List<Object?> get props => [clientId, message, shares];
 
-  @override
-  List<Object?> get props => [clientId, message, shares];
-  @override
-  Map<String, dynamic> toJson() => _$CreateThingInputToJson(this);
+@override Map<String, dynamic> toJson() => _$CreateThingInputToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class OtherObjectInput extends JsonSerializable with EquatableMixin {OtherObjectInput({required this.id});
 
-@JsonSerializable(explicitToJson: true)
-class OtherObjectInput extends JsonSerializable with EquatableMixin {
-  OtherObjectInput({required this.id});
+factory OtherObjectInput.fromJson(Map<String, dynamic> json) => _$OtherObjectInputFromJson(json);
 
-  factory OtherObjectInput.fromJson(Map<String, dynamic> json) =>
-      _$OtherObjectInputFromJson(json);
+late String id;
 
-  late String id;
+@override List<Object?> get props => [id];
 
-  @override
-  List<Object?> get props => [id];
-  @override
-  Map<String, dynamic> toJson() => _$OtherObjectInputToJson(this);
+@override Map<String, dynamic> toJson() => _$OtherObjectInputToJson(this);
+
 }
 ''';

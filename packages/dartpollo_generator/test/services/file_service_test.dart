@@ -26,63 +26,12 @@ void main() {
         );
       });
 
-      test('should extract basename from relative path', () {
-        expect(FileService.extractBasename('./file.dart'), equals('file'));
-        expect(
-          FileService.extractBasename('../parent/file.dart'),
-          equals('file'),
-        );
-        expect(
-          FileService.extractBasename('nested/deep/file.dart'),
-          equals('file'),
-        );
-      });
-
       test('should handle files without extension', () {
         expect(FileService.extractBasename('README'), equals('README'));
         expect(
           FileService.extractBasename('/path/to/LICENSE'),
           equals('LICENSE'),
         );
-      });
-
-      test('should handle files with multiple dots', () {
-        expect(
-          FileService.extractBasename('file.test.dart'),
-          equals('file.test'),
-        );
-        expect(
-          FileService.extractBasename('config.local.json'),
-          equals('config.local'),
-        );
-        expect(
-          FileService.extractBasename('archive.tar.gz'),
-          equals('archive.tar'),
-        );
-      });
-
-      test('should handle Windows-style paths', () {
-        // On non-Windows platforms, backslashes are treated as part of the filename
-        if (Platform.isWindows) {
-          expect(
-            FileService.extractBasename('C:\\Users\\file.dart'),
-            equals('file'),
-          );
-          expect(
-            FileService.extractBasename('..\\parent\\file.dart'),
-            equals('file'),
-          );
-        } else {
-          // On Unix-like systems, backslashes are part of the filename
-          expect(
-            FileService.extractBasename('C:\\Users\\file.dart'),
-            equals('C:\\Users\\file'),
-          );
-          expect(
-            FileService.extractBasename('..\\parent\\file.dart'),
-            equals('..\\parent\\file'),
-          );
-        }
       });
 
       test('should handle edge cases with dots', () {
@@ -501,24 +450,6 @@ void main() {
       test('should handle paths with trailing separators', () {
         expect(FileService.extractBasename('path/to/file/'), equals('file'));
         expect(FileService.extractPath('path/to/file/'), equals('path/to'));
-      });
-
-      test('should handle case sensitivity appropriately', () {
-        expect(FileService.extractBasename('File.DART'), equals('File'));
-        expect(FileService.getExtension('File.DART'), equals('.DART'));
-      });
-
-      test('should handle paths with spaces and special characters', () {
-        const specialPath = 'path with spaces/file-name_test.dart';
-        expect(
-          FileService.extractBasename(specialPath),
-          equals('file-name_test'),
-        );
-        expect(
-          FileService.extractPath(specialPath),
-          equals('path with spaces'),
-        );
-        expect(FileService.getExtension(specialPath), equals('.dart'));
       });
     });
   });

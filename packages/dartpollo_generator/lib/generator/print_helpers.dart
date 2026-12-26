@@ -161,20 +161,15 @@ Spec classDefinitionToSpec(
         Constructor((b) {
           if (definition.isInput) {
             b.optionalParameters.addAll(
-              definition.properties
-                  .where(
-                    (property) =>
-                        !property.isOverride && !property.isResolveType,
-                  )
-                  .map(
-                    (property) => Parameter((p) {
-                      p
-                        ..name = property.name.namePrintable
-                        ..named = true
-                        ..toThis = true
-                        ..required = property.type.isNonNull;
-                    }),
-                  ),
+              definition.properties.map(
+                (property) => Parameter((p) {
+                  p
+                    ..name = property.name.namePrintable
+                    ..named = true
+                    ..toThis = true
+                    ..required = property.type.isNonNull;
+                }),
+              ),
             );
           }
         }),
@@ -653,18 +648,7 @@ Spec generateLibrarySpec(
 
   final fragments = uniqueDefinitions.whereType<FragmentClassDefinition>();
   final classes = uniqueDefinitions.whereType<ClassDefinition>();
-  var enums = uniqueDefinitions.whereType<EnumDefinition>();
-
-  if (definition.schemaMap?.convertEnumToString ?? false) {
-    // Filter out enums that are not referenced in any class
-    final enumNames = classes
-        .expand((c) => c.properties)
-        .map((p) => p.type.dartTypeSafe)
-        .whereType<String>()
-        .toSet();
-
-    enums = enums.where((e) => enumNames.contains(e.name.namePrintable));
-  }
+  final enums = uniqueDefinitions.whereType<EnumDefinition>();
 
   bodyDirectives
     ..addAll(fragments.map(fragmentClassDefinitionToSpec))

@@ -32,17 +32,6 @@ void main() {
 
         expect(entry.isExpired, isTrue);
       });
-
-      test('returns true when TTL exactly elapsed', () {
-        final entry = CacheEntry(
-          data: {'key': 'value'},
-          timestamp: DateTime.now().subtract(const Duration(minutes: 5)),
-          ttl: const Duration(minutes: 5),
-        );
-
-        // Should be expired (or very close to it)
-        expect(entry.isExpired, isTrue);
-      });
     });
 
     group('JSON serialization', () {

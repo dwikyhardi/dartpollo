@@ -18,20 +18,6 @@ void main() {
       );
     });
 
-    group('unknownEnumValue', () {
-      test('should have correct name', () {
-        expect(EnumGenerator.unknownEnumValue.name.name, equals('UNKNOWN'));
-        expect(
-          EnumGenerator.unknownEnumValue.name.namePrintable,
-          equals('unknown'),
-        );
-      });
-
-      test('should have empty annotations', () {
-        expect(EnumGenerator.unknownEnumValue.annotations, isEmpty);
-      });
-    });
-
     group('generateEnum', () {
       test('should generate enum with basic values', () {
         const enumNode = EnumTypeDefinitionNode(

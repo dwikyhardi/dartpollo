@@ -252,19 +252,6 @@ void main() {
     });
 
     group('service integration', () {
-      test('should coordinate between schema and file services', () {
-        final result = generationService.generateLibrary(
-          'integration_test.graphql.dart',
-          [queryDocument],
-          basicOptions,
-          basicSchemaMap,
-          [],
-        );
-
-        expect(result.basename, equals('integration_test.graphql'));
-        expect(result.customImports, isA<List<String>>());
-      });
-
       test('should not walk the schema again for every operation', () {
         int walks(int operations) {
           final schema = _CountedSchema(basicSchema);

@@ -1,5 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
-import 'package:dartpollo_generator/generator/data/enum_value_definition.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -40,7 +38,6 @@ void main() {
             value2
           }
         ''',
-        libraryDefinition: libraryDefinition,
         generatedFile: generatedFile,
         generateHelpers: true,
       ),
@@ -48,236 +45,78 @@ void main() {
   });
 }
 
-final LibraryDefinition libraryDefinition = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'SomeQuery$_QueryRoot'),
-      operationName: r'some_query',
-      classes: [
-        EnumDefinition(
-          name: EnumName(name: r'MyEnum'),
-          values: [
-            EnumValueDefinition(name: EnumValueName(name: r'value1')),
-            EnumValueDefinition(name: EnumValueName(name: r'value2')),
-            EnumValueDefinition(name: EnumValueName(name: r'UNKNOWN')),
-          ],
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'SomeQuery$_QueryRoot$_SomeObject'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r's'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'SomeQuery$_QueryRoot'),
-          properties: [
-            ClassProperty(
-              type: TypeName(name: r'SomeQuery$_QueryRoot$_SomeObject'),
-              name: const ClassPropertyName(name: r'o'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'ComplexInput'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r's'),
-            ),
-            ClassProperty(
-              type: TypeName(name: r'MyEnum'),
-              name: const ClassPropertyName(name: r'e'),
-              annotations: const [r'JsonKey(unknownEnumValue: MyEnum.unknown)'],
-            ),
-            ClassProperty(
-              type: ListOfTypeName(
-                typeName: DartTypeName(name: r'String'),
-                isNonNull: false,
-              ),
-              name: const ClassPropertyName(name: r'ls'),
-            ),
-            ClassProperty(
-              type: ListOfTypeName(
-                typeName: ListOfTypeName(
-                  typeName: DartTypeName(name: r'int'),
-                  isNonNull: false,
-                ),
-                isNonNull: false,
-              ),
-              name: const ClassPropertyName(name: r'i'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-          isInput: true,
-        ),
-      ],
-      inputs: [
-        QueryInput(
-          type: TypeName(name: r'ComplexInput', isNonNull: true),
-          name: const QueryInputName(name: r'filter'),
-        ),
-      ],
-      generateHelpers: true,
-    ),
-  ],
-);
-
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
-import 'package:dartpollo/dartpollo.dart';
-import 'package:json_annotation/json_annotation.dart';
-import 'package:equatable/equatable.dart';
-import 'package:gql/ast.dart';
-part 'query.graphql.g.dart';
+// dart format off
+import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class SomeQuery$QueryRoot$SomeObject extends JsonSerializable with EquatableMixin {SomeQuery$QueryRoot$SomeObject();
 
-@JsonSerializable(explicitToJson: true)
-class SomeQuery$QueryRoot$SomeObject extends JsonSerializable
-    with EquatableMixin {
-  SomeQuery$QueryRoot$SomeObject();
+factory SomeQuery$QueryRoot$SomeObject.fromJson(Map<String, dynamic> json) => _$SomeQuery$QueryRoot$SomeObjectFromJson(json);
 
-  factory SomeQuery$QueryRoot$SomeObject.fromJson(Map<String, dynamic> json) =>
-      _$SomeQuery$QueryRoot$SomeObjectFromJson(json);
+String? s;
 
-  String? s;
+@override List<Object?> get props => [s];
 
-  @override
-  List<Object?> get props => [s];
-  @override
-  Map<String, dynamic> toJson() => _$SomeQuery$QueryRoot$SomeObjectToJson(this);
+@override Map<String, dynamic> toJson() => _$SomeQuery$QueryRoot$SomeObjectToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class SomeQuery$QueryRoot extends JsonSerializable with EquatableMixin {SomeQuery$QueryRoot();
 
-@JsonSerializable(explicitToJson: true)
-class SomeQuery$QueryRoot extends JsonSerializable with EquatableMixin {
-  SomeQuery$QueryRoot();
+factory SomeQuery$QueryRoot.fromJson(Map<String, dynamic> json) => _$SomeQuery$QueryRootFromJson(json);
 
-  factory SomeQuery$QueryRoot.fromJson(Map<String, dynamic> json) =>
-      _$SomeQuery$QueryRootFromJson(json);
+SomeQuery$QueryRoot$SomeObject? o;
 
-  SomeQuery$QueryRoot$SomeObject? o;
+@override List<Object?> get props => [o];
 
-  @override
-  List<Object?> get props => [o];
-  @override
-  Map<String, dynamic> toJson() => _$SomeQuery$QueryRootToJson(this);
+@override Map<String, dynamic> toJson() => _$SomeQuery$QueryRootToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class ComplexInput extends JsonSerializable with EquatableMixin {ComplexInput({required this.s, this.e, this.ls, this.i, });
 
-@JsonSerializable(explicitToJson: true)
-class ComplexInput extends JsonSerializable with EquatableMixin {
-  ComplexInput({
-    required this.s,
-    this.e,
-    this.ls,
-    this.i,
-  });
+factory ComplexInput.fromJson(Map<String, dynamic> json) => _$ComplexInputFromJson(json);
 
-  factory ComplexInput.fromJson(Map<String, dynamic> json) =>
-      _$ComplexInputFromJson(json);
+late String s;
 
-  late String s;
+@JsonKey(unknownEnumValue: MyEnum.unknown) MyEnum? e;
 
-  @JsonKey(unknownEnumValue: MyEnum.unknown)
-  MyEnum? e;
+List<String?>? ls;
 
-  List<String?>? ls;
+List<List<int?>?>? i;
 
-  List<List<int?>?>? i;
+@override List<Object?> get props => [s, e, ls, i];
 
-  @override
-  List<Object?> get props => [s, e, ls, i];
-  @override
-  Map<String, dynamic> toJson() => _$ComplexInputToJson(this);
+@override Map<String, dynamic> toJson() => _$ComplexInputToJson(this);
+
 }
-
 enum MyEnum {
-  @JsonValue('value1')
-  value1,
-  @JsonValue('value2')
-  value2,
-  @JsonValue('UNKNOWN')
-  unknown,
+  @JsonValue('value1')value1, @JsonValue('value2')value2, @JsonValue('UNKNOWN')unknown, 
+}@JsonSerializable(explicitToJson: true) class SomeQueryArguments extends JsonSerializable with EquatableMixin {SomeQueryArguments({required this.filter});
+
+@override factory SomeQueryArguments.fromJson(Map<String, dynamic> json) => _$SomeQueryArgumentsFromJson(json);
+
+late ComplexInput filter;
+
+@override List<Object?> get props => [filter];
+
+@override Map<String, dynamic> toJson() => _$SomeQueryArgumentsToJson(this);
+
 }
-
-@JsonSerializable(explicitToJson: true)
-class SomeQueryArguments extends JsonSerializable with EquatableMixin {
-  SomeQueryArguments({required this.filter});
-
-  @override
-  factory SomeQueryArguments.fromJson(Map<String, dynamic> json) =>
-      _$SomeQueryArgumentsFromJson(json);
-
-  late ComplexInput filter;
-
-  @override
-  List<Object?> get props => [filter];
-  @override
-  Map<String, dynamic> toJson() => _$SomeQueryArgumentsToJson(this);
-}
-
 final SOME_QUERY_QUERY_DOCUMENT_OPERATION_NAME = 'some_query';
-final SOME_QUERY_QUERY_DOCUMENT = DocumentNode(definitions: [
-  OperationDefinitionNode(
-    type: OperationType.query,
-    name: NameNode(value: 'some_query'),
-    variableDefinitions: [
-      VariableDefinitionNode(
-        variable: VariableNode(name: NameNode(value: 'filter')),
-        type: NamedTypeNode(
-          name: NameNode(value: 'ComplexInput'),
-          isNonNull: true,
-        ),
-        defaultValue: DefaultValueNode(value: null),
-        directives: [],
-      )
-    ],
-    directives: [],
-    selectionSet: SelectionSetNode(selections: [
-      FieldNode(
-        name: NameNode(value: 'o'),
-        alias: null,
-        arguments: [
-          ArgumentNode(
-            name: NameNode(value: 'filter'),
-            value: VariableNode(name: NameNode(value: 'filter')),
-          )
-        ],
-        directives: [],
-        selectionSet: SelectionSetNode(selections: [
-          FieldNode(
-            name: NameNode(value: 's'),
-            alias: null,
-            arguments: [],
-            directives: [],
-            selectionSet: null,
-          )
-        ]),
-      )
-    ]),
-  )
-]);
+final SOME_QUERY_QUERY_DOCUMENT = 
+DocumentNode(definitions: [OperationDefinitionNode(type: OperationType.query, name: NameNode(value: 'some_query'), variableDefinitions: [VariableDefinitionNode(variable: VariableNode(name: NameNode(value: 'filter')), type: NamedTypeNode(name: NameNode(value: 'ComplexInput'), isNonNull: true, ), defaultValue: DefaultValueNode(value: null), directives: [], )], directives: [], selectionSet: SelectionSetNode(selections: [FieldNode(name: NameNode(value: 'o'), alias: null, arguments: [ArgumentNode(name: NameNode(value: 'filter'), value: VariableNode(name: NameNode(value: 'filter')), )], directives: [], selectionSet: SelectionSetNode(selections: [FieldNode(name: NameNode(value: 's'), alias: null, arguments: [], directives: [], selectionSet: null, )]), )]), )])
+;class SomeQueryQuery extends GraphQLQuery<SomeQuery$QueryRoot, SomeQueryArguments> {SomeQueryQuery({required this.variables});
 
-class SomeQueryQuery
-    extends GraphQLQuery<SomeQuery$QueryRoot, SomeQueryArguments> {
-  SomeQueryQuery({required this.variables});
+@override final DocumentNode document = SOME_QUERY_QUERY_DOCUMENT;
 
-  @override
-  final DocumentNode document = SOME_QUERY_QUERY_DOCUMENT;
+@override final String operationName = SOME_QUERY_QUERY_DOCUMENT_OPERATION_NAME;
 
-  @override
-  final String operationName = SOME_QUERY_QUERY_DOCUMENT_OPERATION_NAME;
+@override final SomeQueryArguments variables;
 
-  @override
-  final SomeQueryArguments variables;
+@override List<Object?> get props => [document, operationName, variables];
 
-  @override
-  List<Object?> get props => [document, operationName, variables];
-  @override
-  SomeQuery$QueryRoot parse(Map<String, dynamic> json) =>
-      SomeQuery$QueryRoot.fromJson(json);
+@override SomeQuery$QueryRoot parse(Map<String, dynamic> json) => SomeQuery$QueryRoot.fromJson(json);
+
 }
 ''';

@@ -214,25 +214,7 @@ class GraphQLQueryBuilder implements SharedPartBuilder {
       return _fileCache[schema]!;
     }
 
-    // Get asset IDs for the schema pattern
-    final assetIds = await buildStep.findAssets(Glob(schema)).toList();
-
-    // Always use regular parsing to preserve complete DocumentNode integrity.
-    // Streaming/chunked parsing splits large files into multiple documents,
-    // which breaks schema resolution (e.g., missing root types).
-    List<DocumentNode> documents;
-    if (assetIds.isNotEmpty) {
-      documents = await Future.wait(
-        assetIds.map(
-          (asset) async => parseGraphQL(
-            await buildStep.readAsString(asset),
-            url: asset.path,
-          ),
-        ),
-      );
-    } else {
-      documents = await readGraphQlFiles(buildStep, schema);
-    }
+    final documents = await readGraphQlFiles(buildStep, schema);
 
     // Cache the results and hash
     _fileCache[schema] = documents;

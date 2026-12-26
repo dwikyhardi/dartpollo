@@ -17,19 +17,9 @@ import 'package:test/test.dart';
 /// strings and code_builder's emitter output.
 String _normalizeCode(String code) {
   final stripped = code.replaceAll('// dart format off\n', '');
-  try {
-    return DartFormatter(
-      languageVersion: DartFormatter.latestLanguageVersion,
-    ).format(stripped);
-  } on FormatterException catch (_) {
-    // If formatting fails (e.g. partial code), normalize whitespace manually
-    return stripped
-        .split('\n')
-        .map((l) => l.trimRight())
-        .join('\n')
-        .replaceAll(RegExp(r'\n{3,}'), '\n\n')
-        .trim();
-  }
+  return DartFormatter(
+    languageVersion: DartFormatter.latestLanguageVersion,
+  ).format(stripped);
 }
 
 /// Custom matcher that compares code after normalizing formatting.

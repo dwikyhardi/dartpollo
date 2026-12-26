@@ -1,4 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -79,7 +78,6 @@ void main() {
             offset: Int!
           }
         ''',
-        libraryDefinition: libraryDefinition,
         generatedFile: generatedFile,
         generateHelpers: true,
         builderOptionsMap: {
@@ -95,493 +93,129 @@ void main() {
   });
 }
 
-final LibraryDefinition libraryDefinition = LibraryDefinition(
-  basename: r'**.graphql',
-  queries: [
-    QueryDefinition(
-      name: QueryName(name: r'VoyagesData$_Query'),
-      operationName: r'VoyagesData',
-      classes: [
-        ClassDefinition(
-          name: ClassName(
-            name: r'VoyagesData$_Query$_voyages$_voyages$_voyage$_arrival',
-          ),
-          mixins: [FragmentName(name: r'DstMixin')],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(
-            name: r'VoyagesData$_Query$_voyages$_voyages$_voyage$_departure',
-          ),
-          mixins: [FragmentName(name: r'DepartureMixin')],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(
-            name: r'VoyagesData$_Query$_voyages$_voyages$_voyage',
-          ),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'DateTime', isNonNull: true),
-              name: const ClassPropertyName(name: r'dateFrom'),
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'DateTime'),
-              name: const ClassPropertyName(name: r'dateTo'),
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'String'),
-              name: const ClassPropertyName(name: r'id'),
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r'voyageNumber'),
-            ),
-            ClassProperty(
-              type: TypeName(
-                name: r'VoyagesData$_Query$_voyages$_voyages$_voyage$_arrival',
-                isNonNull: true,
-              ),
-              name: const ClassPropertyName(name: r'arrival'),
-            ),
-            ClassProperty(
-              type: TypeName(
-                name:
-                    r'VoyagesData$_Query$_voyages$_voyages$_voyage$_departure',
-                isNonNull: true,
-              ),
-              name: const ClassPropertyName(name: r'departure'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'VoyagesData$_Query$_voyages$_voyages'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'int', isNonNull: true),
-              name: const ClassPropertyName(name: r'numberOfReports'),
-            ),
-            ClassProperty(
-              type: TypeName(
-                name: r'VoyagesData$_Query$_voyages$_voyages$_voyage',
-                isNonNull: true,
-              ),
-              name: const ClassPropertyName(name: r'voyage'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'VoyagesData$_Query$_voyages'),
-          properties: [
-            ClassProperty(
-              type: ListOfTypeName(
-                typeName: TypeName(
-                  name: r'VoyagesData$_Query$_voyages$_voyages',
-                  isNonNull: true,
-                ),
-              ),
-              name: const ClassPropertyName(name: r'voyages'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'VoyagesData$_Query'),
-          properties: [
-            ClassProperty(
-              type: TypeName(
-                name: r'VoyagesData$_Query$_voyages',
-                isNonNull: true,
-              ),
-              name: const ClassPropertyName(name: r'voyages'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-        ),
-        FragmentClassDefinition(
-          name: FragmentName(name: r'DstMixin'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r'id'),
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r'name'),
-            ),
-          ],
-        ),
-        FragmentClassDefinition(
-          name: FragmentName(name: r'DepartureMixin'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'String', isNonNull: true),
-              name: const ClassPropertyName(name: r'id'),
-            ),
-          ],
-        ),
-        ClassDefinition(
-          name: ClassName(name: r'PaginationInput'),
-          properties: [
-            ClassProperty(
-              type: DartTypeName(name: r'int', isNonNull: true),
-              name: const ClassPropertyName(name: r'limit'),
-            ),
-            ClassProperty(
-              type: DartTypeName(name: r'int', isNonNull: true),
-              name: const ClassPropertyName(name: r'offset'),
-            ),
-          ],
-          typeNameField: const ClassPropertyName(name: r'__typename'),
-          isInput: true,
-        ),
-      ],
-      inputs: [
-        QueryInput(
-          type: TypeName(name: r'PaginationInput', isNonNull: true),
-          name: const QueryInputName(name: r'input'),
-        ),
-      ],
-      generateHelpers: true,
-    ),
-  ],
-);
-
 const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
-import 'package:dartpollo/dartpollo.dart';
-import 'package:json_annotation/json_annotation.dart';
-import 'package:equatable/equatable.dart';
-import 'package:gql/ast.dart';
-part 'query.graphql.g.dart';
-
-mixin DstMixin {
+// dart format off
+import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';mixin DstMixin {
   late String id;
-  late String name;
-}
-mixin DepartureMixin {
+late String name;
+}mixin DepartureMixin {
   late String id;
+}@JsonSerializable(explicitToJson: true) class VoyagesData$Query$Voyages$Voyages$Voyage$Arrival extends JsonSerializable with EquatableMixin,DstMixin {VoyagesData$Query$Voyages$Voyages$Voyage$Arrival();
+
+factory VoyagesData$Query$Voyages$Voyages$Voyage$Arrival.fromJson(Map<String, dynamic> json) => _$VoyagesData$Query$Voyages$Voyages$Voyage$ArrivalFromJson(json);
+
+@override List<Object?> get props => [id, name];
+
+@override Map<String, dynamic> toJson() => _$VoyagesData$Query$Voyages$Voyages$Voyage$ArrivalToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class VoyagesData$Query$Voyages$Voyages$Voyage$Departure extends JsonSerializable with EquatableMixin,DepartureMixin {VoyagesData$Query$Voyages$Voyages$Voyage$Departure();
 
-@JsonSerializable(explicitToJson: true)
-class VoyagesData$Query$Voyages$Voyages$Voyage$Arrival extends JsonSerializable
-    with EquatableMixin, DstMixin {
-  VoyagesData$Query$Voyages$Voyages$Voyage$Arrival();
+factory VoyagesData$Query$Voyages$Voyages$Voyage$Departure.fromJson(Map<String, dynamic> json) => _$VoyagesData$Query$Voyages$Voyages$Voyage$DepartureFromJson(json);
 
-  factory VoyagesData$Query$Voyages$Voyages$Voyage$Arrival.fromJson(
-          Map<String, dynamic> json) =>
-      _$VoyagesData$Query$Voyages$Voyages$Voyage$ArrivalFromJson(json);
+@override List<Object?> get props => [id];
 
-  @override
-  List<Object?> get props => [id, name];
-  @override
-  Map<String, dynamic> toJson() =>
-      _$VoyagesData$Query$Voyages$Voyages$Voyage$ArrivalToJson(this);
+@override Map<String, dynamic> toJson() => _$VoyagesData$Query$Voyages$Voyages$Voyage$DepartureToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class VoyagesData$Query$Voyages$Voyages$Voyage extends JsonSerializable with EquatableMixin {VoyagesData$Query$Voyages$Voyages$Voyage();
 
-@JsonSerializable(explicitToJson: true)
-class VoyagesData$Query$Voyages$Voyages$Voyage$Departure
-    extends JsonSerializable with EquatableMixin, DepartureMixin {
-  VoyagesData$Query$Voyages$Voyages$Voyage$Departure();
+factory VoyagesData$Query$Voyages$Voyages$Voyage.fromJson(Map<String, dynamic> json) => _$VoyagesData$Query$Voyages$Voyages$VoyageFromJson(json);
 
-  factory VoyagesData$Query$Voyages$Voyages$Voyage$Departure.fromJson(
-          Map<String, dynamic> json) =>
-      _$VoyagesData$Query$Voyages$Voyages$Voyage$DepartureFromJson(json);
+late DateTime dateFrom;
 
-  @override
-  List<Object?> get props => [id];
-  @override
-  Map<String, dynamic> toJson() =>
-      _$VoyagesData$Query$Voyages$Voyages$Voyage$DepartureToJson(this);
+DateTime? dateTo;
+
+String? id;
+
+late String voyageNumber;
+
+late VoyagesData$Query$Voyages$Voyages$Voyage$Arrival arrival;
+
+late VoyagesData$Query$Voyages$Voyages$Voyage$Departure departure;
+
+@override List<Object?> get props => [dateFrom, dateTo, id, voyageNumber, arrival, departure];
+
+@override Map<String, dynamic> toJson() => _$VoyagesData$Query$Voyages$Voyages$VoyageToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class VoyagesData$Query$Voyages$Voyages extends JsonSerializable with EquatableMixin {VoyagesData$Query$Voyages$Voyages();
 
-@JsonSerializable(explicitToJson: true)
-class VoyagesData$Query$Voyages$Voyages$Voyage extends JsonSerializable
-    with EquatableMixin {
-  VoyagesData$Query$Voyages$Voyages$Voyage();
+factory VoyagesData$Query$Voyages$Voyages.fromJson(Map<String, dynamic> json) => _$VoyagesData$Query$Voyages$VoyagesFromJson(json);
 
-  factory VoyagesData$Query$Voyages$Voyages$Voyage.fromJson(
-          Map<String, dynamic> json) =>
-      _$VoyagesData$Query$Voyages$Voyages$VoyageFromJson(json);
+late int numberOfReports;
 
-  late DateTime dateFrom;
+late VoyagesData$Query$Voyages$Voyages$Voyage voyage;
 
-  DateTime? dateTo;
+@override List<Object?> get props => [numberOfReports, voyage];
 
-  String? id;
+@override Map<String, dynamic> toJson() => _$VoyagesData$Query$Voyages$VoyagesToJson(this);
 
-  late String voyageNumber;
-
-  late VoyagesData$Query$Voyages$Voyages$Voyage$Arrival arrival;
-
-  late VoyagesData$Query$Voyages$Voyages$Voyage$Departure departure;
-
-  @override
-  List<Object?> get props =>
-      [dateFrom, dateTo, id, voyageNumber, arrival, departure];
-  @override
-  Map<String, dynamic> toJson() =>
-      _$VoyagesData$Query$Voyages$Voyages$VoyageToJson(this);
 }
+@JsonSerializable(explicitToJson: true) class VoyagesData$Query$Voyages extends JsonSerializable with EquatableMixin {VoyagesData$Query$Voyages();
 
-@JsonSerializable(explicitToJson: true)
-class VoyagesData$Query$Voyages$Voyages extends JsonSerializable
-    with EquatableMixin {
-  VoyagesData$Query$Voyages$Voyages();
+factory VoyagesData$Query$Voyages.fromJson(Map<String, dynamic> json) => _$VoyagesData$Query$VoyagesFromJson(json);
 
-  factory VoyagesData$Query$Voyages$Voyages.fromJson(
-          Map<String, dynamic> json) =>
-      _$VoyagesData$Query$Voyages$VoyagesFromJson(json);
+late List<VoyagesData$Query$Voyages$Voyages> voyages;
 
-  late int numberOfReports;
+@override List<Object?> get props => [voyages];
 
-  late VoyagesData$Query$Voyages$Voyages$Voyage voyage;
+@override Map<String, dynamic> toJson() => _$VoyagesData$Query$VoyagesToJson(this);
 
-  @override
-  List<Object?> get props => [numberOfReports, voyage];
-  @override
-  Map<String, dynamic> toJson() =>
-      _$VoyagesData$Query$Voyages$VoyagesToJson(this);
 }
+@JsonSerializable(explicitToJson: true) class VoyagesData$Query extends JsonSerializable with EquatableMixin {VoyagesData$Query();
 
-@JsonSerializable(explicitToJson: true)
-class VoyagesData$Query$Voyages extends JsonSerializable with EquatableMixin {
-  VoyagesData$Query$Voyages();
+factory VoyagesData$Query.fromJson(Map<String, dynamic> json) => _$VoyagesData$QueryFromJson(json);
 
-  factory VoyagesData$Query$Voyages.fromJson(Map<String, dynamic> json) =>
-      _$VoyagesData$Query$VoyagesFromJson(json);
+late VoyagesData$Query$Voyages voyages;
 
-  late List<VoyagesData$Query$Voyages$Voyages> voyages;
+@override List<Object?> get props => [voyages];
 
-  @override
-  List<Object?> get props => [voyages];
-  @override
-  Map<String, dynamic> toJson() => _$VoyagesData$Query$VoyagesToJson(this);
+@override Map<String, dynamic> toJson() => _$VoyagesData$QueryToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class PaginationInput extends JsonSerializable with EquatableMixin {PaginationInput({required this.limit, required this.offset, });
 
-@JsonSerializable(explicitToJson: true)
-class VoyagesData$Query extends JsonSerializable with EquatableMixin {
-  VoyagesData$Query();
+factory PaginationInput.fromJson(Map<String, dynamic> json) => _$PaginationInputFromJson(json);
 
-  factory VoyagesData$Query.fromJson(Map<String, dynamic> json) =>
-      _$VoyagesData$QueryFromJson(json);
+late int limit;
 
-  late VoyagesData$Query$Voyages voyages;
+late int offset;
 
-  @override
-  List<Object?> get props => [voyages];
-  @override
-  Map<String, dynamic> toJson() => _$VoyagesData$QueryToJson(this);
+@override List<Object?> get props => [limit, offset];
+
+@override Map<String, dynamic> toJson() => _$PaginationInputToJson(this);
+
 }
+@JsonSerializable(explicitToJson: true) class VoyagesDataArguments extends JsonSerializable with EquatableMixin {VoyagesDataArguments({required this.input});
 
-@JsonSerializable(explicitToJson: true)
-class PaginationInput extends JsonSerializable with EquatableMixin {
-  PaginationInput({
-    required this.limit,
-    required this.offset,
-  });
+@override factory VoyagesDataArguments.fromJson(Map<String, dynamic> json) => _$VoyagesDataArgumentsFromJson(json);
 
-  factory PaginationInput.fromJson(Map<String, dynamic> json) =>
-      _$PaginationInputFromJson(json);
+late PaginationInput input;
 
-  late int limit;
+@override List<Object?> get props => [input];
 
-  late int offset;
+@override Map<String, dynamic> toJson() => _$VoyagesDataArgumentsToJson(this);
 
-  @override
-  List<Object?> get props => [limit, offset];
-  @override
-  Map<String, dynamic> toJson() => _$PaginationInputToJson(this);
 }
-
-@JsonSerializable(explicitToJson: true)
-class VoyagesDataArguments extends JsonSerializable with EquatableMixin {
-  VoyagesDataArguments({required this.input});
-
-  @override
-  factory VoyagesDataArguments.fromJson(Map<String, dynamic> json) =>
-      _$VoyagesDataArgumentsFromJson(json);
-
-  late PaginationInput input;
-
-  @override
-  List<Object?> get props => [input];
-  @override
-  Map<String, dynamic> toJson() => _$VoyagesDataArgumentsToJson(this);
-}
-
 final VOYAGES_DATA_QUERY_DOCUMENT_OPERATION_NAME = 'VoyagesData';
-final VOYAGES_DATA_QUERY_DOCUMENT = DocumentNode(definitions: [
-  OperationDefinitionNode(
-    type: OperationType.query,
-    name: NameNode(value: 'VoyagesData'),
-    variableDefinitions: [
-      VariableDefinitionNode(
-        variable: VariableNode(name: NameNode(value: 'input')),
-        type: NamedTypeNode(
-          name: NameNode(value: 'PaginationInput'),
-          isNonNull: true,
-        ),
-        defaultValue: DefaultValueNode(value: null),
-        directives: [],
-      )
-    ],
-    directives: [],
-    selectionSet: SelectionSetNode(selections: [
-      FieldNode(
-        name: NameNode(value: 'voyages'),
-        alias: null,
-        arguments: [
-          ArgumentNode(
-            name: NameNode(value: 'pagination'),
-            value: VariableNode(name: NameNode(value: 'input')),
-          )
-        ],
-        directives: [],
-        selectionSet: SelectionSetNode(selections: [
-          FieldNode(
-            name: NameNode(value: 'voyages'),
-            alias: null,
-            arguments: [],
-            directives: [],
-            selectionSet: SelectionSetNode(selections: [
-              FieldNode(
-                name: NameNode(value: 'numberOfReports'),
-                alias: null,
-                arguments: [],
-                directives: [],
-                selectionSet: null,
-              ),
-              FieldNode(
-                name: NameNode(value: 'voyage'),
-                alias: null,
-                arguments: [],
-                directives: [],
-                selectionSet: SelectionSetNode(selections: [
-                  FieldNode(
-                    name: NameNode(value: 'dateFrom'),
-                    alias: null,
-                    arguments: [],
-                    directives: [],
-                    selectionSet: null,
-                  ),
-                  FieldNode(
-                    name: NameNode(value: 'dateTo'),
-                    alias: null,
-                    arguments: [],
-                    directives: [],
-                    selectionSet: null,
-                  ),
-                  FieldNode(
-                    name: NameNode(value: 'id'),
-                    alias: null,
-                    arguments: [],
-                    directives: [],
-                    selectionSet: null,
-                  ),
-                  FieldNode(
-                    name: NameNode(value: 'voyageNumber'),
-                    alias: null,
-                    arguments: [],
-                    directives: [],
-                    selectionSet: null,
-                  ),
-                  FieldNode(
-                    name: NameNode(value: 'arrival'),
-                    alias: null,
-                    arguments: [],
-                    directives: [],
-                    selectionSet: SelectionSetNode(selections: [
-                      FragmentSpreadNode(
-                        name: NameNode(value: 'Dst'),
-                        directives: [],
-                      )
-                    ]),
-                  ),
-                  FieldNode(
-                    name: NameNode(value: 'departure'),
-                    alias: null,
-                    arguments: [],
-                    directives: [],
-                    selectionSet: SelectionSetNode(selections: [
-                      FragmentSpreadNode(
-                        name: NameNode(value: 'Departure'),
-                        directives: [],
-                      )
-                    ]),
-                  ),
-                ]),
-              ),
-            ]),
-          )
-        ]),
-      )
-    ]),
-  ),
-  FragmentDefinitionNode(
-    name: NameNode(value: 'Dst'),
-    typeCondition: TypeConditionNode(
-        on: NamedTypeNode(
-      name: NameNode(value: 'Destination'),
-      isNonNull: false,
-    )),
-    directives: [],
-    selectionSet: SelectionSetNode(selections: [
-      FieldNode(
-        name: NameNode(value: 'id'),
-        alias: null,
-        arguments: [],
-        directives: [],
-        selectionSet: null,
-      ),
-      FieldNode(
-        name: NameNode(value: 'name'),
-        alias: null,
-        arguments: [],
-        directives: [],
-        selectionSet: null,
-      ),
-    ]),
-  ),
-  FragmentDefinitionNode(
-    name: NameNode(value: 'Departure'),
-    typeCondition: TypeConditionNode(
-        on: NamedTypeNode(
-      name: NameNode(value: 'Destination'),
-      isNonNull: false,
-    )),
-    directives: [],
-    selectionSet: SelectionSetNode(selections: [
-      FieldNode(
-        name: NameNode(value: 'id'),
-        alias: null,
-        arguments: [],
-        directives: [],
-        selectionSet: null,
-      )
-    ]),
-  ),
-]);
+final VOYAGES_DATA_QUERY_DOCUMENT = 
+DocumentNode(definitions: [OperationDefinitionNode(type: OperationType.query, name: NameNode(value: 'VoyagesData'), variableDefinitions: [VariableDefinitionNode(variable: VariableNode(name: NameNode(value: 'input')), type: NamedTypeNode(name: NameNode(value: 'PaginationInput'), isNonNull: true, ), defaultValue: DefaultValueNode(value: null), directives: [], )], directives: [], selectionSet: SelectionSetNode(selections: [FieldNode(name: NameNode(value: 'voyages'), alias: null, arguments: [ArgumentNode(name: NameNode(value: 'pagination'), value: VariableNode(name: NameNode(value: 'input')), )], directives: [], selectionSet: SelectionSetNode(selections: [FieldNode(name: NameNode(value: 'voyages'), alias: null, arguments: [], directives: [], selectionSet: SelectionSetNode(selections: [FieldNode(name: NameNode(value: 'numberOfReports'), alias: null, arguments: [], directives: [], selectionSet: null, ), FieldNode(name: NameNode(value: 'voyage'), alias: null, arguments: [], directives: [], selectionSet: SelectionSetNode(selections: [FieldNode(name: NameNode(value: 'dateFrom'), alias: null, arguments: [], directives: [], selectionSet: null, ), FieldNode(name: NameNode(value: 'dateTo'), alias: null, arguments: [], directives: [], selectionSet: null, ), FieldNode(name: NameNode(value: 'id'), alias: null, arguments: [], directives: [], selectionSet: null, ), FieldNode(name: NameNode(value: 'voyageNumber'), alias: null, arguments: [], directives: [], selectionSet: null, ), FieldNode(name: NameNode(value: 'arrival'), alias: null, arguments: [], directives: [], selectionSet: SelectionSetNode(selections: [FragmentSpreadNode(name: NameNode(value: 'Dst'), directives: [], )]), ), FieldNode(name: NameNode(value: 'departure'), alias: null, arguments: [], directives: [], selectionSet: SelectionSetNode(selections: [FragmentSpreadNode(name: NameNode(value: 'Departure'), directives: [], )]), ), ]), ), ]), )]), )]), ), FragmentDefinitionNode(name: NameNode(value: 'Dst'), typeCondition: TypeConditionNode(on: NamedTypeNode(name: NameNode(value: 'Destination'), isNonNull: false, )), directives: [], selectionSet: SelectionSetNode(selections: [FieldNode(name: NameNode(value: 'id'), alias: null, arguments: [], directives: [], selectionSet: null, ), FieldNode(name: NameNode(value: 'name'), alias: null, arguments: [], directives: [], selectionSet: null, ), ]), ), FragmentDefinitionNode(name: NameNode(value: 'Departure'), typeCondition: TypeConditionNode(on: NamedTypeNode(name: NameNode(value: 'Destination'), isNonNull: false, )), directives: [], selectionSet: SelectionSetNode(selections: [FieldNode(name: NameNode(value: 'id'), alias: null, arguments: [], directives: [], selectionSet: null, )]), ), ])
+;class VoyagesDataQuery extends GraphQLQuery<VoyagesData$Query, VoyagesDataArguments> {VoyagesDataQuery({required this.variables});
 
-class VoyagesDataQuery
-    extends GraphQLQuery<VoyagesData$Query, VoyagesDataArguments> {
-  VoyagesDataQuery({required this.variables});
+@override final DocumentNode document = VOYAGES_DATA_QUERY_DOCUMENT;
 
-  @override
-  final DocumentNode document = VOYAGES_DATA_QUERY_DOCUMENT;
+@override final String operationName = VOYAGES_DATA_QUERY_DOCUMENT_OPERATION_NAME;
 
-  @override
-  final String operationName = VOYAGES_DATA_QUERY_DOCUMENT_OPERATION_NAME;
+@override final VoyagesDataArguments variables;
 
-  @override
-  final VoyagesDataArguments variables;
+@override List<Object?> get props => [document, operationName, variables];
 
-  @override
-  List<Object?> get props => [document, operationName, variables];
-  @override
-  VoyagesData$Query parse(Map<String, dynamic> json) =>
-      VoyagesData$Query.fromJson(json);
+@override VoyagesData$Query parse(Map<String, dynamic> json) => VoyagesData$Query.fromJson(json);
+
 }
 ''';

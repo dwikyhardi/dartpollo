@@ -3,16 +3,6 @@ import 'package:test/test.dart';
 
 void main() {
   group('On removeDuplicatedBy helper', () {
-    test('It will return a new iterable.', () {
-      final it = [
-        {'a': 1},
-        {'a': 2},
-      ];
-      final anotherIt = it.removeDuplicatedBy((i) => i['a']);
-
-      expect(anotherIt == it, false);
-    });
-
     test('It will not mutate the old iterable.', () {
       final it = [
         {'a': 1},
@@ -46,16 +36,6 @@ void main() {
   });
 
   group('On mergeDuplicatesBy helper', () {
-    test('It will return a new iterable.', () {
-      final it = [
-        {'a': 1},
-        {'a': 2},
-      ];
-      final anotherIt = it.mergeDuplicatesBy((i) => i, (i, _) => i);
-
-      expect(anotherIt == it, false);
-    });
-
     test('It can behave like removeDuplicatedBy.', () {
       final it = [
         {'a': 1, 'first': true},

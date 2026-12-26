@@ -326,11 +326,6 @@ class MockServer {
   Future<void> useApi(MockApi api) => _use(api);
 
   Future<void> _use(MockApi api) async {
-    if (!identical(api.settings, _api?.settings)) {
-      failures
-        ..clear()
-        ..addAll(api.settings.failures);
-    }
     _api = api;
     _settings = api.settings.server.copyWith(
       port: _settings.port,
@@ -349,7 +344,9 @@ class MockServer {
       api,
       keepVariables: _settings.logVariables,
       keepRequests: _keptRequests,
-      failures: failures,
+      failures: failures
+        ..clear()
+        ..addAll(api.settings.failures),
     );
     // The data file is read once the schema is known, so that the types in it
     // are not dropped as unknown.

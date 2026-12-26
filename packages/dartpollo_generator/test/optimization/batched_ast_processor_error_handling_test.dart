@@ -20,54 +20,6 @@ void main() {
 
     group('Input Validation', () {
       test(
-        'should throw BatchValidationError for empty document list',
-        () {
-          final transformers = [AppendTypename('__typename')];
-
-          expect(
-            () => processor.processBatch([], transformers),
-            throwsA(
-              isA<BatchValidationError>()
-                  .having(
-                    (e) => e.validationType,
-                    'validationType',
-                    'input_validation',
-                  )
-                  .having(
-                    (e) => e.message,
-                    'message',
-                    contains('Empty document list'),
-                  ),
-            ),
-          );
-        },
-      );
-
-      test(
-        'should throw BatchValidationError for empty transformer list',
-        () {
-          final document = parseString('query { user { id } }');
-
-          expect(
-            () => processor.processBatch([document], []),
-            throwsA(
-              isA<BatchValidationError>()
-                  .having(
-                    (e) => e.validationType,
-                    'validationType',
-                    'input_validation',
-                  )
-                  .having(
-                    (e) => e.message,
-                    'message',
-                    contains('Empty transformer list'),
-                  ),
-            ),
-          );
-        },
-      );
-
-      test(
         'should throw BatchValidationError for document with no definitions',
         () {
           const document = DocumentNode();

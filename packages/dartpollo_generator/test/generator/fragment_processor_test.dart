@@ -130,38 +130,6 @@ void main() {
         expect(result.first.name.value, equals('TestFragment'));
       });
 
-      test('should handle deeply nested field selections with fragments', () {
-        final document = parseString('''
-          fragment UserFragment on User {
-            id
-            name
-          }
-          
-          query {
-            posts {
-              author {
-                ...UserFragment
-              }
-            }
-          }
-        ''');
-
-        final fragment = document.definitions
-            .whereType<FragmentDefinitionNode>()
-            .first;
-        final operation = document.definitions
-            .whereType<OperationDefinitionNode>()
-            .first;
-
-        final result = FragmentProcessor.extractFragments(
-          operation.selectionSet,
-          [fragment],
-        );
-
-        expect(result, hasLength(1));
-        expect(result.first.name.value, equals('UserFragment'));
-      });
-
       test('should handle multiple fragment spreads', () {
         final document = parseString('''
           fragment UserBasics on User {

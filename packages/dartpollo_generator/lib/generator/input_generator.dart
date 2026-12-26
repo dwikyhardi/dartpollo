@@ -1,5 +1,6 @@
 import 'package:gql/ast.dart';
 
+import 'class_generator.dart';
 import 'data/class_definition.dart';
 import 'data/class_property.dart';
 import 'data/enum_definition.dart';
@@ -132,45 +133,16 @@ class InputGenerator {
 
     // Handle custom scalars
     if (nextType is ScalarTypeDefinitionNode) {
-      final scalar = gql.getSingleScalarMap(
-        context.options,
-        nextType.name.value,
+      ClassGenerator.addCustomScalarParsers(
+        fieldType: fieldType,
+        dartTypeName: dartTypeName,
+        context: context,
+        jsonKeyAnnotation: jsonKeyAnnotation,
       );
-
-      if (scalar?.customParserImport != null) {
-        final graphqlTypeName = gql.buildTypeName(
-          fieldType,
-          context.options,
-          dartType: false,
-          typeDefinitionNodeVisitor: context.typeDefinitionNodeVisitor,
-        );
-
-        jsonKeyAnnotation['fromJson'] =
-            'fromGraphQL${graphqlTypeName.parserSafe}ToDart${dartTypeName.parserSafe}';
-        jsonKeyAnnotation['toJson'] =
-            'fromDart${dartTypeName.parserSafe}ToGraphQL${graphqlTypeName.parserSafe}';
-      }
     }
 
     if (jsonKeyAnnotation.isNotEmpty) {
-      // Create the JSON key annotation string with consistent ordering
-      final orderedEntries = <String>[];
-      if (jsonKeyAnnotation.containsKey('name')) {
-        orderedEntries.add('name: ${jsonKeyAnnotation['name']}');
-      }
-      if (jsonKeyAnnotation.containsKey('unknownEnumValue')) {
-        orderedEntries.add(
-          'unknownEnumValue: ${jsonKeyAnnotation['unknownEnumValue']}',
-        );
-      }
-      // Add any other entries
-      for (final entry in jsonKeyAnnotation.entries) {
-        if (entry.key != 'name' && entry.key != 'unknownEnumValue') {
-          orderedEntries.add('${entry.key}: ${entry.value}');
-        }
-      }
-      final jsonKey = orderedEntries.join(', ');
-      annotations.add('JsonKey($jsonKey)');
+      annotations.add(ClassGenerator.jsonKeyString(jsonKeyAnnotation));
     }
 
     // Add deprecated annotations if present
