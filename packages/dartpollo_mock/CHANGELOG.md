@@ -38,6 +38,7 @@
 - A change that arrives while the data file is being written is now saved too. It waited for the next change or a clean stop
 - A GET request with an empty `variables=` is no longer refused
 - A wrong field name under `set` of a mutation is now refused with a message, also without `type`. It was stored and never shown
+- `path: /healthz` is now refused, because GraphQL could not be reached there
 
 ## 0.1.0-alpha.2
 

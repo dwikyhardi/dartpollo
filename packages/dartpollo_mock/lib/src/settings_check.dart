@@ -181,11 +181,12 @@ class _Check {
       _add(['server', 'port'], '"port" must be from 0 to 65535.');
     }
     if (!RegExp(r'^/[A-Za-z0-9/_.~-]*$').hasMatch(server.path) ||
-        server.path.startsWith('/control')) {
+        server.path.startsWith('/control') ||
+        server.path == '/healthz') {
       _add(
         ['server', 'path'],
         '"path" must start with "/", such as "/graphql", and must not be '
-        '"/control".',
+        '"/control" or "/healthz".',
       );
     }
     for (final origin in server.origins) {
