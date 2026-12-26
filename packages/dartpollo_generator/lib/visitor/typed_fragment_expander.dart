@@ -1,3 +1,4 @@
+import 'package:dartpollo_generator/generator/data/class_definition.dart';
 import 'package:dartpollo_generator/generator/graphql_helpers.dart' as gql;
 import 'package:dartpollo_generator/visitor/type_definition_node_visitor.dart';
 import 'package:gql/ast.dart';
@@ -188,24 +189,32 @@ class TypedFragmentExpander {
         if (possible.contains(object)) (nodesOf[object] ??= []).add(node);
       }
     }
-    // The class of a field in `merged` can have the name of its type, or its own.
-    final taken = {
-      for (final field in merged.whereType<FieldNode>()) ...[
-        gql.fieldTypeName(_types, type, field).toLowerCase(),
-        _responseName(field).toLowerCase(),
-      ],
-    };
-    // An interface can have hundreds of object types.
-    final sharedBy = Map<InlineFragmentNode, List<String>>.identity();
-    nodesOf.removeWhere((object, nodes) {
-      final shares = nodes.length == 1 && _canShare(nodes.single, taken);
-      if (shares) (sharedBy[nodes.single] ??= []).add(object);
-      return shares;
-    });
     final provided = {
       for (final MapEntry(:key, :value) in _fieldsOf(common).entries)
         key: value.values.first,
     };
+    // The class of a field can have the name of its type, or its own.
+    final taken = {
+      for (final field in merged.whereType<FieldNode>())
+        if (field.selectionSet != null) ...[
+          // The visitor reports a field that does not exist.
+          if (gql.fieldTypeName(_types, type, field) case final name
+              when name.isNotEmpty)
+            _className(name),
+          _className(_responseName(field)),
+        ],
+    };
+    // An interface can have hundreds of object types.
+    final sharedBy = Map<InlineFragmentNode, List<String>>.identity();
+    for (final node in typed) {
+      if (_canShare(node, taken, provided)) sharedBy[node] = [];
+    }
+    nodesOf.removeWhere((object, nodes) {
+      final shared = nodes.length == 1 ? sharedBy[nodes.single] : null;
+      shared?.add(object);
+      return shared != null;
+    });
+    sharedBy.removeWhere((_, objects) => objects.isEmpty);
     return SelectionSetNode(
       selections: [
         ...merged,
@@ -247,15 +256,28 @@ class TypedFragmentExpander {
     );
   }
 
-  /// Whether the class of [node] is the same for each object type, and has a
-  /// name that is not [taken].
-  bool _canShare(InlineFragmentNode node, Set<String> taken) {
+  /// Whether one class can have the fields of [node] for each object type. Its
+  /// name must not be [taken]. A field in [provided] can have another type in
+  /// the interface than in the objects.
+  bool _canShare(
+    InlineFragmentNode node,
+    Set<String> taken,
+    Map<String, FieldNode> provided,
+  ) {
     final type = node.typeCondition!.on.name.value;
-    return !_isSimpleNaming &&
-        !taken.contains(type.toLowerCase()) &&
-        _types.getByName(type) is InterfaceTypeDefinitionNode &&
-        _split(node.selectionSet.selections, type).typed.isEmpty;
+    if (_isSimpleNaming ||
+        taken.contains(_className(type)) ||
+        _types.getByName(type) is! InterfaceTypeDefinitionNode) {
+      return false;
+    }
+    final (:common, :typed) = _split(node.selectionSet.selections, type);
+    return typed.isEmpty &&
+        !_fieldsOf(common).keys.any(
+          (name) => !name.startsWith('__') && provided.containsKey(name),
+        );
   }
+
+  String _className(String name) => ClassName(name: name).namePrintable;
 
   /// [node], and the spreads inside the fragment that it spreads. A mixin
   /// cannot have mixins, so a class needs them all.
@@ -394,9 +416,9 @@ class TypedFragmentExpander {
       type == condition ||
       switch (_types.getByName(type)) {
         ObjectTypeDefinitionNode() => _objectTypes(condition).contains(type),
-        InterfaceTypeDefinitionNode(:final interfaces) =>
-          interfaces.any((i) => i.name.value == condition) ||
-              (_types.extensions[type]?.contains(condition) ?? false),
+        InterfaceTypeDefinitionNode(:final interfaces) => interfaces.any(
+          (i) => i.name.value == condition,
+        ),
         _ => false,
       };
 
@@ -408,14 +430,11 @@ class TypedFragmentExpander {
       )) {
         UnionTypeDefinitionNode(:final types) => {
           for (final member in types) member.name.value,
-          ...?_types.extensions[type],
         },
         InterfaceTypeDefinitionNode(:final name) => {
           for (final object
               in _types.types.values.whereType<ObjectTypeDefinitionNode>())
-            if (object.interfaces.any((i) => i.name.value == name.value) ||
-                (_types.extensions[object.name.value]?.contains(name.value) ??
-                    false))
+            if (object.interfaces.any((i) => i.name.value == name.value))
               object.name.value,
         },
         final other => {other.name.value},
