@@ -28,6 +28,7 @@
 - A null in an `ids` argument now returns null. It returned an object with the ID `null`
 - When the control page gets a schema from another server, a key with a character that cannot be sent, such as "…", now gives a message about the key. It blamed the address
 - `dartpollo_mock init` now gives a message when it cannot write the settings file. It crashed with a stack trace
+- The example record in the file of `dartpollo_mock init` no longer names the ID twice, as in `{id: my-id, id: "Always this"}`
 
 ## 0.1.0-alpha.2
 

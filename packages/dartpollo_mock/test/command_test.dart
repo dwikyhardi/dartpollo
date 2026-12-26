@@ -198,6 +198,19 @@ void main() {
     expect(lines.last, startsWith('Cannot write $nowhere: '));
   });
 
+  test('init shows a record with the key once', () async {
+    final schema = write(
+      'schema.graphql',
+      'type User { id: String! name: String } type Query { user: User }',
+    ).path;
+    final settings = '${folder.path}/dartpollo_mock.yaml';
+    expect(await run(['init', schema, '--settings', settings]), 0);
+    expect(
+      File(settings).readAsStringSync(),
+      contains('#       - {id: my-id, name: "Always this"}\n'),
+    );
+  });
+
   /// Starts the command in [folder] and returns the server.
   Future<(MockServer, Future<int>, Completer<void>)> start({
     List<String> args = const ['--port', '0'],
