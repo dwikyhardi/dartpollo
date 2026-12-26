@@ -4,6 +4,7 @@
 - `DartpolloCachedClient` can send file uploads. A request whose variables are not JSON goes to the network without the cache, with every policy except `cacheOnly`
 - A response with GraphQL errors is no longer stored in the cache, where it later looked like a success or replaced a good entry
 - A subscription is no longer answered from the cache or stored in it. With the default policy, the second use of a subscription gave one old event and ended
+- With `networkFirst`, a cancelled request throws `DioLinkCanceledException` instead of returning old data from the cache
 
 ## 0.1.0-alpha.7
 

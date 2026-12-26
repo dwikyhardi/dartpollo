@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:gql/ast.dart';
 import 'package:gql/language.dart';
+import 'package:gql_dio_link/gql_dio_link.dart';
 import 'package:gql_exec/gql_exec.dart';
 import 'package:gql_link/gql_link.dart';
 
@@ -145,7 +146,8 @@ class CacheLink extends Link {
     yield* _networkOnly(request, forward, cacheKey, ttl);
   }
 
-  /// Network-first policy: Fetch from network first, fallback to cache on error.
+  /// Network-first policy: Fetch from network first, fallback to cache on error,
+  /// except when the request was cancelled.
   Stream<Response> _networkFirst(
     Request request,
     NextLink? forward,
@@ -161,6 +163,9 @@ class CacheLink extends Link {
       await for (final r in _networkOnly(request, forward, cacheKey, ttl)) {
         yield r;
       }
+    } on DioLinkCanceledException {
+      // The caller asked for no answer, so an old one is wrong too.
+      rethrow;
     } catch (e) {
       // Network error, fallback to cache
       final cached = store.get(cacheKey);

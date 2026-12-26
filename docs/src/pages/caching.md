@@ -32,7 +32,7 @@ The default store is an unbounded in-memory store. The default policy is `cacheF
 | Policy | Cache hit | Cache miss | Network data |
 |---|---|---|---|
 | `cacheFirst` | Return cache | Request network | Write to cache |
-| `networkFirst` | Used only after a thrown network/link failure | Rethrow network failure | Write to cache |
+| `networkFirst` | Used only after a thrown network/link failure, but not after a cancellation | Rethrow network failure | Write to cache |
 | `cacheOnly` | Return cache | Empty stream | No request |
 | `networkOnly` | Ignore cache read | Request network | **Still writes** to cache |
 | `cacheAndNetwork` | Emit cache, then request network | Request network | Emit and cache network data |

@@ -5,11 +5,13 @@ import 'package:crypto/crypto.dart';
 import 'package:dartpollo/cache/cache_context.dart';
 import 'package:dartpollo/cache/cache_entry.dart';
 import 'package:dartpollo/cache/cache_link.dart';
+import 'package:dartpollo/cache/cache_policy.dart';
 import 'package:dartpollo/cache/hive_cache_store.dart';
 import 'package:dartpollo/cache/in_memory_cache_store.dart';
 import 'package:dartpollo/cached_client.dart';
 import 'package:dartpollo_annotation/schema/graphql_response.dart';
-import 'package:dio/dio.dart' show MultipartFile;
+import 'package:dio/dio.dart' show CancelToken, MultipartFile;
+import 'package:gql_dio_link/gql_dio_link.dart';
 import 'package:gql_exec/gql_exec.dart';
 import 'package:gql_link/gql_link.dart';
 import 'package:hive_ce/hive.dart';
@@ -173,6 +175,25 @@ void main() {
         expect(server.capturedRequest, isNotNull);
         expect(await reopened.readCache(SimpleQuery()), {'hello': 'new'});
       });
+    });
+
+    test('throws for a cancelled request that has a cached answer', () async {
+      final cached = DartpolloCachedClient(
+        'http://127.0.0.1:9/graphql',
+        defaultCachePolicy: CachePolicy.networkFirst,
+      );
+      addTearDown(cached.dispose);
+      await cached.writeCache(SimpleQuery(), {'hello': 'old'});
+
+      // Nothing listens there: any other network error still uses the cache.
+      expect((await cached.execute(SimpleQuery())).data, {'hello': 'old'});
+      await expectLater(
+        cached.execute(
+          SimpleQuery(),
+          context: const Context().withCancelToken(CancelToken()..cancel()),
+        ),
+        throwsA(isA<DioLinkCanceledException>()),
+      );
     });
 
     test('sends a file, with and without the cache turned off', () async {

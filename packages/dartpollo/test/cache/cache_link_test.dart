@@ -5,6 +5,7 @@ import 'package:dartpollo/cache/cache_policy.dart';
 import 'package:dartpollo/cache/in_memory_cache_store.dart';
 import 'package:dio/dio.dart' show MultipartFile;
 import 'package:gql/language.dart';
+import 'package:gql_dio_link/gql_dio_link.dart';
 import 'package:gql_exec/gql_exec.dart';
 import 'package:gql_link/gql_link.dart';
 import 'package:test/test.dart';
@@ -351,6 +352,27 @@ void main() {
 
         expect(responses, hasLength(1));
         expect(responses.first.data, {'cached': true});
+      });
+
+      test('throws for a cancelled request instead of using the cache', () {
+        final request = _makeRequest();
+        seedCache(networkFirstLink.generateCacheKey(request));
+
+        expect(
+          networkFirstLink.request(
+            request,
+            _errorForward(
+              const DioLinkCanceledException(
+                originalException: null,
+                originalStackTrace: null,
+              ),
+            ),
+          ),
+          emitsInOrder([
+            emitsError(isA<DioLinkCanceledException>()),
+            emitsDone,
+          ]),
+        );
       });
 
       test('rethrows error when no cache available', () {
