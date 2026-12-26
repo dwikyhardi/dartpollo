@@ -208,7 +208,7 @@ print('Cache size: ${stats['size']}');
 | `evictCache(query)` | `DartpolloCachedClient` | Remove a query from cache |
 | `clearCache()` | `DartpolloCachedClient` | Clear all cached data |
 | `getCacheStats()` | `DartpolloCachedClient` | Get cache size and configuration info |
-| `dispose()` | Both | Close the Dio client and release resources |
+| `dispose()` | Both | Close the Dio client, also one that you passed in |
 
 ### Cache
 
