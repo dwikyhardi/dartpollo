@@ -2,8 +2,9 @@ name: Mock executables
 
 # Compiles the `dartpollo_mock` command into one file for each computer, so
 # people without Dart can run it, and checks that each file starts and answers.
-# A pull request only builds and checks. A `dartpollo_mock-v*` tag also
-# attaches the zips to the GitHub release of that tag. `auto-tag.yml` pushes
+# A pull request only builds and checks the one for Linux x64. A
+# `dartpollo_mock-v*` tag builds all of them and attaches the zips to the
+# GitHub release of that tag. `auto-tag.yml` pushes
 # the tags of later versions; the first one, dartpollo_mock-v0.1.0-alpha.1,
 # is pushed by hand, because auto-tag skips a package that pub.dev does not
 # have yet.
@@ -41,17 +42,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: macos-15
-            target: macos-arm64
-          - os: macos-15-intel
-            target: macos-x64
-          - os: windows-latest
-            target: windows-x64
-          - os: ubuntu-latest
-            target: linux-x64
-          - os: ubuntu-24.04-arm
-            target: linux-arm64
+        # A pull request builds one, on the runner that is always available.
+        # A tag builds all of them.
+        include: >-
+          ${{ github.event_name == 'pull_request' && fromJSON('[
+            {"os": "ubuntu-latest", "target": "linux-x64"}
+          ]') || fromJSON('[
+            {"os": "macos-15", "target": "macos-arm64"},
+            {"os": "macos-15-intel", "target": "macos-x64"},
+            {"os": "windows-latest", "target": "windows-x64"},
+            {"os": "ubuntu-latest", "target": "linux-x64"},
+            {"os": "ubuntu-24.04-arm", "target": "linux-arm64"}
+          ]') }}
     env:
       EXE: dartpollo_mock${{ startsWith(matrix.os, 'windows') && '.exe' || '' }}
       # Not ZIP: the zip command reads that variable as its options.
