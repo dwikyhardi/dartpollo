@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
+import 'package:gql/language.dart';
 import 'package:gql_exec/gql_exec.dart';
 import 'package:gql_link/gql_link.dart';
 
@@ -55,7 +56,18 @@ class CacheLink extends Link {
   Stream<Response> request(Request request, [NextLink? forward]) async* {
     final policy = _getPolicyFromContext(request.context) ?? defaultPolicy;
     final ttl = _getTtlFromContext(request.context) ?? defaultTtl;
-    final cacheKey = generateCacheKey(request);
+    final String cacheKey;
+    try {
+      cacheKey = generateCacheKey(request);
+      // jsonEncode has no other way to say that a value is not JSON.
+      // ignore: avoid_catching_errors
+    } on JsonUnsupportedObjectError {
+      // Such as a file upload: without a key it cannot be cached.
+      if (forward != null && policy != CachePolicy.cacheOnly) {
+        yield* forward(request);
+      }
+      return;
+    }
 
     switch (policy) {
       case CachePolicy.cacheFirst:
@@ -75,14 +87,17 @@ class CacheLink extends Link {
   ///
   /// The key is a SHA-256 hash of:
   /// - Operation name
-  /// - Query document string
+  /// - Printed query document
   /// - JSON-encoded variables
   ///
   /// This ensures that identical queries with identical variables
   /// produce the same cache key.
+  ///
+  /// Throws a [JsonUnsupportedObjectError] when the variables hold a value
+  /// that is not JSON, such as a file. [request] sends those without the cache.
   String generateCacheKey(Request request) {
     final operation = request.operation;
-    final queryString = operation.document.toString();
+    final queryString = printNode(operation.document);
     final variables = request.variables;
     final operationName = operation.operationName ?? '';
 
@@ -118,16 +133,7 @@ class CacheLink extends Link {
     // Fallback to network
     if (forward != null) {
       await for (final response in forward(request)) {
-        if (response.data != null) {
-          store.set(
-            cacheKey,
-            CacheEntry(
-              data: response.data!,
-              timestamp: DateTime.now(),
-              ttl: ttl,
-            ),
-          );
-        }
+        _store(cacheKey, response, ttl);
         yield response;
       }
     }
@@ -155,16 +161,7 @@ class CacheLink extends Link {
 
     try {
       await for (final response in forward(request)) {
-        if (response.data != null) {
-          store.set(
-            cacheKey,
-            CacheEntry(
-              data: response.data!,
-              timestamp: DateTime.now(),
-              ttl: ttl,
-            ),
-          );
-        }
+        _store(cacheKey, response, ttl);
         yield response;
       }
     } catch (e) {
@@ -203,16 +200,7 @@ class CacheLink extends Link {
   ) async* {
     if (forward != null) {
       await for (final response in forward(request)) {
-        if (response.data != null) {
-          store.set(
-            cacheKey,
-            CacheEntry(
-              data: response.data!,
-              timestamp: DateTime.now(),
-              ttl: ttl,
-            ),
-          );
-        }
+        _store(cacheKey, response, ttl);
         yield response;
       }
     }
@@ -238,19 +226,18 @@ class CacheLink extends Link {
     // Then fetch from network
     if (forward != null) {
       await for (final response in forward(request)) {
-        if (response.data != null) {
-          store.set(
-            cacheKey,
-            CacheEntry(
-              data: response.data!,
-              timestamp: DateTime.now(),
-              ttl: ttl,
-            ),
-          );
-        }
+        _store(cacheKey, response, ttl);
         yield response;
       }
     }
+  }
+
+  /// Stores [response], unless it has no data or has GraphQL errors. A cache
+  /// hit could not show those errors.
+  void _store(String cacheKey, Response response, Duration? ttl) {
+    final data = response.data;
+    if (data == null || (response.errors?.isNotEmpty ?? false)) return;
+    write(cacheKey, data, ttl: ttl);
   }
 
   /// Extracts cache policy from request context.

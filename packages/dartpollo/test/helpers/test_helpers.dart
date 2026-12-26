@@ -6,8 +6,8 @@ import 'package:json_annotation/json_annotation.dart';
 
 /// A simple test query with no variables.
 class SimpleQuery extends GraphQLQuery<Map<String, dynamic>, JsonSerializable> {
-  SimpleQuery() : super() {
-    document = parseString('query Simple { hello }');
+  SimpleQuery([String query = 'query Simple { hello }']) : super() {
+    document = parseString(query);
   }
 
   @override
