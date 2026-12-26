@@ -1,4 +1,3 @@
-import 'package:collection/collection.dart' show IterableExtension;
 import 'package:dartpollo_annotation/schema/schema_options.dart';
 import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:dartpollo_generator/generator/ephemeral_data.dart';
@@ -375,15 +374,9 @@ class GenerationService {
 
   /// Finds the parent type definition for a root type name.
   ObjectTypeDefinitionNode _findParentType(String rootTypeName) {
-    // Runs for every operation, so it must not walk into the types.
-    final parentType = schemaService.schema.definitions
-        .whereType<ObjectTypeDefinitionNode>()
-        .firstWhereOrNull((type) => type.name.value == rootTypeName);
-    if (parentType == null) {
-      throw MissingRootTypeException(rootTypeName);
-    }
-
-    return parentType;
+    final type = schemaService.typeVisitor.getByName(rootTypeName);
+    if (type is ObjectTypeDefinitionNode) return type;
+    throw MissingRootTypeException(rootTypeName);
   }
 
   /// Validates and merges duplicate classes, throwing an exception if conflicts exist.
