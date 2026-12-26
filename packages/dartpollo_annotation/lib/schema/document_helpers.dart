@@ -4,30 +4,8 @@ import 'package:gql/ast.dart';
 class DocumentNodeHelpers {
   const DocumentNodeHelpers._();
 
-  /// Cache for frequently used NameNode instances to reduce memory allocation
-  /// and improve build performance.
-  static final Map<String, NameNode> _nameNodeCache = <String, NameNode>{};
-
-  /// Cache size limit to prevent excessive memory usage
-  static const int _maxCacheSize = 1000;
-
-  /// Creates or retrieves a cached NameNode for the given value.
-  ///
-  /// This method implements intelligent caching to reuse common NameNode
-  /// instances like field names, operation names, and argument names.
-  ///
-  /// Example:
-  /// ```dart
-  /// final nameNode = DocumentNodeHelpers.nameNode('pokemon');
-  /// ```
-  static NameNode nameNode(String value) {
-    // Implement cache size management
-    if (_nameNodeCache.length >= _maxCacheSize) {
-      _clearOldestCacheEntries();
-    }
-
-    return _nameNodeCache.putIfAbsent(value, () => NameNode(value: value));
-  }
+  /// Creates a NameNode for the given value.
+  static NameNode nameNode(String value) => NameNode(value: value);
 
   /// Creates a FieldNode with simplified syntax.
   ///
@@ -78,21 +56,6 @@ class DocumentNodeHelpers {
       name: nameNode(name),
       value: _valueToNode(value),
     );
-  }
-
-  /// Creates a SelectionSetNode from a list of selections.
-  ///
-  /// This helper provides a cleaner way to create nested selection sets.
-  ///
-  /// Example:
-  /// ```dart
-  /// selectionSet([
-  ///   field('number'),
-  ///   field('types'),
-  /// ])
-  /// ```
-  static SelectionSetNode selectionSet(List<SelectionNode> selections) {
-    return SelectionSetNode(selections: selections);
   }
 
   /// Creates an OperationDefinitionNode with simplified syntax.
@@ -181,39 +144,6 @@ class DocumentNodeHelpers {
     }
 
     throw ArgumentError('Unsupported value type: ${value.runtimeType}');
-  }
-
-  /// Clears the oldest cache entries when the cache size limit is reached.
-  ///
-  /// This implements a simple cache eviction strategy to prevent
-  /// excessive memory usage during large builds.
-  static void _clearOldestCacheEntries() {
-    // Simple strategy: clear half the cache when limit is reached
-    _nameNodeCache.keys
-        .take(_nameNodeCache.length ~/ 2)
-        .toList()
-        .forEach(_nameNodeCache.remove);
-  }
-
-  /// Clears the entire NameNode cache.
-  ///
-  /// This method is useful for cache invalidation during hot reload
-  /// or build process restarts.
-  static void clearCache() {
-    _nameNodeCache.clear();
-  }
-
-  /// Returns the current cache size for monitoring purposes.
-  static int get cacheSize => _nameNodeCache.length;
-
-  /// Returns cache statistics for performance monitoring.
-  static Map<String, dynamic> getCacheStats() {
-    return {
-      'size': _nameNodeCache.length,
-      'maxSize': _maxCacheSize,
-      'utilizationPercent': (_nameNodeCache.length / _maxCacheSize * 100)
-          .round(),
-    };
   }
 
   /// Creates a variable node for referencing a GraphQL variable.
