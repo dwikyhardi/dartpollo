@@ -17,4 +17,11 @@ void main() {
       'package:a/a.dart',
     ]);
   });
+
+  test('a document can use more than 1,000 different names', () {
+    for (var i = 0; i < 1001; i++) {
+      expect(DocumentNodeHelpers.field('n$i').name.value, 'n$i');
+    }
+    expect(DocumentNodeHelpers.field('n0').name.value, 'n0');
+  });
 }
