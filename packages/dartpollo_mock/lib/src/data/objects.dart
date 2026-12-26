@@ -265,7 +265,7 @@ class Objects {
     if (shape == null) {
       return _wrapOne(
         value is MockValue
-            ? Model.evaluate(value, sampleOf(parent, field.name))
+            ? Model.evaluate(value, sampleOf(parent, field.name), field.name)
             : value,
         schema.types[field.type.named]!,
         parent,
@@ -294,7 +294,7 @@ class Objects {
     if (value is MockValue) {
       values = {
         for (var i = 0; i < 3; i++)
-          Model.evaluate(value, sampleOf(parent, field.name, i)),
+          Model.evaluate(value, sampleOf(parent, field.name, i), field.name),
       }.toList();
     } else if (value is Iterable) {
       values = [...value];
@@ -433,7 +433,7 @@ class Objects {
                 draw: sample.draw,
               ),
             )
-          : Model.evaluate(rule, sample);
+          : Model.evaluate(rule, sample, field.name);
       return value is DateTime ? printDateTime(value.toUtc()) : value;
     }
     if (type.name == 'ID') {

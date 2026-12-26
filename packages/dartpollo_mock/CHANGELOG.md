@@ -18,6 +18,7 @@
 - Creating an object no longer hangs when the rule for its ID has only a few values, such as `types: {Currency: {key: currency}}`. The new ID gets a number, as in `USD-11`
 - A new object now gets the time in `createdAt` and `updatedAt` when the input has these fields and the request leaves them out. They were null
 - When a request asks for more than `limits.listLength`, `totalPages`, `page` and `pageSize` now describe the size that is returned, and `last` returns the end of the list
+- A `MockValue.custom` function for an ID field now gets the name of the field. It was empty
 
 ## 0.1.0-alpha.2
 
