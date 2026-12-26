@@ -1,7 +1,5 @@
 import 'dart:collection';
 
-import 'package:gql/ast.dart';
-
 import 'data/hash.dart';
 import 'data/model.dart';
 import 'data/mutations.dart';
@@ -47,7 +45,6 @@ class MockApi {
   late final Mutations mutations;
 
   final LinkedHashMap<String, CheckedDocument> _byText = LinkedHashMap();
-  final Expando<CheckedDocument> _byNode = Expando();
   int _cachedTotal = 0;
 
   /// A link with its own data, failures and list of requests.
@@ -97,8 +94,4 @@ class MockApi {
     }
     return checked;
   }
-
-  /// Checks [document], or returns the earlier result.
-  CheckedDocument check(DocumentNode document) =>
-      _byNode[document] ??= checkDocument(schema, document);
 }

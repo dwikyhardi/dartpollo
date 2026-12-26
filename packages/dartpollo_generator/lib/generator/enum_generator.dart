@@ -98,7 +98,6 @@ class EnumGenerator {
     required TypeNode fieldType,
     required TypeName dartTypeName,
     required ClassPropertyName name,
-    required Map<String, String> jsonKeyAnnotation,
     List<DirectiveNode>? fieldDirectives,
   }) => ClassProperty(
     type: stringType(dartTypeName),
@@ -110,20 +109,9 @@ class EnumGenerator {
   );
 
   /// The enum type [type], or a list of it, with `String` instead of the enum.
-  static TypeName stringType(TypeName type) => switch (type) {
-    // The items of a plain list are nullable, also when the schema says that
-    // they are not. Code that uses the generated classes relies on this type.
-    ListOfTypeName(:final typeName) when typeName is! ListOfTypeName =>
-      ListOfTypeName(
-        typeName: TypeName(name: 'String'),
-        isNonNull: type.isNonNull,
-      ),
-    _ => _replaceLeaf(type),
-  };
-
-  static TypeName _replaceLeaf(TypeName type) => type is ListOfTypeName
+  static TypeName stringType(TypeName type) => type is ListOfTypeName
       ? ListOfTypeName(
-          typeName: _replaceLeaf(type.typeName),
+          typeName: stringType(type.typeName),
           isNonNull: type.isNonNull,
         )
       : TypeName(name: 'String', isNonNull: type.isNonNull);

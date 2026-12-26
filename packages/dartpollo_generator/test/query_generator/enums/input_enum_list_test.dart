@@ -81,7 +81,7 @@ enum ArticleType {
   @JsonValue('NEWS')news, @JsonValue('TUTORIAL')tutorial, @JsonValue('UNKNOWN')unknown, 
 }@JsonSerializable(explicitToJson: true) class BrowseArticlesArguments extends JsonSerializable with EquatableMixin {BrowseArticlesArguments({this.article_type_in});
 
-@override factory BrowseArticlesArguments.fromJson(Map<String, dynamic> json) => _$BrowseArticlesArgumentsFromJson(json);
+factory BrowseArticlesArguments.fromJson(Map<String, dynamic> json) => _$BrowseArticlesArgumentsFromJson(json);
 
 @JsonKey(unknownEnumValue: ArticleType.unknown) final List<ArticleType>? article_type_in;
 

@@ -44,8 +44,6 @@ class MockStore {
   int get changes => _changes;
   int _changes = 0;
 
-  bool get isEmpty => _changed.isEmpty;
-
   /// The IDs of created objects, newest first.
   List<String> createdOf(String type) => _created[type] ?? const [];
 

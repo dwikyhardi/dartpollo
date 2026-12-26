@@ -61,7 +61,7 @@ late SearchRepositories$Query$SearchResultItemConnection search;
  }
 @JsonSerializable(explicitToJson: true) class SearchRepositoriesArguments extends JsonSerializable with EquatableMixin {SearchRepositoriesArguments({required this.query});
 
-@override factory SearchRepositoriesArguments.fromJson(Map<String, dynamic> json) => _$SearchRepositoriesArgumentsFromJson(json);
+factory SearchRepositoriesArguments.fromJson(Map<String, dynamic> json) => _$SearchRepositoriesArgumentsFromJson(json);
 
 late String query;
 

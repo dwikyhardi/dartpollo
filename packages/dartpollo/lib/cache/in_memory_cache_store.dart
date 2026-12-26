@@ -112,22 +112,6 @@ class InMemoryCacheStore implements CacheStore {
     return _cache.values.where((entry) => !entry.isExpired).length;
   }
 
-  @override
-  bool contains(String key) => get(key) != null;
-
-  @override
-  void evictExpired() {
-    final expiredKeys = <String>[];
-
-    for (final entry in _cache.entries) {
-      if (entry.value.isExpired) {
-        expiredKeys.add(entry.key);
-      }
-    }
-
-    expiredKeys.forEach(delete);
-  }
-
   /// Returns statistics about the cache.
   ///
   /// Useful for monitoring and debugging.

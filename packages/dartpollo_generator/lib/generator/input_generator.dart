@@ -3,7 +3,6 @@ import 'package:gql/ast.dart';
 import 'class_generator.dart';
 import 'data/class_definition.dart';
 import 'data/class_property.dart';
-import 'data/enum_definition.dart';
 import 'data/nullable.dart';
 import 'enum_generator.dart';
 import 'ephemeral_data.dart';
@@ -100,22 +99,14 @@ class InputGenerator {
     final annotations = <String>[];
     final jsonKeyAnnotation = <String, String>{};
 
-    // Handle input object type relationships
-    if (nextType is InputObjectTypeDefinitionNode) {
-      context.usedInputObjects.add(ClassName(name: nextType.name.value));
-    }
-
     // Handle enum types
     if (nextType is EnumTypeDefinitionNode) {
-      context.usedEnums.add(EnumName(name: nextType.name.value));
-
       if (context.schemaMap.convertEnumToString) {
         // If convertEnumToString is enabled, we'll return a String instead of an enum
         return EnumGenerator.handleEnumToStringConversion(
           fieldType: fieldType,
           dartTypeName: dartTypeName,
           name: fieldName,
-          jsonKeyAnnotation: jsonKeyAnnotation,
           fieldDirectives: fieldDirectives,
         );
       } else {

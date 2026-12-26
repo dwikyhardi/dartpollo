@@ -94,7 +94,7 @@ enum MyEnum {
   @JsonValue('value1')value1, @JsonValue('value2')value2, @JsonValue('UNKNOWN')unknown, 
 }@JsonSerializable(explicitToJson: true) class SomeQueryArguments extends JsonSerializable with EquatableMixin {SomeQueryArguments({required this.filter});
 
-@override factory SomeQueryArguments.fromJson(Map<String, dynamic> json) => _$SomeQueryArgumentsFromJson(json);
+factory SomeQueryArguments.fromJson(Map<String, dynamic> json) => _$SomeQueryArgumentsFromJson(json);
 
 late ComplexInput filter;
 

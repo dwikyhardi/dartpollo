@@ -10,102 +10,6 @@ import 'package:gql/ast.dart';
 class ClassGenerator {
   const ClassGenerator._();
 
-  /// Generate a class definition from a GraphQL type definition node
-  static ClassDefinition generateClass({
-    required TypeDefinitionNode node,
-    required Context context,
-    required List<ClassProperty> properties,
-    List<FragmentName> mixins = const [],
-    Map<String, Name> factoryPossibilities = const {},
-    Name? extension,
-    bool isInput = false,
-  }) {
-    final name = ClassName.fromPath(path: context.fullPathName());
-
-    return ClassDefinition(
-      name: name,
-      properties: properties,
-      mixins: mixins,
-      extension: extension,
-      factoryPossibilities: factoryPossibilities,
-      isInput: isInput,
-    );
-  }
-
-  /// Generate properties for a class from GraphQL field definitions
-  static List<ClassProperty> generateProperties({
-    required List<FieldDefinitionNode> fields,
-    required Context context,
-    required void Function(Context) onNewClassFound,
-  }) {
-    final properties = <ClassProperty>[];
-
-    for (final field in fields) {
-      final property = _generateProperty(
-        field: field,
-        context: context,
-        onNewClassFound: onNewClassFound,
-      );
-      properties.add(property);
-    }
-
-    return properties;
-  }
-
-  /// Generate properties for input classes from GraphQL input field definitions
-  static List<ClassProperty> generateInputProperties({
-    required List<InputValueDefinitionNode> fields,
-    required Context context,
-    required void Function(Context) onNewClassFound,
-  }) {
-    final properties = <ClassProperty>[];
-
-    for (final field in fields) {
-      final property = _generateInputProperty(
-        field: field,
-        context: context,
-        onNewClassFound: onNewClassFound,
-      );
-      properties.add(property);
-    }
-
-    return properties;
-  }
-
-  /// Generate a single property from a field definition
-  static ClassProperty _generateProperty({
-    required FieldDefinitionNode field,
-    required Context context,
-    required void Function(Context) onNewClassFound,
-  }) {
-    final fieldName = ClassPropertyName(name: field.name.value);
-
-    return createClassProperty(
-      fieldName: fieldName,
-      fieldType: field.type,
-      fieldDirectives: field.directives,
-      context: context,
-      onNewClassFound: onNewClassFound,
-    );
-  }
-
-  /// Generate a single property from an input field definition
-  static ClassProperty _generateInputProperty({
-    required InputValueDefinitionNode field,
-    required Context context,
-    required void Function(Context) onNewClassFound,
-  }) {
-    final fieldName = ClassPropertyName(name: field.name.value);
-
-    return createClassProperty(
-      fieldName: fieldName,
-      fieldType: field.type,
-      fieldDirectives: field.directives,
-      context: context,
-      onNewClassFound: onNewClassFound,
-    );
-  }
-
   /// Core method to create a class property (extracted from main generator)
   static ClassProperty createClassProperty({
     required ClassPropertyName fieldName,
@@ -114,18 +18,7 @@ class ClassGenerator {
     List<DirectiveNode>? fieldDirectives,
     required Context context,
     required void Function(Context) onNewClassFound,
-    bool markAsUsed = true,
   }) {
-    // Handle __typename field
-    if (fieldName.name == context.schemaMap.typeNameField) {
-      return ClassProperty(
-        type: TypeName(name: 'String'),
-        name: fieldName,
-        annotations: ['JsonKey(name: \'${context.schemaMap.typeNameField}\')'],
-        isResolveType: true,
-      );
-    }
-
     final nextType = gql.getTypeByName(
       context.typeDefinitionNodeVisitor,
       fieldType,
@@ -186,9 +79,7 @@ class ClassGenerator {
     }
     // Handle enums
     else if (nextType is EnumTypeDefinitionNode) {
-      if (markAsUsed) {
-        context.usedEnums.add(EnumName(name: nextType.name.value));
-      }
+      context.usedEnums.add(EnumName(name: nextType.name.value));
 
       if (context.schemaMap.convertEnumToString) {
         // If convertEnumToString is enabled, we'll return a String instead of an enum
@@ -196,7 +87,6 @@ class ClassGenerator {
           fieldType: fieldType,
           dartTypeName: dartTypeName,
           name: name,
-          jsonKeyAnnotation: jsonKeyAnnotation,
           fieldDirectives: fieldDirectives,
         );
       } else {
@@ -268,26 +158,5 @@ class ClassGenerator {
       }
     }
     return 'JsonKey(${orderedEntries.join(', ')})';
-  }
-
-  /// Generate class annotations and metadata
-  static List<String> generateClassAnnotations({
-    required TypeDefinitionNode node,
-    required Context context,
-  }) => proceedDeprecated(node.directives);
-
-  /// Validate property type resolution
-  static void validatePropertyType({
-    required TypeNode fieldType,
-    required Context context,
-  }) {
-    try {
-      gql.getTypeByName(context.typeDefinitionNodeVisitor, fieldType);
-    } on Exception {
-      throw Exception(
-        'Failed to resolve type for field type: $fieldType. '
-        'Make sure your schema is updated and the type exists.',
-      );
-    }
   }
 }

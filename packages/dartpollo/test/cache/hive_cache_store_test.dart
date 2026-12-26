@@ -119,28 +119,6 @@ void main() {
         store.set('test', entry);
         expect(store.get('test'), isNotNull);
       });
-
-      test('evictExpired removes all expired entries', () {
-        final validEntry = CacheEntry(
-          data: {'valid': 'data'},
-          timestamp: DateTime.now(),
-          ttl: const Duration(minutes: 5),
-        );
-        final expiredEntry = CacheEntry(
-          data: {'expired': 'data'},
-          timestamp: DateTime.now().subtract(const Duration(minutes: 10)),
-          ttl: const Duration(minutes: 5),
-        );
-
-        store
-          ..set('valid', validEntry)
-          ..set('expired', expiredEntry)
-          ..evictExpired();
-
-        expect(store.get('valid'), isNotNull);
-        expect(store.get('expired'), isNull);
-        expect(store.size, 1);
-      });
     });
 
     group('getAll', () {
@@ -204,32 +182,6 @@ void main() {
       });
     });
 
-    group('contains', () {
-      test('returns true for existing non-expired entry', () {
-        store.set(
-          'key',
-          CacheEntry(data: {'a': 1}, timestamp: DateTime.now()),
-        );
-        expect(store.contains('key'), isTrue);
-      });
-
-      test('returns false for non-existent key', () {
-        expect(store.contains('nonexistent'), isFalse);
-      });
-
-      test('returns false for expired entry', () {
-        store.set(
-          'expired',
-          CacheEntry(
-            data: {'a': 1},
-            timestamp: DateTime.now().subtract(const Duration(minutes: 10)),
-            ttl: const Duration(minutes: 5),
-          ),
-        );
-        expect(store.contains('expired'), isFalse);
-      });
-    });
-
     group('damaged entries', () {
       final good = CacheEntry(data: {'good': 1}, timestamp: DateTime(2020));
       final now = DateTime.now().toIso8601String();
@@ -270,15 +222,14 @@ void main() {
         test('$name is a miss and is removed', () async {
           var store = await openWith(value);
           expect(store.size, 2);
-          expect(store.contains('bad'), isFalse);
           expect(store.get('bad'), isNull);
           expect(store.getStats()['totalKeys'], 3);
           expect(store.getAll(), {'1': good, 'good': good});
           expect(store.getStats()['totalKeys'], 2);
           await store.close();
 
-          store = await openWith(value)
-            ..evictExpired();
+          store = await openWith(value);
+          expect(store.getAll(), hasLength(2));
           await store.close();
           store = await HiveCacheStore.open('damaged');
           expect(store.getStats()['totalKeys'], 2);

@@ -102,7 +102,7 @@ String? s;
 }
 @JsonSerializable(explicitToJson: true) class SomeQueryArguments extends JsonSerializable with EquatableMixin {SomeQueryArguments({required this.input});
 
-@override factory SomeQueryArguments.fromJson(Map<String, dynamic> json) => _$SomeQueryArgumentsFromJson(json);
+factory SomeQueryArguments.fromJson(Map<String, dynamic> json) => _$SomeQueryArgumentsFromJson(json);
 
 late Input input;
 

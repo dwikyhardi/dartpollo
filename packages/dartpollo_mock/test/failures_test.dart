@@ -84,7 +84,7 @@ void main() {
   test('a failed mutation changes nothing', () async {
     mock.fail(const MockFailure(operation: 'Rename', error: 'Broken'));
     await send('mutation Rename { updateViewer(name: "X") { id } }');
-    expect(mock.store.isEmpty, isTrue);
+    expect(mock.store.changed, isEmpty);
   });
 
   test('empty lists keep the shape of the list', () async {
@@ -187,10 +187,10 @@ void main() {
     expect(mock.requestsOf('Find').single.variables, {'id': '7'});
     final other = api.link();
     expect(other.requests, isEmpty);
-    expect(other.store.isEmpty, isTrue);
+    expect(other.store.changed, isEmpty);
     mock.reset();
     expect(mock.requests, isEmpty);
-    expect(mock.store.isEmpty, isTrue);
+    expect(mock.store.changed, isEmpty);
   });
 
   group('a value that JSON cannot hold is an error', () {

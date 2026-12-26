@@ -12,7 +12,6 @@ class ClassDefinition extends Definition with DataPrinter {
     required super.name,
     this.properties = const [],
     this.extension,
-    this.implementations = const [],
     this.mixins = const [],
     this.factoryPossibilities = const {},
     ClassPropertyName? typeNameField,
@@ -25,9 +24,6 @@ class ClassDefinition extends Definition with DataPrinter {
 
   /// The type this class extends from, or [`null`].
   final Name? extension;
-
-  /// The types this class implements.
-  final Iterable<String> implementations;
 
   /// The types this class mixins.
   final Iterable<FragmentName> mixins;
@@ -47,7 +43,6 @@ class ClassDefinition extends Definition with DataPrinter {
     'name': name,
     'properties': properties,
     'extension': extension,
-    'implementations': implementations,
     'mixins': mixins,
     'factoryPossibilities': factoryPossibilities,
     'typeNameField': typeNameField,

@@ -59,7 +59,7 @@ Product$Query$Product? product;
 }
 @JsonSerializable(explicitToJson: true) class ProductArguments extends JsonSerializable with EquatableMixin {ProductArguments({required this.id});
 
-@override factory ProductArguments.fromJson(Map<String, dynamic> json) => _$ProductArgumentsFromJson(json);
+factory ProductArguments.fromJson(Map<String, dynamic> json) => _$ProductArgumentsFromJson(json);
 
 late String id;
 

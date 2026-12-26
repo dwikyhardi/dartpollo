@@ -165,12 +165,6 @@ class HiveCacheStore implements CacheStore {
   @override
   int get size => _scan().$1.length;
 
-  @override
-  bool contains(String key) => get(key) != null;
-
-  @override
-  void evictExpired() => _drop(_scan().$2);
-
   /// Whether the underlying Hive box is currently open.
   bool get isOpen => _box.isOpen;
 

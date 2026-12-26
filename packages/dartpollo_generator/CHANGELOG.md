@@ -1,3 +1,14 @@
+## 0.2.0
+
+- **Breaking:** library code that no build uses is removed. `build.yaml` options and the names of generated classes do not change. Only code that imports these files of `package:dartpollo_generator` is affected:
+  - The files in `context/`, `optimization/streaming_file_processor.dart`, and all of `visitor/` except `canonical_visitor.dart`, `generator_visitor.dart`, `type_definition_node_visitor.dart` and `typed_fragment_expander.dart`
+  - `BatchedASTProcessor` only has `processBatch` and `processFragmentsBatch`, and keeps no results between calls. Its caches, metrics, deferred work and three of its four error classes are gone
+  - `GraphQLQueryBuilder` is a `Builder`, no longer a `SharedPartBuilder`, without `getPerformanceStats` and `clearAllCaches`. The package no longer depends on `source_gen` and `pub_semver`
+  - `ClassGenerator` only has `createClassProperty`, `FragmentProcessor` only `extractFragments`, and `FileService` only `extractBasename`. Use `package:path` for paths
+  - `generateDefinitions` is a method of `GenerationService` only. `writeLibraryForwarder`, `QueryGlobsOutputException`, `SchemaService.validateSchema` and `SchemaService.getTypeByName`, `ClassDefinition.implementations`, `ClassProperty.copyWith` and parameters that no caller used, such as `markAsUsed`, are gone. `Context` no longer takes `schema`, `GenerationService` no longer takes `fileService`, and `GeneratorVisitor.selectionSetNode` is gone. Remove them from your calls
+- **Breaking:** with `convert_enum_to_string`, a list of a non-null enum has non-null items, as in the schema: `[Color!]` is `List<String>?`. It was `List<String?>?`. This changes fields, input fields and variables. Remove the null checks on the items, and do not pass a `List<String?>` to such a variable. `[Color]` is still `List<String?>?`
+- `fromJson` of a generated arguments class no longer has `@override`, which it never did
+
 ## 0.1.0-alpha.10
 
 - **Behavior change:** `append_type_name` adds the type name field to nested selections again, not only to the root of an operation or fragment. Unions and interfaces inside a query no longer need a `__typename` of their own. Expect the field in more requests and generated classes

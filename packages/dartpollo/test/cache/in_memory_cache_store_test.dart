@@ -111,35 +111,6 @@ void main() {
         store.set('test', entry);
         expect(store.get('test'), isNotNull);
       });
-
-      test('evictExpired removes all expired entries', () {
-        final validEntry = CacheEntry(
-          data: {'valid': 'data'},
-          timestamp: DateTime.now(),
-          ttl: const Duration(minutes: 5),
-        );
-        final expiredEntry1 = CacheEntry(
-          data: {'expired': '1'},
-          timestamp: DateTime.now().subtract(const Duration(minutes: 10)),
-          ttl: const Duration(minutes: 5),
-        );
-        final expiredEntry2 = CacheEntry(
-          data: {'expired': '2'},
-          timestamp: DateTime.now().subtract(const Duration(minutes: 20)),
-          ttl: const Duration(minutes: 5),
-        );
-
-        store
-          ..set('valid', validEntry)
-          ..set('expired1', expiredEntry1)
-          ..set('expired2', expiredEntry2)
-          ..evictExpired();
-
-        expect(store.get('valid'), isNotNull);
-        expect(store.get('expired1'), isNull);
-        expect(store.get('expired2'), isNull);
-        expect(store.size, 1);
-      });
     });
 
     group('LRU eviction', () {
@@ -305,29 +276,6 @@ void main() {
 
         store.delete('key1');
         expect(store.size, 1);
-      });
-    });
-
-    group('contains', () {
-      test('returns true for existing non-expired entry', () {
-        store.set('key', CacheEntry(data: {'a': 1}, timestamp: DateTime.now()));
-        expect(store.contains('key'), isTrue);
-      });
-
-      test('returns false for non-existent key', () {
-        expect(store.contains('nonexistent'), isFalse);
-      });
-
-      test('returns false for expired entry', () {
-        store.set(
-          'expired',
-          CacheEntry(
-            data: {'a': 1},
-            timestamp: DateTime.now().subtract(const Duration(minutes: 10)),
-            ttl: const Duration(minutes: 5),
-          ),
-        );
-        expect(store.contains('expired'), isFalse);
       });
     });
 

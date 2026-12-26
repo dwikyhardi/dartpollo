@@ -38,18 +38,6 @@ Change `schema` file location and try again.
 ''';
 }
 
-/// Define an exception thrown when `queries_glob` configuration contains `output`.
-class QueryGlobsOutputException implements Exception {
-  /// Define an exception thrown when `queries_glob` configuration contains `output`.
-  const QueryGlobsOutputException();
-
-  @override
-  String toString() =>
-      '''One of your `queries_glob` configuration contains the path to the `output` file!
-Change `schema` or `output` location and try again.
-''';
-}
-
 /// Define an exception thrown when Dartpollo does not find asset files
 class MissingFilesException implements Exception {
   /// Define an exception thrown when Dartpollo does not find asset files

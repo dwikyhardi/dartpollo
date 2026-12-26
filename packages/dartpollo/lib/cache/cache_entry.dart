@@ -75,17 +75,6 @@ class CacheEntry {
     'ttl': ttl?.inMilliseconds,
   };
 
-  /// Creates a copy of this entry with updated fields.
-  CacheEntry copyWith({
-    Map<String, dynamic>? data,
-    DateTime? timestamp,
-    Duration? ttl,
-  }) => CacheEntry(
-    data: data ?? this.data,
-    timestamp: timestamp ?? this.timestamp,
-    ttl: ttl ?? this.ttl,
-  );
-
   @override
   String toString() =>
       'CacheEntry('

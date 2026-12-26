@@ -34,32 +34,6 @@ class SchemaService {
   /// Visitor that indexes all type definitions for fast lookup
   final TypeDefinitionNodeVisitor typeVisitor;
 
-  /// Retrieves a type definition by name from the schema.
-  ///
-  /// This method provides fast O(1) lookup of type definitions using the
-  /// internal type visitor index. It can find any type definition including:
-  /// - Object types
-  /// - Interface types
-  /// - Union types
-  /// - Enum types
-  /// - Input types
-  /// - Scalar types
-  ///
-  /// [name] The name of the type to look up
-  ///
-  /// Returns the [TypeDefinitionNode] if found, or null if the type doesn't exist
-  ///
-  /// Example:
-  /// ```dart
-  /// final userType = schemaService.getTypeByName('User');
-  /// if (userType is ObjectTypeDefinitionNode) {
-  ///   // Process object type
-  /// }
-  /// ```
-  TypeDefinitionNode? getTypeByName(String name) {
-    return typeVisitor.getByName(name);
-  }
-
   /// Extracts custom imports required for scalar types based on generator options.
   ///
   /// This method analyzes all scalar types defined in the schema and determines
@@ -83,70 +57,5 @@ class SchemaService {
         .expand((i) => i)
         .toSet()
         .toList();
-  }
-
-  /// Validates the schema for consistency and completeness
-  void validateSchema() {
-    // Basic schema validation - check if schema has any non-default type definitions
-    final nonDefaultTypes = typeVisitor.types.values.where((type) {
-      // Filter out default scalar types
-      final defaultScalars = {'Boolean', 'Float', 'ID', 'Int', 'String'};
-      return !defaultScalars.contains(type.name.value);
-    });
-
-    if (nonDefaultTypes.isEmpty) {
-      throw Exception('Schema is empty or contains no type definitions');
-    }
-
-    // Validate that all referenced types exist
-    nonDefaultTypes.forEach(_validateTypeReferences);
-  }
-
-  /// Validates that all type references in a type definition exist in the schema
-  void _validateTypeReferences(TypeDefinitionNode type) {
-    if (type is ObjectTypeDefinitionNode) {
-      // Validate field types
-      for (final field in type.fields) {
-        _validateTypeNode(field.type);
-      }
-      // Validate interface implementations
-      for (final interface in type.interfaces) {
-        if (getTypeByName(interface.name.value) == null) {
-          throw Exception(
-            'Interface ${interface.name.value} referenced by ${type.name.value} not found in schema',
-          );
-        }
-      }
-    } else if (type is InterfaceTypeDefinitionNode) {
-      // Validate field types
-      for (final field in type.fields) {
-        _validateTypeNode(field.type);
-      }
-    } else if (type is InputObjectTypeDefinitionNode) {
-      // Validate input field types
-      for (final field in type.fields) {
-        _validateTypeNode(field.type);
-      }
-    } else if (type is UnionTypeDefinitionNode) {
-      // Validate union member types
-      for (final memberType in type.types) {
-        if (getTypeByName(memberType.name.value) == null) {
-          throw Exception(
-            'Union member type ${memberType.name.value} in ${type.name.value} not found in schema',
-          );
-        }
-      }
-    }
-  }
-
-  /// Validates a type node recursively
-  void _validateTypeNode(TypeNode typeNode) {
-    if (typeNode is NamedTypeNode) {
-      if (getTypeByName(typeNode.name.value) == null) {
-        throw Exception('Type ${typeNode.name.value} not found in schema');
-      }
-    } else if (typeNode is ListTypeNode) {
-      _validateTypeNode(typeNode.type);
-    }
   }
 }

@@ -176,7 +176,6 @@ Spec classDefinitionToSpec(
       ..extend = definition.extension != null
           ? refer(definition.extension!.namePrintable)
           : refer('JsonSerializable')
-      ..implements.addAll(definition.implementations.map(refer))
       ..constructors.add(
         Constructor((b) {
           if (definition.isInput) {
@@ -272,7 +271,6 @@ Spec generateArgumentClassSpec(QueryDefinition definition, {String? name}) {
             ..name = 'json',
         ),
       )
-      ..annotations.addAll([const CodeExpression(Code('override'))])
       ..body = Code('_\$${className}FromJson(json)'),
   );
 
@@ -780,14 +778,3 @@ void writeLibraryDefinitionToBuffer(
 /// surface lints or skew coverage reports for consumers.
 const String _defaultIgnoreForFile =
     'unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark';
-
-/// Generate an empty file just exporting the library. This is used to avoid
-/// a breaking change on file generation.
-String writeLibraryForwarder(LibraryDefinition definition) =>
-    '''// GENERATED CODE - DO NOT MODIFY BY HAND
-// coverage:ignore-file
-// ignore_for_file: type=lint
-// ignore_for_file: $_defaultIgnoreForFile
-// dart format off
-export '${definition.basename}.dart';
-''';

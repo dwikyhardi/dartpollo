@@ -1,5 +1,3 @@
-import 'package:dartpollo_generator/generator/data/data.dart';
-import 'package:dartpollo_generator/generator/ephemeral_data.dart';
 import 'package:gql/ast.dart';
 
 /// Handles fragment processing logic including extraction and class generation.
@@ -54,50 +52,5 @@ class FragmentProcessor {
     });
 
     return result;
-  }
-
-  /// Processes fragments and generates fragment class definitions.
-  ///
-  /// This method takes a list of fragment definitions and converts them
-  /// into FragmentClassDefinition objects that can be used for code generation.
-  static List<FragmentClassDefinition> processFragments(
-    List<FragmentDefinitionNode> fragments,
-    Context context,
-  ) {
-    final fragmentClasses = <FragmentClassDefinition>[];
-
-    for (final fragment in fragments) {
-      final fragmentClass = _processFragment(fragment, context);
-      if (fragmentClass != null) {
-        fragmentClasses.add(fragmentClass);
-      }
-    }
-
-    return fragmentClasses;
-  }
-
-  /// Processes a single fragment definition into a FragmentClassDefinition.
-  static FragmentClassDefinition? _processFragment(
-    FragmentDefinitionNode fragment,
-    Context context,
-  ) {
-    // Create fragment name
-    final fragmentName = FragmentName(name: fragment.name.value);
-
-    // For now, return a basic fragment class definition with placeholder properties
-    // The actual property generation would be handled by other generators
-    // in coordination with the visitor pattern
-    // We provide a placeholder property to satisfy the hasValue assertion
-    final placeholderProperties = <ClassProperty>[
-      ClassProperty(
-        type: DartTypeName(name: 'String'),
-        name: const ClassPropertyName(name: '__placeholder'),
-      ),
-    ];
-
-    return FragmentClassDefinition(
-      name: fragmentName,
-      properties: placeholderProperties,
-    );
   }
 }

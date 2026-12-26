@@ -1,3 +1,11 @@
+## 0.2.0
+
+- **Breaking:** members that nothing used are removed:
+  - `MockApi.check` and `MockValue.kindNames`. The documentation lists the kinds of `MockValue.like`
+  - `MockStore.isEmpty`. Use `store.changed.isEmpty`
+  - The parameter `store` of `MockLink`: every link has its own store. `MockSettings.copyWith` no longer takes `failures` and `limits`: give them to the constructor
+  - The answers of the control API no longer have `path` and `seed` in the state, and `key` in an object
+
 ## 0.1.0-alpha.3
 
 - A list argument such as `statuses`, `buses`, `movies` or `sizes` now filters by `status`, `bus`, `movie` or `size`. It had no effect

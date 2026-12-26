@@ -3,13 +3,10 @@ import 'dart:convert';
 
 import 'package:build/build.dart';
 import 'package:crypto/crypto.dart';
-import 'package:dart_style/dart_style.dart';
 import 'package:dartpollo_annotation/schema/schema_options.dart';
 import 'package:dartpollo_generator/services/file_service.dart';
 import 'package:glob/glob.dart';
 import 'package:gql/ast.dart';
-import 'package:pub_semver/pub_semver.dart' show Version;
-import 'package:source_gen/source_gen.dart';
 
 import 'generator.dart';
 import 'generator/data/library_definition.dart';
@@ -18,7 +15,6 @@ import 'generator/graphql_helpers.dart';
 import 'generator/graphql_source.dart';
 import 'generator/print_helpers.dart';
 import 'optimization/batched_ast_processor.dart';
-import 'optimization/streaming_file_processor.dart';
 import 'transformer/add_typename_transformer.dart';
 
 /// [GraphQLQueryBuilder] instance, to be used by `build_runner`.
@@ -102,7 +98,7 @@ List<String> _builderOptionsToExpectedOutputs(BuilderOptions builderOptions) {
 }
 
 /// Main Dartpollo builder.
-class GraphQLQueryBuilder implements SharedPartBuilder {
+class GraphQLQueryBuilder implements Builder {
   /// Creates a builder from [BuilderOptions].
   GraphQLQueryBuilder(BuilderOptions builderOptions)
     : options = GeneratorOptions.fromJson(builderOptions.config),
@@ -139,36 +135,10 @@ class GraphQLQueryBuilder implements SharedPartBuilder {
   /// Batched AST processor for optimized transformations
   final BatchedASTProcessor _astProcessor = BatchedASTProcessor();
 
-  /// Streaming file processor for large file handling
-  final StreamingFileProcessor _streamingProcessor = StreamingFileProcessor();
-
   @override
   Map<String, List<String>> get buildExtensions => {
     r'$lib$': expectedOutputs,
   };
-
-  /// Get comprehensive performance statistics from all optimization components
-  Map<String, dynamic> getPerformanceStats() {
-    return {
-      'astProcessor': _astProcessor.getCacheStats(),
-      'streamingProcessor': _streamingProcessor.getMemoryStats(),
-      'cacheStats': {
-        'fileCacheSize': _fileCache.length,
-        'contentHashCacheSize': _contentHashCache.length,
-        'outputCacheSize': _outputCache.length,
-      },
-      'timestamp': DateTime.now().toIso8601String(),
-    };
-  }
-
-  /// Clear all caches and reset performance statistics
-  void clearAllCaches() {
-    _fileCache.clear();
-    _contentHashCache.clear();
-    _outputCache.clear();
-    _astProcessor.clearCaches();
-    _streamingProcessor.reset();
-  }
 
   /// read asset files
   Future<List<DocumentNode>> readGraphQlFiles(
@@ -444,14 +414,4 @@ class GraphQLQueryBuilder implements SharedPartBuilder {
       await buildStep.writeAsString(result.outputFileId, result.content);
     }
   }
-
-  @override
-  bool get allowSyntaxErrors => throw UnimplementedError();
-
-  @override
-  String Function(String code, Version languageVersion) get formatOutput =>
-      _defaultFormatOutput;
 }
-
-String _defaultFormatOutput(String code, Version languageVersion) =>
-    DartFormatter(languageVersion: languageVersion).format(code);

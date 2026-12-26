@@ -22,14 +22,11 @@ class GenerationService {
   /// Creates a new GenerationService with the required dependencies.
   ///
   /// [schemaService] handles schema operations and type lookups
-  /// [fileService] handles file path operations and validation
   GenerationService({
     required this.schemaService,
-    required this.fileService,
   });
 
   final SchemaService schemaService;
-  final FileService fileService;
 
   /// Generates a complete library definition from GraphQL documents.
   ///
@@ -75,7 +72,6 @@ class GenerationService {
       // Set up canonical visitor for enums and input objects
       final canonicalVisitor = CanonicalVisitor(
         context: Context(
-          schema: schemaService.schema,
           typeDefinitionNodeVisitor: schemaService.typeVisitor,
           options: options,
           schemaMap: schemaMap,
@@ -302,7 +298,6 @@ class GenerationService {
 
     // Create context for generation
     final context = Context(
-      schema: schemaService.schema,
       typeDefinitionNodeVisitor: schemaService.typeVisitor,
       options: options,
       schemaMap: schemaMap,

@@ -126,7 +126,7 @@ QueData$Query$QueryResponse? que;
 }
 @JsonSerializable(explicitToJson: true) class MutDataArguments extends JsonSerializable with EquatableMixin {MutDataArguments({required this.input});
 
-@override factory MutDataArguments.fromJson(Map<String, dynamic> json) => _$MutDataArgumentsFromJson(json);
+factory MutDataArguments.fromJson(Map<String, dynamic> json) => _$MutDataArgumentsFromJson(json);
 
 late Input input;
 
@@ -153,7 +153,7 @@ DocumentNode(definitions: [OperationDefinitionNode(type: OperationType.mutation,
 }
 @JsonSerializable(explicitToJson: true) class QueDataArguments extends JsonSerializable with EquatableMixin {QueDataArguments({required this.intsNonNullable, this.stringNullable, });
 
-@override factory QueDataArguments.fromJson(Map<String, dynamic> json) => _$QueDataArgumentsFromJson(json);
+factory QueDataArguments.fromJson(Map<String, dynamic> json) => _$QueDataArgumentsFromJson(json);
 
 late List<int?> intsNonNullable;
 

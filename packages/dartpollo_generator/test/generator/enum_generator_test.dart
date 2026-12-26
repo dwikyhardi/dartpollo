@@ -12,10 +12,7 @@ void main() {
     late Context mockContext;
 
     setUp(() {
-      mockContext = testContext(
-        const DocumentNode(),
-        TypeDefinitionNodeVisitor(),
-      );
+      mockContext = testContext(TypeDefinitionNodeVisitor());
     });
 
     group('generateEnum', () {
@@ -130,13 +127,11 @@ void main() {
         const fieldType = NamedTypeNode(name: NameNode(value: 'Status'));
         final dartTypeName = TypeName(name: 'Status', isNonNull: true);
         const name = ClassPropertyName(name: 'status');
-        final jsonKeyAnnotation = <String, String>{};
 
         final result = EnumGenerator.handleEnumToStringConversion(
           fieldType: fieldType,
           dartTypeName: dartTypeName,
           name: name,
-          jsonKeyAnnotation: jsonKeyAnnotation,
         );
 
         expect(result.type.name, equals('String'));
@@ -149,13 +144,11 @@ void main() {
         const fieldType = NamedTypeNode(name: NameNode(value: 'Status'));
         final dartTypeName = TypeName(name: 'Status', isNonNull: true);
         const name = ClassPropertyName(name: 'user_status');
-        final jsonKeyAnnotation = <String, String>{};
 
         final result = EnumGenerator.handleEnumToStringConversion(
           fieldType: fieldType,
           dartTypeName: dartTypeName,
           name: name,
-          jsonKeyAnnotation: jsonKeyAnnotation,
         );
 
         expect(result.type.name, equals('String'));
@@ -177,13 +170,11 @@ void main() {
           typeName: TypeName(name: 'Status'),
         );
         const name = ClassPropertyName(name: 'statuses');
-        final jsonKeyAnnotation = <String, String>{};
 
         final result = EnumGenerator.handleEnumToStringConversion(
           fieldType: fieldType,
           dartTypeName: dartTypeName,
           name: name,
-          jsonKeyAnnotation: jsonKeyAnnotation,
         );
 
         expect(result.type, isA<ListOfTypeName>());
@@ -209,13 +200,11 @@ void main() {
           const name = ClassPropertyName(
             name: 'user_statuses',
           ); // This will be converted to userStatuses
-          final jsonKeyAnnotation = <String, String>{};
 
           final result = EnumGenerator.handleEnumToStringConversion(
             fieldType: fieldType,
             dartTypeName: dartTypeName,
             name: name,
-            jsonKeyAnnotation: jsonKeyAnnotation,
           );
 
           expect(result.annotations.length, equals(1));
@@ -239,13 +228,11 @@ void main() {
             typeName: TypeName(name: 'Status'),
           );
           const name = ClassPropertyName(name: 'statuses');
-          final jsonKeyAnnotation = <String, String>{};
 
           final result = EnumGenerator.handleEnumToStringConversion(
             fieldType: fieldType,
             dartTypeName: dartTypeName,
             name: name,
-            jsonKeyAnnotation: jsonKeyAnnotation,
           );
 
           expect(result.annotations, isEmpty);
@@ -345,13 +332,11 @@ void main() {
           isNonNull: false, // Nullable list
         );
         const name = ClassPropertyName(name: 'optionalStatuses');
-        final jsonKeyAnnotation = <String, String>{};
 
         final result = EnumGenerator.handleEnumToStringConversion(
           fieldType: fieldType,
           dartTypeName: dartTypeName,
           name: name,
-          jsonKeyAnnotation: jsonKeyAnnotation,
         );
 
         expect(result.type, isA<ListOfTypeName>());

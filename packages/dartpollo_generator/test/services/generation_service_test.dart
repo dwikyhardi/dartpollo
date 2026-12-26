@@ -1,6 +1,5 @@
 import 'package:dartpollo_annotation/schema/schema_options.dart';
 import 'package:dartpollo_generator/generator/ephemeral_data.dart';
-import 'package:dartpollo_generator/services/file_service.dart';
 import 'package:dartpollo_generator/services/generation_service.dart';
 import 'package:dartpollo_generator/services/schema_service.dart';
 import 'package:dartpollo_generator/visitor/canonical_visitor.dart';
@@ -117,12 +116,10 @@ void main() {
       schemaService = SchemaService(basicSchema);
       generationService = GenerationService(
         schemaService: schemaService,
-        fileService: FileService.instance,
       );
 
       canonicalVisitor = CanonicalVisitor(
         context: Context(
-          schema: basicSchema,
           typeDefinitionNodeVisitor: schemaService.typeVisitor,
           options: basicOptions,
           schemaMap: basicSchemaMap,
@@ -255,7 +252,6 @@ void main() {
         final invalidSchemaService = SchemaService(invalidSchema);
         final invalidGenerationService = GenerationService(
           schemaService: invalidSchemaService,
-          fileService: FileService.instance,
         );
 
         expect(
@@ -277,7 +273,6 @@ void main() {
           final schema = _CountedSchema(basicSchema);
           GenerationService(
             schemaService: SchemaService(schema),
-            fileService: FileService.instance,
           ).generateLibrary(
             'many.graphql.dart',
             [

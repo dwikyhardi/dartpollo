@@ -208,7 +208,7 @@ void main() {
     );
     final viewer = (await forgetful.ask('{ viewer { name } }'))['viewer'];
     expect(viewer, isNot({'name': 'Me'}));
-    expect(forgetful.store.isEmpty, isTrue);
+    expect(forgetful.store.changed, isEmpty);
   });
 
   test('reset and forget bring the generated data back', () async {

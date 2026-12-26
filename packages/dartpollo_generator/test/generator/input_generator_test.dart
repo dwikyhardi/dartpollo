@@ -52,7 +52,6 @@ void main() {
       );
 
       mockContext = testContext(
-        mockSchema,
         typeVisitor,
         options: mockOptions,
       );
@@ -104,32 +103,6 @@ void main() {
         expect(tagsProperty.type.namePrintable, equals('List<String?>?'));
         expect(tagsProperty.type.isNonNull, isFalse);
       });
-
-      test('should mark used enums when generating input class', () {
-        final inputType =
-            typeVisitor.getByName('UserInput')!
-                as InputObjectTypeDefinitionNode;
-
-        InputGenerator.generateInputClass(inputType, mockContext);
-
-        expect(mockContext.usedEnums.any((e) => e.name == 'UserRole'), isTrue);
-      });
-
-      test(
-        'should mark used input objects when generating nested input class',
-        () {
-          final inputType =
-              typeVisitor.getByName('NestedInput')!
-                  as InputObjectTypeDefinitionNode;
-
-          InputGenerator.generateInputClass(inputType, mockContext);
-
-          expect(
-            mockContext.usedInputObjects.any((e) => e.name == 'UserInput'),
-            isTrue,
-          );
-        },
-      );
     });
 
     group('generateInputProperties', () {
@@ -190,30 +163,6 @@ void main() {
       });
     });
 
-    group('input validation and type relationships', () {
-      test('should track used enums correctly', () {
-        final inputType =
-            typeVisitor.getByName('UserInput')!
-                as InputObjectTypeDefinitionNode;
-
-        InputGenerator.generateInputProperties(inputType.fields, mockContext);
-
-        expect(mockContext.usedEnums.length, equals(1));
-        expect(mockContext.usedEnums.first.name, equals('UserRole'));
-      });
-
-      test('should track used input objects correctly', () {
-        final inputType =
-            typeVisitor.getByName('NestedInput')!
-                as InputObjectTypeDefinitionNode;
-
-        InputGenerator.generateInputProperties(inputType.fields, mockContext);
-
-        expect(mockContext.usedInputObjects.length, equals(1));
-        expect(mockContext.usedInputObjects.first.name, equals('UserInput'));
-      });
-    });
-
     group('input annotation processing', () {
       test('should add JsonKey annotation for field name transformation', () {
         // Create a schema with a field that needs name transformation
@@ -227,7 +176,6 @@ void main() {
         specialSchema.accept(specialTypeVisitor);
 
         final specialContext = testContext(
-          specialSchema,
           specialTypeVisitor,
           options: mockOptions,
         );
@@ -283,7 +231,6 @@ void main() {
         'should not add unknown enum value annotation when convertEnumToString is true',
         () {
           final enumToStringContext = testContext(
-            mockSchema,
             typeVisitor,
             options: mockOptions,
             schemaMap: SchemaMap(convertEnumToString: true),

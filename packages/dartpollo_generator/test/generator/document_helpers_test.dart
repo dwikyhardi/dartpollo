@@ -4,17 +4,7 @@ import 'package:test/test.dart';
 
 void main() {
   group('DocumentNodeHelpers', () {
-    setUp(DocumentNodeHelpers.clearCache);
-
     group('nameNode', () {
-      test('caches NameNode instances', () {
-        final node1 = DocumentNodeHelpers.nameNode('pokemon');
-        final node2 = DocumentNodeHelpers.nameNode('pokemon');
-
-        expect(identical(node1, node2), isTrue);
-        expect(DocumentNodeHelpers.cacheSize, equals(1));
-      });
-
       test('creates different instances for different values', () {
         final node1 = DocumentNodeHelpers.nameNode('pokemon');
         final node2 = DocumentNodeHelpers.nameNode('trainer');
@@ -22,7 +12,6 @@ void main() {
         expect(identical(node1, node2), isFalse);
         expect(node1.value, equals('pokemon'));
         expect(node2.value, equals('trainer'));
-        expect(DocumentNodeHelpers.cacheSize, equals(2));
       });
     });
 
@@ -194,28 +183,6 @@ void main() {
         final operation = document.definitions[0] as OperationDefinitionNode;
         expect(operation.type, equals(OperationType.query));
         expect(operation.name?.value, equals('simple_query'));
-      });
-    });
-
-    group('caching', () {
-      test('cache statistics work correctly', () {
-        DocumentNodeHelpers.nameNode('pokemon');
-        DocumentNodeHelpers.nameNode('trainer');
-        DocumentNodeHelpers.nameNode('gym');
-
-        final stats = DocumentNodeHelpers.getCacheStats();
-        expect(stats['size'], equals(3));
-        expect(stats['maxSize'], equals(1000));
-        expect(stats['utilizationPercent'], equals(0)); // 3/1000 rounds to 0
-      });
-
-      test('cache clears correctly', () {
-        DocumentNodeHelpers.nameNode('pokemon');
-        DocumentNodeHelpers.nameNode('trainer');
-        expect(DocumentNodeHelpers.cacheSize, equals(2));
-
-        DocumentNodeHelpers.clearCache();
-        expect(DocumentNodeHelpers.cacheSize, equals(0));
       });
     });
 

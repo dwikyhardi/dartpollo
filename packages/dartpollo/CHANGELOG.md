@@ -1,3 +1,8 @@
+## 0.2.0
+
+- **Breaking:** `CacheStore` no longer has `contains` and `evictExpired`. Use `get(key) != null` and `getAll()`: the stores of this package remove expired entries when they are read. A store of your own keeps its methods, but must drop their `@override`
+- **Breaking:** `CacheEntry` no longer has `copyWith`. Call the constructor
+
 ## 0.1.0-alpha.8
 
 - The cache key now contains the query text. After you changed the fields of a query, the cache could still answer with the data of the old query. Entries stored by older versions are no longer found

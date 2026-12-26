@@ -750,7 +750,6 @@ part 'test_query.graphql.g.dart';
 class TestQueryArguments extends JsonSerializable with EquatableMixin {
   TestQueryArguments({this.name});
 
-  @override
   factory TestQueryArguments.fromJson(Map<String, dynamic> json) =>
       _$TestQueryArgumentsFromJson(json);
 
@@ -896,20 +895,6 @@ part 'test_query.graphql.g.dart';
   );
 
   group('// dart format off marker', () {
-    test('is emitted by writeLibraryForwarder', () {
-      final output = writeLibraryForwarder(
-        LibraryDefinition(basename: r'test_query.graphql'),
-      );
-
-      expect(
-        output,
-        contains('// dart format off'),
-        reason:
-            'Forwarder files must opt out of dart_style so `dart format` is a '
-            'no-op on them.',
-      );
-    });
-
     test(
       'makes dart format a no-op on writeLibraryDefinitionToBuffer output',
       () {
@@ -935,23 +920,5 @@ part 'test_query.graphql.g.dart';
         );
       },
     );
-
-    test('makes dart format a no-op on writeLibraryForwarder output', () {
-      final output = writeLibraryForwarder(
-        LibraryDefinition(basename: r'test_query.graphql'),
-      );
-
-      final formatted = DartFormatter(
-        languageVersion: DartFormatter.latestLanguageVersion,
-      ).format(output);
-
-      expect(
-        formatted,
-        equals(output),
-        reason:
-            'Running `dart format` on the forwarder must produce no '
-            'changes (the `// dart format off` marker opts the body out).',
-      );
-    });
   });
 }

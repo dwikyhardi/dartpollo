@@ -116,7 +116,7 @@ Custom$Mutation$Mut? mut;
 }
 @JsonSerializable(explicitToJson: true) class CustomListArguments extends JsonSerializable with EquatableMixin {CustomListArguments({required this.input});
 
-@override factory CustomListArguments.fromJson(Map<String, dynamic> json) => _$CustomListArgumentsFromJson(json);
+factory CustomListArguments.fromJson(Map<String, dynamic> json) => _$CustomListArgumentsFromJson(json);
 
 late List<Input> input;
 
@@ -143,7 +143,7 @@ DocumentNode(definitions: [OperationDefinitionNode(type: OperationType.mutation,
 }
 @JsonSerializable(explicitToJson: true) class CustomArguments extends JsonSerializable with EquatableMixin {CustomArguments({required this.input});
 
-@override factory CustomArguments.fromJson(Map<String, dynamic> json) => _$CustomArgumentsFromJson(json);
+factory CustomArguments.fromJson(Map<String, dynamic> json) => _$CustomArgumentsFromJson(json);
 
 late Input input;
 

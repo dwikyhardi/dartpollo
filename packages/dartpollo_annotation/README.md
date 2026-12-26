@@ -22,10 +22,10 @@ If you import annotation types directly, declare the published dependency explic
 
 ```yaml
 dependencies:
-  dartpollo_annotation: 0.1.0-alpha.8
+  dartpollo_annotation: 0.2.0
 ```
 
-Consumer examples target `alpha.8` (Dart `^3.10.0`). For generator setup, use the [complete quickstart](https://dwikyhardi.github.io/dartpollo/getting-started/).
+Consumer examples target `0.2.0` (Dart `^3.10.0`). For generator setup, use the [complete quickstart](https://dwikyhardi.github.io/dartpollo/getting-started/).
 
 ## Why does this package exist?
 

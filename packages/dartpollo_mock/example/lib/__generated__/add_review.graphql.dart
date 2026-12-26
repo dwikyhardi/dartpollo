@@ -48,7 +48,7 @@ String? text;
 }
 @JsonSerializable(explicitToJson: true) class AddReviewArguments extends JsonSerializable with EquatableMixin {AddReviewArguments({required this.input});
 
-@override factory AddReviewArguments.fromJson(Map<String, dynamic> json) => _$AddReviewArgumentsFromJson(json);
+factory AddReviewArguments.fromJson(Map<String, dynamic> json) => _$AddReviewArgumentsFromJson(json);
 
 late AddReviewInput input;
 

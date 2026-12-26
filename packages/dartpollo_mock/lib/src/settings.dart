@@ -77,8 +77,6 @@ class MockSettings {
 
   MockSettings copyWith({
     int? seed,
-    List<MockFailure>? failures,
-    MockLimits? limits,
     MockServerSettings? server,
   }) => MockSettings(
     seed: seed ?? this.seed,
@@ -89,8 +87,8 @@ class MockSettings {
     types: types,
     operations: operations,
     mutations: mutations,
-    failures: failures ?? this.failures,
-    limits: limits ?? this.limits,
+    failures: failures,
+    limits: limits,
     server: server ?? this.server,
     spans: spans,
   );

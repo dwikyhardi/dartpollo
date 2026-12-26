@@ -98,7 +98,7 @@ factory Input.fromJson(Map<String, dynamic> json) => _$InputFromJson(json);
 }
 @JsonSerializable(explicitToJson: true) class CustomArguments extends JsonSerializable with EquatableMixin {CustomArguments({required this.input, this.previousId, this.listIds, });
 
-@override factory CustomArguments.fromJson(Map<String, dynamic> json) => _$CustomArgumentsFromJson(json);
+factory CustomArguments.fromJson(Map<String, dynamic> json) => _$CustomArgumentsFromJson(json);
 
 late Input input;
 

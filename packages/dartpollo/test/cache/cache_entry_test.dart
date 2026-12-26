@@ -112,52 +112,6 @@ void main() {
       });
     });
 
-    group('copyWith', () {
-      test('creates copy with updated data', () {
-        final original = CacheEntry(
-          data: {'key': 'value'},
-          timestamp: DateTime.now(),
-          ttl: const Duration(minutes: 5),
-        );
-
-        final copy = original.copyWith(data: {'new': 'data'});
-
-        expect(copy.data, {'new': 'data'});
-        expect(copy.timestamp, original.timestamp);
-        expect(copy.ttl, original.ttl);
-      });
-
-      test('creates copy with updated timestamp', () {
-        final original = CacheEntry(
-          data: {'key': 'value'},
-          timestamp: DateTime.now(),
-          ttl: const Duration(minutes: 5),
-        );
-
-        final newTimestamp = DateTime.now().add(const Duration(hours: 1));
-        final copy = original.copyWith(timestamp: newTimestamp);
-
-        expect(copy.data, original.data);
-        expect(copy.timestamp, newTimestamp);
-        expect(copy.ttl, original.ttl);
-      });
-
-      test('creates copy with updated TTL', () {
-        final original = CacheEntry(
-          data: {'key': 'value'},
-          timestamp: DateTime.now(),
-          ttl: const Duration(minutes: 5),
-        );
-
-        const newTtl = Duration(hours: 1);
-        final copy = original.copyWith(ttl: newTtl);
-
-        expect(copy.data, original.data);
-        expect(copy.timestamp, original.timestamp);
-        expect(copy.ttl, newTtl);
-      });
-    });
-
     group('equality', () {
       test('entries with same data are equal', () {
         final now = DateTime.now();
