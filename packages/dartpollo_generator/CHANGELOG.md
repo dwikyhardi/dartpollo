@@ -16,6 +16,7 @@
 - With `convert_enum_to_string`, deprecated enum fields have their `@Deprecated` annotation
 - A field, an input field or a variable with the name of a member of the generated class, such as `props`, `toJson`, `hashCode` or `stringify`, gets the prefix `kw$`, like Dart keywords. The generated code did not compile
 - Fields that differ only in the number of underscores at their end, such as `foo_` and `foo__`, have different names. The generated code did not compile
+- Enum values that become the name of an enum member, such as `INDEX` and `VALUES`, get the prefix `kw$`. Values that differ only in case, such as `foo` and `FOO`, keep their case. An enum can have the value `unknown`, or a deprecated `UNKNOWN`. The generated code did not compile
 
 ## 0.1.0-alpha.9
 

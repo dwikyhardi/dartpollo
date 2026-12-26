@@ -61,19 +61,36 @@ class EnumGenerator {
     List<EnumValueDefinitionNode> values,
     Context context,
   ) {
-    final enumValues =
-        values
-            .map(
-              (ev) => EnumValueDefinition(
-                name: EnumValueName(name: ev.name.value),
-                annotations: proceedDeprecated(ev.directives),
-              ),
-            )
-            .toList()
-          // Add the unknown enum value for handling unmapped values
-          ..add(unknownEnumValue);
+    final names = [for (final value in values) value.name.value];
+    final counts = <String, int>{};
+    for (final name in names) {
+      final dartName = EnumValueName(name: name).namePrintable;
+      counts[dartName] = (counts[dartName] ?? 0) + 1;
+    }
+    bool keepsCase(String name) =>
+        counts[EnumValueName(name: name).namePrintable]! > 1 &&
+        // This is the value for unknown values already.
+        (name != unknownEnumValue.name.name || names.contains('unknown'));
 
-    return enumValues;
+    final enumValues = [
+      for (final value in values)
+        EnumValueDefinition(
+          name: EnumValueName(
+            name: value.name.value,
+            keepCase: keepsCase(value.name.value),
+          ),
+          annotations: proceedDeprecated(value.directives),
+        ),
+    ];
+    return [
+      ...enumValues,
+      // For values that the schema does not have yet.
+      if (!enumValues.any(
+        (value) =>
+            value.name.namePrintable == unknownEnumValue.name.namePrintable,
+      ))
+        unknownEnumValue,
+    ];
   }
 
   /// Handle enum-to-string conversion logic for class properties
@@ -122,6 +139,6 @@ class EnumGenerator {
       enumType = enumType.typeName;
     }
     jsonKeyAnnotation['unknownEnumValue'] =
-        '${enumType.dartTypeSafe}.${unknownEnumValue.name.namePrintable}';
+        '${EnumName(name: enumType.name).namePrintable}.${unknownEnumValue.name.namePrintable}';
   }
 }

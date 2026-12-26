@@ -1,5 +1,6 @@
 import 'package:dartpollo_generator/generator/data/definition.dart';
 import 'package:dartpollo_generator/generator/data_printer.dart';
+import 'package:dartpollo_generator/generator/helpers.dart';
 import 'package:recase/recase.dart';
 
 /// Enum value
@@ -24,8 +25,12 @@ class EnumValueDefinition extends Definition with DataPrinter {
 
 /// Enum value name
 class EnumValueName extends Name with DataPrinter {
-  /// Instantiate a enum value name definition.
-  EnumValueName({required super.name});
+  /// Instantiate a enum value name definition. With [keepCase], the Dart name
+  /// has the case of [name].
+  EnumValueName({required super.name, this.keepCase = false});
+
+  /// Whether another value of the enum has the same name in camel case.
+  final bool keepCase;
 
   @override
   Map<String, Object?> get namedProps => {
@@ -34,6 +39,9 @@ class EnumValueName extends Name with DataPrinter {
 
   @override
   String normalize(String name) {
-    return ReCase(super.normalize(name)).camelCase;
+    final normalized = super.normalize(name);
+    return escapeEnumMember(
+      keepCase ? normalized : ReCase(normalized).camelCase,
+    );
   }
 }

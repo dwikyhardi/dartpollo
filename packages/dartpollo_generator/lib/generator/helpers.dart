@@ -100,7 +100,7 @@ const _objectMembers = {
   'toString',
 };
 
-const _classMembers = {
+const Set<String> _classMembers = {
   ..._objectMembers,
   'props',
   'stringify',
@@ -118,6 +118,14 @@ const _classMembers = {
 /// props => kw$props
 String escapeClassMember(String name) =>
     _classMembers.contains(name) ? 'kw\$$name' : name;
+
+/// [name] for a value of a generated enum, which cannot have the name of
+/// another member.
+/// index => kw$index
+String escapeEnumMember(String name) =>
+    const {..._objectMembers, 'index', 'values'}.contains(name)
+    ? 'kw\$$name'
+    : name;
 
 /// Merge multiple values from an iterable given a predicate without modifying
 /// the original iterable.
