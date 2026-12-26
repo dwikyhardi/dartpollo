@@ -20,6 +20,7 @@ const _schema = '''
 Future<({String document, String code})> _build(
   String query, {
   String? fragments,
+  String schema = _schema,
 }) async {
   late DocumentNode document;
   late String code;
@@ -42,7 +43,7 @@ Future<({String document, String code})> _build(
   await testBuilder(
     builder,
     {
-      'a|api.schema.graphql': _schema,
+      'a|api.schema.graphql': schema,
       'a|queries/query.graphql': query,
       'a|fragments/f.graphql': ?fragments,
     },
@@ -119,6 +120,23 @@ void main() {
       result.document,
       'subscription S { ...F } fragment F on Events { '
       'u { ... on A { id __typename } __typename } }',
+    );
+  });
+
+  test('a type named Subscription is no root when the schema declares its '
+      'roots without it', () async {
+    final result = await _build(
+      'query Q { s { ...F } } fragment F on Subscription { plan }',
+      schema: '''
+        schema { query: Query }
+        type Query { s: Subscription }
+        type Subscription { plan: String }
+      ''',
+    );
+    expect(
+      result.document,
+      'query Q { s { ...F __typename } __typename } '
+      'fragment F on Subscription { plan __typename }',
     );
   });
 

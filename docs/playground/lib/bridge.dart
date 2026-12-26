@@ -6,6 +6,7 @@ import 'package:dart_style/dart_style.dart';
 import 'package:dartpollo_annotation/schema/schema_options.dart';
 import 'package:dartpollo_generator/builder.dart';
 import 'package:dartpollo_generator/generator/fragment_processor.dart';
+import 'package:dartpollo_generator/generator/graphql_helpers.dart';
 import 'package:dartpollo_generator/generator/graphql_source.dart';
 import 'package:dartpollo_generator/generator/helpers.dart'
     show graphqlStringContent;
@@ -104,6 +105,7 @@ Future<List<Map<String, Object?>>> _operations(
       for (final map in options.schemaMapping)
         ...await _mappingOperations(
           map,
+          parse(map.schema).first,
           parse(map.queriesGlob),
           [...parse(options.fragmentsGlob), ...parse(map.fragmentsGlob)],
         ),
@@ -116,6 +118,7 @@ Future<List<Map<String, Object?>>> _operations(
 
 Future<List<Map<String, Object?>>> _mappingOperations(
   SchemaMap map,
+  DocumentNode schema,
   List<DocumentNode> documents,
   List<DocumentNode> fragmentDocuments,
 ) async {
@@ -127,7 +130,12 @@ Future<List<Map<String, Object?>>> _mappingOperations(
   if (map.appendTypeName) {
     // The builder's own processor, because it does not add the field everywhere.
     final processor = BatchedASTProcessor();
-    final transformers = [AppendTypename(map.typeNameField)];
+    final transformers = [
+      AppendTypename(
+        map.typeNameField,
+        subscriptionType: subscriptionTypeName(schema),
+      ),
+    ];
     prepared = await processor.processBatch(prepared, transformers);
     shared = await processor.processFragmentsBatch(shared, transformers);
   }
