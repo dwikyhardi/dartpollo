@@ -154,12 +154,15 @@ bool _hasErrors(String answer) {
 
 /// The start of [answer], without the [secrets] that a server may repeat.
 String _excerpt(String answer, Iterable<String> secrets) {
-  var text = answer;
-  for (final secret in secrets) {
-    // A server may repeat only a part, such as the token of "Bearer <token>".
-    for (final part in secret.split(RegExp(r'[\s,;="\\]+'))) {
-      if (part.isNotEmpty) text = text.replaceAll(part, '***');
-    }
+  // Some servers write a slash in JSON as `\/`.
+  var text = answer.replaceAll(r'\/', '/');
+  // A server may repeat only a part, such as the token of "Bearer <token>".
+  // The longest first: a short part can be inside a longer one.
+  final parts = [
+    for (final secret in secrets) ...secret.split(RegExp(r'[\s,;="\\]+')),
+  ]..sort((a, b) => b.length - a.length);
+  for (final part in parts) {
+    if (part.isNotEmpty) text = text.replaceAll(part, '***');
   }
   return text.length > 500 ? '${text.substring(0, 500)}…' : text;
 }
