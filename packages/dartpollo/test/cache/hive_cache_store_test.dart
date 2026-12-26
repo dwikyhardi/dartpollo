@@ -216,6 +216,18 @@ void main() {
       test('returns false for non-existent key', () {
         expect(store.contains('nonexistent'), isFalse);
       });
+
+      test('returns false for expired entry', () {
+        store.set(
+          'expired',
+          CacheEntry(
+            data: {'a': 1},
+            timestamp: DateTime.now().subtract(const Duration(minutes: 10)),
+            ttl: const Duration(minutes: 5),
+          ),
+        );
+        expect(store.contains('expired'), isFalse);
+      });
     });
 
     group('compact', () {
