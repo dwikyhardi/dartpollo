@@ -4,7 +4,11 @@ import 'package:yaml/yaml.dart';
 part 'schema_options.g.dart';
 
 /// This generator options, gathered from `build.yaml` file.
-@JsonSerializable(fieldRename: FieldRename.snake, anyMap: true)
+@JsonSerializable(
+  fieldRename: FieldRename.snake,
+  anyMap: true,
+  createToJson: false,
+)
 class GeneratorOptions {
   /// Instantiate generator options.
   GeneratorOptions({
@@ -55,39 +59,26 @@ class GeneratorOptions {
   @JsonKey(defaultValue: false, name: 'optimize_document_nodes')
   final bool optimizeDocumentNodes;
 
-  /// Convert this options instance to JSON.
-  Map<String, dynamic> toJson() => _$GeneratorOptionsToJson(this);
-
   /// Creates a copy of this [GeneratorOptions] but with the given fields
   /// replaced with the new values.
   GeneratorOptions copyWith({
-    bool? generateHelpers,
-    bool? generateQueries,
-    List<ScalarMap?>? scalarMapping,
-    String? fragmentsGlob,
     List<SchemaMap>? schemaMapping,
-    List<String>? ignoreForFile,
-    bool? convertEnumToString,
-    bool? useGraphQLDataClass,
-    bool? optimizeDocumentNodes,
-    bool? combineMutationArgs,
   }) {
     return GeneratorOptions(
-      generateHelpers: generateHelpers ?? this.generateHelpers,
-      generateQueries: generateQueries ?? this.generateQueries,
-      scalarMapping: scalarMapping ?? this.scalarMapping,
-      fragmentsGlob: fragmentsGlob ?? this.fragmentsGlob,
+      generateHelpers: generateHelpers,
+      generateQueries: generateQueries,
+      scalarMapping: scalarMapping,
+      fragmentsGlob: fragmentsGlob,
       schemaMapping: schemaMapping ?? this.schemaMapping,
-      ignoreForFile: ignoreForFile ?? this.ignoreForFile,
-      convertEnumToString: convertEnumToString ?? this.convertEnumToString,
-      optimizeDocumentNodes:
-          optimizeDocumentNodes ?? this.optimizeDocumentNodes,
+      ignoreForFile: ignoreForFile,
+      convertEnumToString: convertEnumToString,
+      optimizeDocumentNodes: optimizeDocumentNodes,
     );
   }
 }
 
 /// Define a Dart type.
-@JsonSerializable()
+@JsonSerializable(createToJson: false)
 class DartType {
   /// Instantiate a Dart type.
   const DartType({
@@ -117,13 +108,10 @@ class DartType {
   /// Package imports related to this type.
   @JsonKey(defaultValue: <String>[])
   final List<String> imports;
-
-  /// Convert this Dart type instance to JSON.
-  Map<String, dynamic> toJson() => _$DartTypeToJson(this);
 }
 
 /// Maps a GraphQL scalar to a Dart type.
-@JsonSerializable(fieldRename: FieldRename.snake)
+@JsonSerializable(fieldRename: FieldRename.snake, createToJson: false)
 class ScalarMap {
   /// Instatiates a scalar mapping.
   ScalarMap({
@@ -145,9 +133,6 @@ class ScalarMap {
 
   /// If custom parser would be used.
   final String? customParserImport;
-
-  /// Convert this scalar mapping instance to JSON.
-  Map<String, dynamic> toJson() => _$ScalarMapToJson(this);
 }
 
 /// The naming scheme to be used on generated classes names.
@@ -167,7 +152,7 @@ enum NamingScheme {
 /// Maps a GraphQL schema to queries files.
 /// Output files are automatically generated in __generated__ directories
 /// based on the queries_glob pattern and detected operation type.
-@JsonSerializable(fieldRename: FieldRename.snake)
+@JsonSerializable(fieldRename: FieldRename.snake, createToJson: false)
 class SchemaMap {
   /// Instantiates a schema mapping.
   SchemaMap({
@@ -216,26 +201,17 @@ class SchemaMap {
   @JsonKey(unknownEnumValue: NamingScheme.pathedWithTypes)
   final NamingScheme? namingScheme;
 
-  /// Convert this schema mapping instance to JSON.
-  Map<String, dynamic> toJson() => _$SchemaMapToJson(this);
-
   SchemaMap copyWith({
-    String? schema,
-    String? queriesGlob,
-    String? fragmentsGlob,
-    String? typeNameField,
-    bool? appendTypeName,
     bool? convertEnumToString,
-    NamingScheme? namingScheme,
   }) {
     return SchemaMap(
-      schema: schema ?? this.schema,
-      queriesGlob: queriesGlob ?? this.queriesGlob,
-      fragmentsGlob: fragmentsGlob ?? this.fragmentsGlob,
-      typeNameField: typeNameField ?? this.typeNameField,
-      appendTypeName: appendTypeName ?? this.appendTypeName,
+      schema: schema,
+      queriesGlob: queriesGlob,
+      fragmentsGlob: fragmentsGlob,
+      typeNameField: typeNameField,
+      appendTypeName: appendTypeName,
       convertEnumToString: convertEnumToString ?? this.convertEnumToString,
-      namingScheme: namingScheme ?? this.namingScheme,
+      namingScheme: namingScheme,
     );
   }
 }

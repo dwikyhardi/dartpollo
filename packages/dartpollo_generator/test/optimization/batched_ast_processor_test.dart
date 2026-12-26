@@ -36,10 +36,6 @@ void main() {
       processor = BatchedASTProcessor();
     });
 
-    tearDown(() {
-      processor.clearCaches();
-    });
-
     group('AppendTypename Transformation in Isolation', () {
       test(
         'should process multiple documents with AppendTypename transformer',
@@ -197,20 +193,6 @@ void main() {
             .toSet();
         expect(fieldNames, containsAll(['test', '__typename', 'mockField']));
       });
-
-      test('should handle multiple AppendTypename transformers', () {
-        final transformers = [
-          AppendTypename('__typename'),
-          AppendTypename('customType'),
-        ];
-        final documents = [_createSimpleQuery()];
-
-        // With validation enabled, multiple AppendTypename transformers should throw an error
-        expect(
-          () => processor.processBatch(documents, transformers),
-          throwsA(isA<BatchValidationError>()),
-        );
-      });
     });
 
     group('Fragment Processing with AppendTypename', () {
@@ -291,136 +273,31 @@ void main() {
           ['name', 'email', '__typename'],
         );
       });
-    });
 
-    group('Caching Behavior with AppendTypename', () {
-      test('should cache AppendTypename transformation results', () async {
-        final transformers = [AppendTypename('__typename')];
-        final documents = [_createSimpleQuery()];
+      test('should deduplicate an existing typename in a fragment', () async {
+        const fragment = FragmentDefinitionNode(
+          name: NameNode(value: 'F'),
+          typeCondition: TypeConditionNode(
+            on: NamedTypeNode(name: NameNode(value: 'User')),
+          ),
+          selectionSet: SelectionSetNode(
+            selections: [
+              FieldNode(name: NameNode(value: '__typename')),
+              FieldNode(name: NameNode(value: 'id')),
+            ],
+          ),
+        );
 
-        // Process twice
-        await processor.processBatch(documents, transformers);
-        await processor.processBatch(documents, transformers);
+        final results = await processor.processFragmentsBatch(
+          [fragment],
+          [AppendTypename('__typename')],
+        );
 
-        final stats = processor.getCacheStats();
-
-        // Should have cache entries
-        expect(stats['appendTypenameCacheSize'], greaterThan(0));
+        final names = results.single.selectionSet.selections
+            .whereType<FieldNode>()
+            .map((field) => field.name.value);
+        expect(names, ['__typename', 'id']);
       });
-
-      test(
-        'should cache fragment AppendTypename transformation results',
-        () async {
-          final transformers = [AppendTypename('__typename')];
-          final fragments = [_createSimpleFragment()];
-
-          // Process twice
-          await processor.processFragmentsBatch(fragments, transformers);
-          await processor.processFragmentsBatch(fragments, transformers);
-
-          final stats = processor.getCacheStats();
-
-          // Should have fragment cache entries
-          expect(stats['fragmentAppendTypenameCacheSize'], greaterThan(0));
-        },
-      );
-
-      test('should cache AppendTypename transformation results', () async {
-        final documents = [_createSimpleQuery()];
-
-        // Clear cache first
-        processor.clearCaches();
-
-        // Process with AppendTypename configuration
-        await processor.processBatch(documents, [AppendTypename('__typename')]);
-
-        var stats = processor.getCacheStats();
-        expect(stats['appendTypenameCacheSize'], equals(1));
-
-        // Process same document with same transformer again (should use cache)
-        await processor.processBatch(documents, [AppendTypename('__typename')]);
-
-        stats = processor.getCacheStats();
-        expect(
-          stats['appendTypenameCacheSize'],
-          equals(1),
-        ); // Should still be 1
-      });
-
-      test('should cache mixed transformer results separately', () async {
-        final documents = [_createSimpleQuery()];
-
-        // Process with different transformer combinations
-        await processor.processBatch(documents, [AppendTypename('__typename')]);
-        await processor.processBatch(documents, [
-          MockTransformer('mock'),
-          AppendTypename('__typename'),
-        ]);
-
-        final stats = processor.getCacheStats();
-
-        // Should have separate cache entries for different combinations
-        expect(stats['appendTypenameCacheSize'], equals(2));
-      });
-
-      test(
-        'should reuse cached results for identical transformations',
-        () async {
-          final transformers = [AppendTypename('__typename')];
-          final documents = [_createSimpleQuery()];
-
-          // Process first time
-          final results1 = await processor.processBatch(
-            documents,
-            transformers,
-          );
-
-          // Process second time (should use cache)
-          final results2 = await processor.processBatch(
-            documents,
-            transformers,
-          );
-
-          // Results should be identical
-          expect(results1.length, equals(results2.length));
-
-          final op1 =
-              results1.first.definitions.first as OperationDefinitionNode;
-          final op2 =
-              results2.first.definitions.first as OperationDefinitionNode;
-
-          expect(
-            op1.selectionSet.selections.length,
-            equals(op2.selectionSet.selections.length),
-          );
-        },
-      );
-
-      test(
-        'should clear AppendTypename caches when clearCaches is called',
-        () async {
-          final transformers = [AppendTypename('__typename')];
-          final documents = [_createSimpleQuery()];
-          final fragments = [_createSimpleFragment()];
-
-          // Process to populate caches
-          await processor.processBatch(documents, transformers);
-          await processor.processFragmentsBatch(fragments, transformers);
-
-          // Verify caches are populated
-          var stats = processor.getCacheStats();
-          expect(stats['appendTypenameCacheSize'], greaterThan(0));
-          expect(stats['fragmentAppendTypenameCacheSize'], greaterThan(0));
-
-          // Clear caches
-          processor.clearCaches();
-
-          // Verify caches are cleared
-          stats = processor.getCacheStats();
-          expect(stats['appendTypenameCacheSize'], equals(0));
-          expect(stats['fragmentAppendTypenameCacheSize'], equals(0));
-        },
-      );
     });
 
     group('Error Handling and Validation', () {

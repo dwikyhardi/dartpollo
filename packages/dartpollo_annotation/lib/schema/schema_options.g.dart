@@ -33,29 +33,12 @@ GeneratorOptions _$GeneratorOptionsFromJson(Map json) => GeneratorOptions(
       [],
 );
 
-Map<String, dynamic> _$GeneratorOptionsToJson(GeneratorOptions instance) =>
-    <String, dynamic>{
-      'generate_helpers': instance.generateHelpers,
-      'generate_queries': instance.generateQueries,
-      'scalar_mapping': instance.scalarMapping,
-      'fragments_glob': instance.fragmentsGlob,
-      'schema_mapping': instance.schemaMapping,
-      'ignore_for_file': instance.ignoreForFile,
-      'convert_enum_to_string': instance.convertEnumToString,
-      'optimize_document_nodes': instance.optimizeDocumentNodes,
-    };
-
 DartType _$DartTypeFromJson(Map<String, dynamic> json) => DartType(
   name: json['name'] as String?,
   imports:
       (json['imports'] as List<dynamic>?)?.map((e) => e as String).toList() ??
       [],
 );
-
-Map<String, dynamic> _$DartTypeToJson(DartType instance) => <String, dynamic>{
-  'name': instance.name,
-  'imports': instance.imports,
-};
 
 ScalarMap _$ScalarMapFromJson(Map<String, dynamic> json) => ScalarMap(
   graphQLType: json['graphql_type'] as String?,
@@ -64,12 +47,6 @@ ScalarMap _$ScalarMapFromJson(Map<String, dynamic> json) => ScalarMap(
       : DartType.fromJson(json['dart_type']),
   customParserImport: json['custom_parser_import'] as String?,
 );
-
-Map<String, dynamic> _$ScalarMapToJson(ScalarMap instance) => <String, dynamic>{
-  'graphql_type': instance.graphQLType,
-  'dart_type': instance.dartType,
-  'custom_parser_import': instance.customParserImport,
-};
 
 SchemaMap _$SchemaMapFromJson(Map<String, dynamic> json) => SchemaMap(
   schema: json['schema'] as String?,
@@ -86,16 +63,6 @@ SchemaMap _$SchemaMapFromJson(Map<String, dynamic> json) => SchemaMap(
       ) ??
       NamingScheme.pathedWithTypes,
 );
-
-Map<String, dynamic> _$SchemaMapToJson(SchemaMap instance) => <String, dynamic>{
-  'schema': instance.schema,
-  'queries_glob': instance.queriesGlob,
-  'fragments_glob': instance.fragmentsGlob,
-  'type_name_field': instance.typeNameField,
-  'append_type_name': instance.appendTypeName,
-  'convert_enum_to_string': instance.convertEnumToString,
-  'naming_scheme': _$NamingSchemeEnumMap[instance.namingScheme],
-};
 
 const _$NamingSchemeEnumMap = {
   NamingScheme.pathedWithTypes: 'pathedWithTypes',

@@ -296,11 +296,7 @@ Map<String, ScalarMap> _defaultScalarMapping = {
 };
 
 /// Retrieve a scalar mapping of a type.
-ScalarMap? getSingleScalarMap(
-  GeneratorOptions options,
-  String type, {
-  bool throwOnNotFound = true,
-}) {
+ScalarMap? getSingleScalarMap(GeneratorOptions options, String type) {
   final scalarMap = options.scalarMapping
       .followedBy(_defaultScalarMapping.values)
       .firstWhere(
@@ -308,7 +304,7 @@ ScalarMap? getSingleScalarMap(
         orElse: () => null,
       );
 
-  if (throwOnNotFound && scalarMap == null) {
+  if (scalarMap == null) {
     throw MissingScalarConfigurationException(type);
   }
 

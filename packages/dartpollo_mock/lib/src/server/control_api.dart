@@ -84,7 +84,6 @@ class ControlApi {
 
   ControlJson _state() {
     final where = {
-      'path': server.settings.path,
       'address': '${server.graphQLAddress}',
       'networkAddresses': [for (final uri in server.networkAddresses) '$uri'],
       'lan': server.settings.lan,
@@ -103,7 +102,6 @@ class ControlApi {
     ];
     return {
       ...where,
-      'seed': settings.seed,
       'remembers': settings.remember,
       'changes': link.store.changed.length,
       'failures': _failures(),
@@ -227,7 +225,6 @@ class ControlApi {
     return {
       'type': typeName,
       'id': id,
-      'key': key,
       'values': {...values}..remove(key),
       'fields': {
         for (final name in values.keys) name: '${type.fields[name]!.type}',

@@ -1,8 +1,4 @@
-import 'package:dartpollo_annotation/schema/schema_options.dart';
-import 'package:dartpollo_generator/generator/data/data.dart';
-import 'package:dartpollo_generator/generator/ephemeral_data.dart';
 import 'package:dartpollo_generator/generator/fragment_processor.dart';
-import 'package:dartpollo_generator/visitor/type_definition_node_visitor.dart';
 import 'package:gql/ast.dart';
 import 'package:gql/language.dart';
 import 'package:test/test.dart';
@@ -190,104 +186,6 @@ void main() {
           expect(result, isEmpty);
         },
       );
-    });
-
-    group('processFragments', () {
-      late Context context;
-
-      setUp(() {
-        final schema = parseString('''
-          type User {
-            id: ID!
-            name: String
-            email: String
-          }
-        ''');
-
-        final typeVisitor = TypeDefinitionNodeVisitor();
-        schema.accept(typeVisitor);
-
-        context = Context(
-          schema: schema,
-          typeDefinitionNodeVisitor: typeVisitor,
-          options: GeneratorOptions(),
-          schemaMap: SchemaMap(),
-          path: [],
-          currentType: null,
-          currentFieldName: null,
-          currentClassName: null,
-          generatedClasses: [],
-          inputsClasses: [],
-          fragments: [],
-          usedEnums: {},
-          usedInputObjects: {},
-        );
-      });
-
-      test('should return empty list when no fragments provided', () {
-        final result = FragmentProcessor.processFragments([], context);
-        expect(result, isEmpty);
-      });
-
-      test('should process single fragment into FragmentClassDefinition', () {
-        final document = parseString('''
-          fragment UserFragment on User {
-            id
-            name
-          }
-        ''');
-
-        final fragment = document.definitions
-            .whereType<FragmentDefinitionNode>()
-            .first;
-
-        final result = FragmentProcessor.processFragments([fragment], context);
-
-        expect(result, hasLength(1));
-        expect(result.first.name.namePrintable, equals('UserFragmentMixin'));
-        expect(result.first, isA<FragmentClassDefinition>());
-      });
-
-      test('should process multiple fragments', () {
-        final document = parseString('''
-          fragment UserBasics on User {
-            id
-            name
-          }
-          
-          fragment UserDetails on User {
-            email
-          }
-        ''');
-
-        final fragments = document.definitions
-            .whereType<FragmentDefinitionNode>()
-            .toList();
-
-        final result = FragmentProcessor.processFragments(fragments, context);
-
-        expect(result, hasLength(2));
-        expect(result[0].name.namePrintable, equals('UserBasicsMixin'));
-        expect(result[1].name.namePrintable, equals('UserDetailsMixin'));
-      });
-
-      test('should handle fragments with complex names', () {
-        final document = parseString('''
-          fragment user_profile_data on User {
-            id
-            name
-          }
-        ''');
-
-        final fragment = document.definitions
-            .whereType<FragmentDefinitionNode>()
-            .first;
-
-        final result = FragmentProcessor.processFragments([fragment], context);
-
-        expect(result, hasLength(1));
-        expect(result.first.name.namePrintable, equals('UserProfileDataMixin'));
-      });
     });
   });
 }

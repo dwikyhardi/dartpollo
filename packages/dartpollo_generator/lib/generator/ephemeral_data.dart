@@ -37,7 +37,6 @@ List<Name> createPathName(
 class Context {
   /// Instantiates context for [_GeneratorVisitor] iterations.
   Context({
-    required this.schema,
     required this.typeDefinitionNodeVisitor,
     required this.options,
     required this.schemaMap,
@@ -55,9 +54,6 @@ class Context {
     this.align = 0,
     this.log = true,
   });
-
-  /// The [DocumentNode] parsed from `build.yaml` configuration.
-  final DocumentNode schema;
 
   final TypeDefinitionNodeVisitor typeDefinitionNodeVisitor;
 
@@ -126,12 +122,9 @@ class Context {
     required Name? nextFieldName,
     required Name? nextClassName,
     Nullable<TypeDefinitionNode?>? ofUnion,
-    Name? alias,
-    List<Definition>? generatedClasses,
     List<QueryInput>? inputsClasses,
     List<FragmentDefinitionNode>? fragments,
   }) => Context(
-    schema: schema,
     typeDefinitionNodeVisitor: typeDefinitionNodeVisitor,
     options: options,
     schemaMap: schemaMap,
@@ -140,7 +133,7 @@ class Context {
     currentFieldName: nextFieldName,
     currentClassName: nextClassName,
     ofUnion: ofUnion == null ? this.ofUnion : ofUnion.value,
-    generatedClasses: generatedClasses ?? this.generatedClasses,
+    generatedClasses: generatedClasses,
     inputsClasses: inputsClasses ?? this.inputsClasses,
     fragments: fragments ?? this.fragments,
     align: align,
@@ -155,13 +148,11 @@ class Context {
     Name? nextClassName,
     Name? alias,
     Nullable<TypeDefinitionNode?>? ofUnion,
-    List<Definition>? generatedClasses,
     List<QueryInput>? inputsClasses,
     List<FragmentDefinitionNode>? fragments,
   }) {
     assert(alias != null || (nextFieldName != null && nextClassName != null));
     return Context(
-      schema: schema,
       typeDefinitionNodeVisitor: typeDefinitionNodeVisitor,
       options: options,
       schemaMap: schemaMap,
@@ -179,7 +170,7 @@ class Context {
       currentFieldName: nextFieldName,
       currentClassName: nextClassName,
       ofUnion: ofUnion == null ? this.ofUnion : ofUnion.value,
-      generatedClasses: generatedClasses ?? this.generatedClasses,
+      generatedClasses: generatedClasses,
       inputsClasses: inputsClasses ?? this.inputsClasses,
       fragments: fragments ?? this.fragments,
       align: align + 1,
@@ -194,7 +185,6 @@ class Context {
     Name? nextClassName,
     Name? alias,
   }) => Context(
-    schema: schema,
     typeDefinitionNodeVisitor: typeDefinitionNodeVisitor,
     options: options,
     schemaMap: schemaMap,
@@ -214,18 +204,12 @@ class Context {
 
   /// Returns a copy of this context, with the same type, but on a new path.
   Context sameTypeWithNextPath({
-    Name? nextFieldName,
-    Name? nextClassName,
-    Name? alias,
+    required Name alias,
     Nullable<TypeDefinitionNode?>? ofUnion,
     List<Definition>? generatedClasses,
-    List<QueryInput>? inputsClasses,
-    List<FragmentDefinitionNode>? fragments,
     bool? log,
   }) {
-    assert(alias != null || (nextFieldName != null && nextClassName != null));
     return Context(
-      schema: schema,
       typeDefinitionNodeVisitor: typeDefinitionNodeVisitor,
       options: options,
       schemaMap: schemaMap,
@@ -233,20 +217,20 @@ class Context {
           .followedBy(
             [
               _stringForNaming(
-                alias ?? nextFieldName,
-                alias ?? nextClassName,
+                alias,
+                alias,
               ),
             ].whereType<Name>(),
           )
           .toList(),
       currentType: currentType,
-      currentFieldName: nextFieldName ?? currentFieldName,
-      currentClassName: nextClassName ?? currentClassName,
+      currentFieldName: currentFieldName,
+      currentClassName: currentClassName,
       ofUnion: ofUnion == null ? this.ofUnion : ofUnion.value,
-      alias: alias ?? this.alias,
+      alias: alias,
       generatedClasses: generatedClasses ?? this.generatedClasses,
-      inputsClasses: inputsClasses ?? this.inputsClasses,
-      fragments: fragments ?? this.fragments,
+      inputsClasses: inputsClasses,
+      fragments: fragments,
       align: align + 1,
       usedEnums: usedEnums,
       usedInputObjects: usedInputObjects,
@@ -257,7 +241,6 @@ class Context {
   /// Returns a copy of this context, rolling back a item on path.
   Context rollbackPath() {
     return Context(
-      schema: schema,
       typeDefinitionNodeVisitor: typeDefinitionNodeVisitor,
       options: options,
       schemaMap: schemaMap,
@@ -280,11 +263,7 @@ class Context {
   Context sameTypeWithNoPath({
     Name? alias,
     Nullable<TypeDefinitionNode?>? ofUnion,
-    List<Definition>? generatedClasses,
-    List<QueryInput>? inputsClasses,
-    List<FragmentDefinitionNode>? fragments,
   }) => Context(
-    schema: schema,
     typeDefinitionNodeVisitor: typeDefinitionNodeVisitor,
     options: options,
     schemaMap: schemaMap,
@@ -294,9 +273,9 @@ class Context {
     currentClassName: currentClassName,
     ofUnion: ofUnion == null ? this.ofUnion : ofUnion.value,
     alias: alias ?? this.alias,
-    generatedClasses: generatedClasses ?? this.generatedClasses,
-    inputsClasses: inputsClasses ?? this.inputsClasses,
-    fragments: fragments ?? this.fragments,
+    generatedClasses: generatedClasses,
+    inputsClasses: inputsClasses,
+    fragments: fragments,
     align: align,
     usedEnums: usedEnums,
     usedInputObjects: usedInputObjects,
@@ -308,12 +287,7 @@ class Context {
     required Name nextFieldName,
     required Name nextClassName,
     Nullable<TypeDefinitionNode?>? ofUnion,
-    Name? alias,
-    List<Definition>? generatedClasses,
-    List<QueryInput>? inputsClasses,
-    List<FragmentDefinitionNode>? fragments,
   }) => Context(
-    schema: schema,
     typeDefinitionNodeVisitor: typeDefinitionNodeVisitor,
     options: options,
     schemaMap: schemaMap,
@@ -322,10 +296,10 @@ class Context {
     currentFieldName: nextFieldName,
     currentClassName: nextClassName,
     ofUnion: ofUnion == null ? this.ofUnion : ofUnion.value,
-    alias: alias ?? this.alias,
-    generatedClasses: generatedClasses ?? this.generatedClasses,
-    inputsClasses: inputsClasses ?? this.inputsClasses,
-    fragments: fragments ?? this.fragments,
+    alias: alias,
+    generatedClasses: generatedClasses,
+    inputsClasses: inputsClasses,
+    fragments: fragments,
     usedEnums: usedEnums,
     usedInputObjects: usedInputObjects,
   );

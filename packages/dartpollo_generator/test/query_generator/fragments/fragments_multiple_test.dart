@@ -193,7 +193,7 @@ late int offset;
 }
 @JsonSerializable(explicitToJson: true) class VoyagesDataArguments extends JsonSerializable with EquatableMixin {VoyagesDataArguments({required this.input});
 
-@override factory VoyagesDataArguments.fromJson(Map<String, dynamic> json) => _$VoyagesDataArgumentsFromJson(json);
+factory VoyagesDataArguments.fromJson(Map<String, dynamic> json) => _$VoyagesDataArgumentsFromJson(json);
 
 late PaginationInput input;
 

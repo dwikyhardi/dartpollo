@@ -1,5 +1,8 @@
 ## Unreleased
 
+- **Breaking:** `DocumentNodeHelpers` no longer has `selectionSet`, `clearCache`, `cacheSize` and `getCacheStats`. It no longer keeps name nodes. Use `SelectionSetNode(selections: ...)` of `package:gql`
+- **Breaking:** `GraphQLQuery` no longer has `getParameterVariablesMap`, which no generated class overrides. A class of your own that overrides it must override `getVariablesMap` instead
+- **Breaking:** `GeneratorOptions`, `DartType`, `ScalarMap` and `SchemaMap` no longer have `toJson`. `copyWith` of `GeneratorOptions` only takes `schemaMapping`, and `copyWith` of `SchemaMap` only takes `convertEnumToString`
 - An app that uses `optimize_document_nodes` and more than 1,000 different GraphQL names no longer crashes with a `ConcurrentModificationError` when it builds a query document
 
 ## 0.1.0-alpha.8

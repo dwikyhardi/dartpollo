@@ -103,7 +103,7 @@ enum MyEnum {
   @JsonValue('O1')o1, @JsonValue('O2')o2, @JsonValue('UNKNOWN')unknown, 
 }@JsonSerializable(explicitToJson: true) class CustomArguments extends JsonSerializable with EquatableMixin {CustomArguments({required this.$id, required this.input, required this.o, });
 
-@override factory CustomArguments.fromJson(Map<String, dynamic> json) => _$CustomArgumentsFromJson(json);
+factory CustomArguments.fromJson(Map<String, dynamic> json) => _$CustomArgumentsFromJson(json);
 
 @JsonKey(name: '_id') late String $id;
 

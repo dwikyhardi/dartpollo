@@ -98,7 +98,6 @@ class EnumGenerator {
     required TypeNode fieldType,
     required TypeName dartTypeName,
     required ClassPropertyName name,
-    required Map<String, String> jsonKeyAnnotation,
     List<DirectiveNode>? fieldDirectives,
   }) => ClassProperty(
     type: stringType(dartTypeName),

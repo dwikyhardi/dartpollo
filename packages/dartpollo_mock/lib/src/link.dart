@@ -118,10 +118,9 @@ class MockLink extends Link {
     MockApi api, {
     this.keepVariables = true,
     this.keepRequests = 1000,
-    MockStore? store,
     List<MockFailure>? failures,
   }) : _api = api,
-       store = store ?? MockStore(),
+       store = MockStore(),
        failures = failures ?? [...api.settings.failures];
 
   static const _maxKeptVariables = 100000;
