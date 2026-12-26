@@ -85,6 +85,9 @@ class GeneratorVisitor extends RecursiveVisitor {
               )
             : null,
         factoryPossibilities: possibleTypes,
+        typeNameField: ClassPropertyName(
+          name: context.schemaMap.typeNameField,
+        ),
       ),
     );
   }

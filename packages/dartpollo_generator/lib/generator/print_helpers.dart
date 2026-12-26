@@ -28,10 +28,13 @@ String _enumValueToSpec(EnumValueDefinition value) {
   return '$annotations${value.name.namePrintable}, ';
 }
 
-String _fromJsonBody(ClassDefinition definition) {
+String _fromJsonBody(
+  ClassDefinition definition,
+  ClassPropertyName typeNameField,
+) {
   final buffer = StringBuffer()
     ..writeln(
-      '''switch (json['${definition.typeNameField.name}'].toString()) {''',
+      '''switch (json['${typeNameField.name}'].toString()) {''',
     );
 
   for (final p in definition.factoryPossibilities.entries) {
@@ -45,9 +48,12 @@ String _fromJsonBody(ClassDefinition definition) {
   return buffer.toString();
 }
 
-String _toJsonBody(ClassDefinition definition) {
+String _toJsonBody(
+  ClassDefinition definition,
+  ClassPropertyName typeNameField,
+) {
   final buffer = StringBuffer();
-  final typeName = definition.typeNameField.namePrintable;
+  final typeName = typeNameField.namePrintable;
   buffer.writeln('''switch ($typeName) {''');
 
   for (final p in definition.factoryPossibilities.entries) {
@@ -81,6 +87,27 @@ Spec classDefinitionToSpec(
 ) {
   final hasPossibilities = definition.factoryPossibilities.isNotEmpty;
 
+  final properties = definition.mixins
+      .expand(
+        (i) => fragments
+            .firstWhere(
+              (f) => f.name == i,
+              orElse: () => throw MissingFragmentException(
+                i.namePrintable,
+                definition.name.namePrintable,
+              ),
+            )
+            .properties,
+      )
+      .followedBy(definition.properties)
+      .toList();
+
+  // The operation can select the type name under an alias only.
+  final typeNames = properties.where((p) => p.isResolveType).map((p) => p.name);
+  final typeNameField = typeNames.contains(definition.typeNameField)
+      ? definition.typeNameField
+      : typeNames.firstOrNull ?? definition.typeNameField;
+
   final fromJson = Constructor(
     (b) => b
       ..factory = true
@@ -95,7 +122,7 @@ Spec classDefinitionToSpec(
       )
       ..body = Code(
         hasPossibilities
-            ? _fromJsonBody(definition)
+            ? _fromJsonBody(definition, typeNameField)
             : '_\$${definition.name.namePrintable}FromJson(json)',
       ),
   );
@@ -108,30 +135,10 @@ Spec classDefinitionToSpec(
       ..returns = refer('Map<String, dynamic>')
       ..body = Code(
         hasPossibilities
-            ? _toJsonBody(definition)
+            ? _toJsonBody(definition, typeNameField)
             : '_\$${definition.name.namePrintable}ToJson(this)',
       ),
   );
-
-  final props = definition.mixins
-      .map((i) {
-        return fragments
-            .firstWhere(
-              (f) {
-                return f.name == i;
-              },
-              orElse: () {
-                throw MissingFragmentException(
-                  i.namePrintable,
-                  definition.name.namePrintable,
-                );
-              },
-            )
-            .properties
-            .map((p) => p.name.namePrintable);
-      })
-      .expand((i) => i)
-      .followedBy(definition.properties.map((p) => p.name.namePrintable));
 
   final extendedClass = classes.firstWhereOrNull(
     (e) => e.name == definition.extension,
@@ -150,7 +157,7 @@ Spec classDefinitionToSpec(
       ..methods.addAll([
         _propsMethod([
           if (definition.extension != null) '...super.props',
-          ...props,
+          ...properties.map((p) => p.name.namePrintable),
         ]),
       ])
       ..extend = definition.extension != null

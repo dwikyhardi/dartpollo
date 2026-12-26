@@ -10,6 +10,8 @@
 - The fields of an inline fragment on the type of the field itself, such as `user { id ... on User { name } }`, are in the generated class. They were missing. The same is true for an interface that the type implements, as in `... on Node { id }`, and for an inline fragment without a type, as in `... @include(if: $x) { name }`, which stopped the build. When `@include` or `@skip` can leave out such a field, it is nullable
 - An inline fragment on an interface applies to each type of a union or an interface that implements it. Its fields were in a class that no result ever had, such as `Q$Query$U$Node`, or in a class that did not exist
 - A class inside an inline fragment, or inside a named fragment, has the fields of all nested fragments. `... on A { ...X }` missed the fields of a fragment that `X` spreads
+- An alias of the type name, such as `kind: __typename`, is a field of the generated class under the alias. It was always null, because the class read `__typename`. A union or an interface that has the type name only under an alias uses the alias to choose the class
+- `type_name_field` also chooses the class of a union or an interface. The generated code read `__typename` and did not compile
 
 ## 0.1.0-alpha.9
 
