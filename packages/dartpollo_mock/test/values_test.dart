@@ -52,6 +52,28 @@ void main() {
     }
   });
 
+  for (final (min, max) in [(0, 0.004), (0.0, 0.005), (-6.2088, -6.1751)]) {
+    test('numbers between $min and $max differ', () async {
+      final mock = MockApi(
+        'type Query { all: [Rate!]! } type Rate { id: ID! rate: Float! }',
+        settings: MockSettings(
+          types: {
+            'Rate': MockType(
+              count: 40,
+              fields: {'rate': MockValue.between(min, max)},
+            ),
+          },
+        ),
+      ).link();
+      final data = await mock.ask('{ all { rate } }');
+      final rates = {
+        for (final rate in (data['all']! as List).cast<Json>()) rate['rate'],
+      };
+      expect(rates.length, greaterThan(3));
+      expect(rates, everyElement(inInclusiveRange(min, max)));
+    });
+  }
+
   test('a number between two others has two decimals when they fit', () async {
     final mock = MockApi(
       'type Query { all: [Rate!]! } type Rate { id: ID! rate: Float! }',
