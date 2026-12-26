@@ -286,8 +286,7 @@ class MockServer {
       ? 'This server cannot save a schema. Start it with one.'
       : _whyCannotSave?.call();
 
-  /// Why the schema cannot be used, shown on the control page while the
-  /// server has none.
+  /// Why the schema or the settings cannot be used, shown on the control page.
   String? schemaProblem;
 
   MockServerSettings _settings;

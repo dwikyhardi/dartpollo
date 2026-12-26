@@ -664,6 +664,7 @@ class _Command {
         _lastProblem = e.message;
         return;
       }
+      server.schemaProblem = e.message;
       print(
         '${_clock()}  Not reloaded, the last working version keeps running:\n'
         '${e.message}',

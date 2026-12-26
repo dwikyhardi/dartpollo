@@ -263,6 +263,7 @@ types: {Query: {fields: {name: One}}}
     write('schema.graphql', 'type Query { name: Strin }');
     await line('the last working version keeps running');
     expect(lines.single, contains('Strin'));
+    expect(server.schemaProblem, contains('Strin'));
     expect(await ask(server, '{ name }'), {
       'data': {'name': 'Two'},
     });
@@ -271,6 +272,7 @@ types: {Query: {fields: {name: One}}}
     schema.writeAsStringSync('type Query { name: String! other: Int! }');
     await line('Reloaded');
     expect((await ask(server, '{ other }'))['data'], isNotNull);
+    expect(server.schemaProblem, isNull);
 
     stop.complete();
     expect(await exit, 0);
