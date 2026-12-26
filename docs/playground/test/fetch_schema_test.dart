@@ -1,0 +1,101 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:test/test.dart';
+
+const String good =
+    '{"data": {"__schema": {"queryType": {"name": "Query"}, "types": '
+    '[{"kind": "OBJECT", "name": "Query", "fields": [{"name": "a", "args": [], '
+    '"type": {"kind": "SCALAR", "name": "Int"}}]}], "directives": '
+    '[{"name": "tag", "args": [], "locations": ["FIELD"], '
+    '"isRepeatable": true}]}}}';
+
+/// `tool/fetch_schema.dart` against a server on this computer.
+void main() {
+  late Directory folder;
+  late File output;
+  late HttpServer server;
+  late String address;
+  late (int, String) Function(String query) answer;
+  final queries = <String>[];
+
+  setUp(() async {
+    folder = Directory.systemTemp.createTempSync('fetch_schema_');
+    output = File('${folder.path}/schema')..writeAsStringSync('good schema');
+    queries.clear();
+    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    address = 'http://127.0.0.1:${server.port}/graphql';
+    server.listen((request) async {
+      final body = jsonDecode(await utf8.decodeStream(request)) as Map;
+      queries.add(body['query'] as String);
+      final (status, text) = answer(queries.last);
+      request.response
+        ..statusCode = status
+        ..headers.contentType = ContentType.json
+        ..write(text);
+      await request.response.close();
+    });
+  });
+
+  tearDown(() async {
+    await server.close(force: true);
+    folder.deleteSync(recursive: true);
+  });
+
+  Future<ProcessResult> fetch(List<String> arguments) => Process.run(
+    Platform.resolvedExecutable,
+    ['run', 'tool/fetch_schema.dart', ...arguments],
+    workingDirectory: '../..',
+  );
+
+  Future<ProcessResult> fetchHere([List<String> more = const []]) => fetch([
+    '-e',
+    address,
+    '-o',
+    output.path,
+    ...more,
+  ]);
+
+  for (final arguments in [
+    ['--help'],
+    <String>[],
+  ]) {
+    test('prints its options for $arguments', () async {
+      final result = await fetch(arguments);
+      expect(result.stdout, contains('--endpoint'));
+      expect(result.stderr, isEmpty);
+      expect(result.exitCode, 0);
+    });
+  }
+
+  test('names a missing option before it sends anything', () async {
+    answer = (_) => (200, good);
+    for (final (arguments, message) in [
+      (['-o', output.path], '--endpoint is missing'),
+      (['-e', address, '--json'], '--output is missing'),
+      (['-e', 'localhost/graphql', '-o', output.path], 'not a web address'),
+      (['--wrong'], 'wrong'),
+    ]) {
+      final result = await fetch(arguments);
+      expect(result.stderr, contains(message));
+      expect(result.stderr, contains('--authorization'));
+      expect(result.stderr, isNot(contains('.dart')));
+      expect(result.exitCode, 64);
+    }
+    expect(queries, isEmpty);
+    expect(output.readAsStringSync(), 'good schema');
+  });
+
+  test('writes the schema, or the JSON of the server', () async {
+    answer = (_) => (200, good);
+    expect((await fetchHere()).exitCode, 0);
+    expect(
+      output.readAsStringSync(),
+      'directive @tag on FIELD\n\ntype Query {\n  a: Int\n}\n',
+    );
+    expect(queries, hasLength(1));
+
+    expect((await fetchHere(['--json'])).exitCode, 0);
+    expect(output.readAsStringSync(), good);
+  });
+}

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:developer' as $dev;
 import 'dart:io';
 
 import 'package:args/args.dart';
@@ -19,14 +18,18 @@ Future<String> fetchGraphQLSchemaStringFromURL(
     if (headers != null) ...headers,
   };
 
-  final response = await httpClient.post(
-    Uri.parse(graphqlEndpoint),
-    headers: requestHeaders,
-    body:
-        '{"operationName":"IntrospectionQuery","query":${jsonEncode(introspectionQuery)}}',
-  );
-
-  return response.body;
+  try {
+    final response = await httpClient.post(
+      Uri.parse(graphqlEndpoint),
+      headers: requestHeaders,
+      body:
+          '{"operationName":"IntrospectionQuery","query":${jsonEncode(introspectionQuery)}}',
+    );
+    return response.body;
+  } finally {
+    // An open connection keeps the program running for 15 seconds.
+    httpClient.close();
+  }
 }
 
 void main(List<String> args) async {
@@ -53,10 +56,32 @@ void main(List<String> args) async {
       help: 'Output raw JSON introspection result instead of SDL',
       negatable: false,
     );
-  final results = parser.parse(args);
+
+  Never wrongUsage(String message) {
+    stderr.writeln('$message\n\n${parser.usage}');
+    exit(64);
+  }
+
+  final ArgResults results;
+  try {
+    results = parser.parse(args);
+  } on FormatException catch (e) {
+    wrongUsage(e.message);
+  }
 
   if (results['help'] as bool || args.isEmpty) {
-    return $dev.log(parser.usage);
+    return stdout.writeln(parser.usage);
+  }
+
+  final endpoint = results['endpoint'] as String?;
+  final outputPath = results['output'] as String?;
+  if (endpoint == null) wrongUsage('The option --endpoint is missing.');
+  if (outputPath == null) wrongUsage('The option --output is missing.');
+  if (!RegExp('^https?://[^/]', caseSensitive: false).hasMatch(endpoint) ||
+      Uri.tryParse(endpoint) == null) {
+    wrongUsage(
+      'The endpoint is not a web address such as https://example.com/graphql.',
+    );
   }
 
   final headers = <String, String>{};
@@ -75,7 +100,7 @@ void main(List<String> args) async {
   }
 
   final jsonResponse = await fetchGraphQLSchemaStringFromURL(
-    results['endpoint'] as String,
+    endpoint,
     headers: headers.isNotEmpty ? headers : null,
   );
 
@@ -84,5 +109,5 @@ void main(List<String> args) async {
       ? jsonResponse
       : introspectionJsonToSdl(jsonResponse);
 
-  File(results['output'] as String).writeAsStringSync(output, flush: true);
+  File(outputPath).writeAsStringSync(output, flush: true);
 }
