@@ -273,7 +273,16 @@ class MockLink extends Link {
   // --- Answering -------------------------------------------------------------
 
   @override
-  Stream<Response> request(Request request, [NextLink? forward]) async* {
+  Stream<Response> request(Request request, [NextLink? forward]) {
+    final controller = StreamController<Response>();
+    // After a cancel nobody waits for the answer, so an error goes nowhere.
+    controller.onListen = () => _respond(request)
+        .then(controller.add, onError: controller.addError)
+        .whenComplete(controller.close);
+    return controller.stream;
+  }
+
+  Future<Response> _respond(Request request) async {
     final Map<String, Object?> variables;
     final files = <MockFile>[];
     try {
@@ -330,7 +339,7 @@ class MockLink extends Link {
         originalException: 'HTTP ${reply.status}',
       );
     }
-    yield response;
+    return response;
   }
 
   /// Answers one operation, after the delays that failures ask for.

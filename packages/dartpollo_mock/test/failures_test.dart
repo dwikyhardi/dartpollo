@@ -217,4 +217,29 @@ void main() {
       });
     }
   });
+
+  group('a cancelled request ends quietly', () {
+    for (final failure in const [
+      MockFailure(timeout: Duration(seconds: 10)),
+      MockFailure(delay: Duration(seconds: 10), status: 500),
+      MockFailure(delay: Duration(seconds: 10)),
+    ]) {
+      test(failure.effect, () async {
+        final clock = FakeAsync();
+        final events = <Object?>[];
+        final cancelled = clock.run((_) {
+          mock.fail(failure);
+          final operation = Operation(document: parseString('{ __typename }'));
+          final subscription = mock
+              .request(Request(operation: operation))
+              .listen(events.add, onError: events.add);
+          clock.elapse(const Duration(seconds: 1));
+          return subscription.cancel();
+        });
+        await cancelled.timeout(const Duration(seconds: 5));
+        clock.elapse(const Duration(minutes: 1));
+        expect(events, isEmpty);
+      });
+    }
+  });
 }
