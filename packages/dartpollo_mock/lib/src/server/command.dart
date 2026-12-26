@@ -633,7 +633,11 @@ class _Command {
     try {
       final api = _read();
       final before = server.settings;
-      await server.useApi(api);
+      try {
+        await server.useApi(api);
+      } on MockServerException catch (e) {
+        throw _Stop(e.message);
+      }
       final after = api.settings.server;
       _lastProblem = null;
       print(

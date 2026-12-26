@@ -806,6 +806,38 @@ void main() {
       expect(File('${file.path}.broken').readAsStringSync(), '{"a":');
       expect((await ask(server, '{ viewer { id } }')).status, 200);
     });
+
+    test('a file that cannot be read or kept stops the start', () async {
+      final file = File('${folder.path}/data.json')..writeAsStringSync('{"a":');
+      // Nothing can be copied to the name of a folder.
+      Directory('${file.path}.broken').createSync();
+      final free = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      final port = free.port;
+      await free.close();
+      await expectLater(
+        MockServer.start(
+          MockApi(
+            shopSchema,
+            settings: MockSettings(
+              server: MockServerSettings(port: port, stateFile: file.path),
+            ),
+          ),
+        ),
+        throwsA(
+          isA<MockServerException>().having(
+            (e) => e.message,
+            'message',
+            contains(file.path),
+          ),
+        ),
+      );
+      expect(file.readAsStringSync(), '{"a":');
+      // The server that did not start gives its port back.
+      await (await ServerSocket.bind(
+        InternetAddress.loopbackIPv4,
+        port,
+      )).close();
+    });
   });
 
   group('only this computer', () {

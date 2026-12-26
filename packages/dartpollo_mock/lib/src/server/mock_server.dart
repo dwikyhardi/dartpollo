@@ -4,6 +4,7 @@ import 'dart:io' hide BytesBuilder;
 import 'dart:typed_data';
 
 import '../api.dart';
+import '../data/store.dart';
 import '../file.dart';
 import '../link.dart';
 import '../settings.dart';
@@ -57,7 +58,12 @@ class MockServer {
     void Function(String line)? log,
   }) async {
     final server = await _start(api.settings.server, log, null, null, null);
-    await server._use(api);
+    try {
+      await server._use(api);
+    } on MockServerException {
+      await server.close();
+      rethrow;
+    }
     return server;
   }
 
@@ -322,34 +328,37 @@ class MockServer {
   Future<void> useApi(MockApi api) => _use(api);
 
   Future<void> _use(MockApi api) async {
-    _api = api;
-    _settings = api.settings.server.copyWith(
+    final settings = api.settings.server.copyWith(
       port: _settings.port,
       lan: _settings.lan,
       stateFile: _settings.stateFile,
     );
-    schemaProblem = null;
-    final link = _link;
-    if (link != null) {
+    if (_link case final link?) {
       link
         ..useApi(api)
-        ..keepVariables = _settings.logVariables;
-      return;
+        ..keepVariables = settings.logVariables;
+    } else {
+      final link = MockLink(
+        api,
+        keepVariables: settings.logVariables,
+        keepRequests: _keptRequests,
+        failures: failures
+          ..clear()
+          ..addAll(api.settings.failures),
+      );
+      // The data file is read once the schema is known, so that the types in
+      // it are not dropped as unknown. The server only uses the schema when
+      // that worked, so that it never saves over a file it could not read.
+      if (settings.stateFile case final path?) {
+        final file = File(path);
+        await _loadState(file, link.store, api);
+        _state = file;
+      }
+      _link = link;
     }
-    _link = MockLink(
-      api,
-      keepVariables: _settings.logVariables,
-      keepRequests: _keptRequests,
-      failures: failures
-        ..clear()
-        ..addAll(api.settings.failures),
-    );
-    // The data file is read once the schema is known, so that the types in it
-    // are not dropped as unknown.
-    if (_settings.stateFile case final path?) {
-      _state = File(path);
-      await _loadState();
-    }
+    _api = api;
+    _settings = settings;
+    schemaProblem = null;
   }
 
   Future<void> close() async {
@@ -366,19 +375,27 @@ class MockServer {
   bool _isDirty = false;
   Future<void>? _saving;
 
-  Future<void> _loadState() async {
-    final file = _state;
-    final store = _link!.store;
+  Future<void> _loadState(File file, MockStore store, MockApi api) async {
     if (file.existsSync()) {
       try {
         store.load(
           jsonDecode(await file.readAsString()),
-          _api!.schema.types.keys.toSet(),
+          api.schema.types.keys.toSet(),
         );
         _log('Loaded ${store.changed.length} changed objects: ${file.path}');
       } on Object catch (e) {
         // Keep the file, because it can hold work of the team.
-        final copy = await file.copy('${file.path}.broken');
+        final File copy;
+        try {
+          copy = await file.copy('${file.path}.broken');
+        } on FileSystemException catch (e) {
+          throw MockServerException(
+            'Cannot read ${file.path}, which holds the saved data, and cannot '
+            'copy it to ${file.path}.broken: '
+            '${e.osError?.message ?? e.message}. The file was not changed. Fix '
+            'it or move it away, then start the mock server again.',
+          );
+        }
         store.clear();
         _log(
           'Cannot read ${file.path}, so the data starts empty. The old file '
