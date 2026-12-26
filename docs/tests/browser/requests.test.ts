@@ -326,6 +326,18 @@ test('Load schema fills the editor and generates from it', async () => {
   await close();
 });
 
+test('Load schema asks an older server again, with the same choice about headers', async () => {
+  const { page, close } = await openShared({ schema: '', endpoint: `${server.origin}/older` });
+  await addHeader(page, 'Authorization', 'test-value');
+  await page.locator('#load-schema').click();
+  await answer(page, 'Send without headers');
+  await schemaNote(page, /^Schema loaded/);
+
+  assert.deepEqual(received().map(({ body }) => body.includes('isRepeatable')), [true, false]);
+  assert.deepEqual(received().map(({ headers }) => headers.authorization), [undefined, undefined]);
+  await close();
+});
+
 test('Load schema asks before it replaces your own schema', async () => {
   const { page, close } = await openAt('/graphql');
   await page.locator('#load-schema').click();

@@ -6,7 +6,7 @@ export class GeneratorStopped extends Error {}
 export interface Ask {
   (request: { buildYaml: string; files: Record<string, string> }): Promise<GeneratorResult>;
   (request: { introspection: string }): Promise<{ sdl: string | null }>;
-  (request: { introspectionQuery: true }): Promise<{ query: string }>;
+  (request: { introspectionQuery: true }): Promise<{ query: string; olderQuery: string }>;
 }
 
 // Downloading the generator must not count against the limit for one run.

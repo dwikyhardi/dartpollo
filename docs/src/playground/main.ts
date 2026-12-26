@@ -166,13 +166,13 @@ function generate(): Promise<void> {
       running = undefined;
       root.dataset.ready = '';
     }
-  const before = workNumber;
   })();
   return running;
 }
 
 async function generateOnce(): Promise<void> {
   const work = collect();
+  const before = workNumber;
   const project = projectFiles(work);
   yamlView.setText(project.buildYaml);
   showProject(project.files);
@@ -184,14 +184,14 @@ async function generateOnce(): Promise<void> {
   try {
     result = await askGenerator(project);
     problem = result.error;
-  // Other work replaced this one, and its own run is waiting.
-  if (before !== workNumber) return;
   } catch (error) {
     if (!(error instanceof GeneratorStopped)) throw error;
     problem = { message: error.message, path: null, line: null, column: null, scalar: null };
   } finally {
     clearTimeout(busy);
   }
+  // Other work replaced this one, and its own run is waiting.
+  if (before !== workNumber) return;
 
   if (!problem) {
     output = result!.outputs[0];
@@ -362,8 +362,16 @@ function showRunState(): void {
         : 'Run needs a query or mutation that the generator can read.';
 }
 
-/** Sends [payload], or returns undefined when the visitor decides against it. */
-async function sendTo(target: Target, payload: Payload, signal: AbortSignal): Promise<Outcome | undefined> {
+/**
+ * Sends [payload], or returns undefined when the visitor decides against it.
+ * [retry] may give another payload for the first answer, sent with the same headers.
+ */
+async function sendTo(
+  target: Target,
+  payload: Payload,
+  signal: AbortSignal,
+  retry?: (outcome: Outcome) => Payload | undefined,
+): Promise<Outcome | undefined> {
   const { url } = target;
   let sent = target.headers;
   if (!signal.aborted && needsHeaderConfirmation(target.linkHost, url, sent)) {
@@ -391,7 +399,9 @@ async function sendTo(target: Target, payload: Payload, signal: AbortSignal): Pr
     }
   }
   // An aborted signal makes this give up without sending.
-  return send(url, payload, sent, signal);
+  const outcome = await send(url, payload, sent, signal);
+  const next = retry?.(outcome);
+  return next ? send(url, next, sent, signal) : outcome;
 }
 
 function readVariables(): { variables?: unknown } | undefined {
@@ -521,8 +531,13 @@ async function loadSchema(signal: AbortSignal): Promise<void> {
   };
   note('schema-note', null);
   try {
-    const { query } = await askGenerator({ introspectionQuery: true });
-    const outcome = await sendTo(target, { query, operationName: 'IntrospectionQuery' }, signal);
+    const { query, olderQuery } = await askGenerator({ introspectionQuery: true });
+    const operationName = 'IntrospectionQuery';
+    // An older server refuses the whole query for a field that it does not know.
+    const outcome = await sendTo(target, { query, operationName }, signal, (first) =>
+      first.kind === 'response' && describeSchemaFailure(first) && (first.body as { errors?: unknown } | null | undefined)?.errors
+        ? { query: olderQuery, operationName }
+        : undefined);
     if (!outcome) return;
     const failure = describeSchemaFailure(outcome);
     if (failure || outcome.kind !== 'response') return say(`${failure?.title}. ${failure?.detail}`);

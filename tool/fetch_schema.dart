@@ -18,13 +18,18 @@ Future<http.Response> fetchGraphQLSchemaFromURL(
     if (headers != null) ...headers,
   };
 
+  Future<http.Response> ask(String query) => httpClient.post(
+    Uri.parse(graphqlEndpoint),
+    headers: requestHeaders,
+    body: jsonEncode({'operationName': 'IntrospectionQuery', 'query': query}),
+  );
+
   try {
-    return await httpClient.post(
-      Uri.parse(graphqlEndpoint),
-      headers: requestHeaders,
-      body:
-          '{"operationName":"IntrospectionQuery","query":${jsonEncode(introspectionQuery)}}',
-    );
+    final response = await ask(introspectionQuery);
+    if (_toSdl(response.body) != null || !_hasErrors(response.body)) {
+      return response;
+    }
+    return await ask(olderIntrospectionQuery);
   } finally {
     // An open connection keeps the program running for 15 seconds.
     httpClient.close();
@@ -136,6 +141,14 @@ String? _toSdl(String answer) {
     return sdl.trim().isEmpty ? null : sdl;
   } on Object {
     return null;
+  }
+}
+
+bool _hasErrors(String answer) {
+  try {
+    return (jsonDecode(answer) as Map)['errors'] != null;
+  } on Object {
+    return false;
   }
 }
 

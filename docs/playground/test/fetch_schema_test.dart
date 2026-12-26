@@ -91,9 +91,9 @@ void main() {
     expect((await fetchHere()).exitCode, 0);
     expect(
       output.readAsStringSync(),
-      'directive @tag on FIELD\n\ntype Query {\n  a: Int\n}\n',
+      'directive @tag repeatable on FIELD\n\ntype Query {\n  a: Int\n}\n',
     );
-    expect(queries, hasLength(1));
+    expect(queries, [contains('isRepeatable')]);
 
     expect((await fetchHere(['--json'])).exitCode, 0);
     expect(output.readAsStringSync(), good);
@@ -151,5 +151,16 @@ void main() {
     expect(result.exitCode, 1);
     expect(result.stderr, contains('Connection refused'));
     expect(result.stderr, isNot(contains('.dart')));
+  });
+
+  test('asks an older server without isRepeatable', () async {
+    answer = (query) => query.contains('isRepeatable')
+        ? (400, '{"errors": [{"message": "Validation failed"}]}')
+        : (200, good.replaceFirst(', "isRepeatable": true', ''));
+    final result = await fetchHere();
+    expect(result.stderr, isEmpty);
+    expect(result.exitCode, 0);
+    expect(output.readAsStringSync(), contains('directive @tag on FIELD'));
+    expect(queries, hasLength(2));
   });
 }

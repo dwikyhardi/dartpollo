@@ -25,7 +25,7 @@ extension type _Message(JSObject _) implements JSObject {
 /// - `{id, introspection}`: the schema as `{sdl}`, or `{sdl: null}` when the
 ///   text is not an introspection result.
 /// - `{id, introspectionQuery: true}`: the query to load a schema with, as
-///   `{query}`.
+///   `{query}`, and the one for servers that refuse it, as `{olderQuery}`.
 Future<void> _answer(String message) async {
   final request = jsonDecode(message) as Map<String, dynamic>;
   final introspection = request['introspection'] as String?;
@@ -33,7 +33,10 @@ Future<void> _answer(String message) async {
   if (introspection != null) {
     response = {'sdl': _sdl(introspection)};
   } else if (request['introspectionQuery'] == true) {
-    response = {'query': introspectionQuery};
+    response = {
+      'query': introspectionQuery,
+      'olderQuery': olderIntrospectionQuery,
+    };
   } else {
     response = await generate(
       request['buildYaml'] as String,
