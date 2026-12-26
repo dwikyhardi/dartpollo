@@ -36919,6 +36919,397 @@
      }
     ]
    }
+  },
+  {
+   "group": "locations",
+   "schema": "zoo",
+   "query": "{ echo(string: \"\\\\\") nope }",
+   "expected": {
+    "errors": [
+     {
+      "message": "Cannot query field \"nope\" on type \"Root\". Did you mean \"node\"?",
+      "locations": [
+       {
+        "line": 1,
+        "column": 22
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "group": "locations",
+   "schema": "zoo",
+   "query": "{ echo(string: \"a\\\\b\\\\\" int: \"\\\\\") nope }\n",
+   "expected": {
+    "errors": [
+     {
+      "message": "Int cannot represent non-integer value: \"\\\\\"",
+      "locations": [
+       {
+        "line": 1,
+        "column": 30
+       }
+      ]
+     },
+     {
+      "message": "Cannot query field \"nope\" on type \"Root\". Did you mean \"node\"?",
+      "locations": [
+       {
+        "line": 1,
+        "column": 36
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "group": "locations",
+   "schema": "zoo",
+   "query": "{ echo(string: \"\\\\\")\n  nope }",
+   "expected": {
+    "errors": [
+     {
+      "message": "Cannot query field \"nope\" on type \"Root\". Did you mean \"node\"?",
+      "locations": [
+       {
+        "line": 2,
+        "column": 3
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "group": "locations",
+   "schema": "zoo",
+   "query": "{ echo(string: \"\\\\\") { x ",
+   "expected": {
+    "errors": [
+     {
+      "message": "Syntax Error: Expected Name, found <EOF>.",
+      "locations": [
+       {
+        "line": 1,
+        "column": 26
+       }
+      ]
+     }
+    ],
+    "syntax": true
+   }
+  },
+  {
+   "group": "locations",
+   "schema": "zoo",
+   "query": "{ echo(string: \"\\\\\") fails }",
+   "expected": {
+    "errors": [
+     {
+      "message": "It broke",
+      "locations": [
+       {
+        "line": 1,
+        "column": 22
+       }
+      ],
+      "path": [
+       "fails"
+      ]
+     }
+    ],
+    "data": {
+     "echo": {
+      "string": "\\",
+      "strict": [
+       1
+      ],
+      "deflt": "fallback",
+      "must": 3
+     },
+     "fails": null
+    }
+   }
+  },
+  {
+   "group": "locations",
+   "schema": "zoo",
+   "query": "{ echo(string: \"\\\\u0041 \\u0041\") }",
+   "expected": {
+    "data": {
+     "echo": {
+      "string": "\\u0041 A",
+      "strict": [
+       1
+      ],
+      "deflt": "fallback",
+      "must": 3
+     }
+    }
+   }
+  },
+  {
+   "group": "locations",
+   "schema": "zoo",
+   "query": "{ dog { ...on Cat { lives } } }",
+   "expected": {
+    "errors": [
+     {
+      "message": "Fragment cannot be spread here as objects of type \"Dog\" can never be of type \"Cat\".",
+      "locations": [
+       {
+        "line": 1,
+        "column": 9
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "group": "locations",
+   "schema": "zoo",
+   "query": "{ dog { ...  on   Cat { lives } } }",
+   "expected": {
+    "errors": [
+     {
+      "message": "Fragment cannot be spread here as objects of type \"Dog\" can never be of type \"Cat\".",
+      "locations": [
+       {
+        "line": 1,
+        "column": 9
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "group": "locations",
+   "schema": "zoo",
+   "query": "{ dog { ... # on Cat\n on Cat { lives } } }",
+   "expected": {
+    "errors": [
+     {
+      "message": "Fragment cannot be spread here as objects of type \"Dog\" can never be of type \"Cat\".",
+      "locations": [
+       {
+        "line": 1,
+        "column": 9
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "group": "locations",
+   "schema": "zoo",
+   "query": "{ dog { ... C } } fragment C on Cat { lives }",
+   "expected": {
+    "errors": [
+     {
+      "message": "Fragment \"C\" cannot be spread here as objects of type \"Dog\" can never be of type \"Cat\".",
+      "locations": [
+       {
+        "line": 1,
+        "column": 9
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "group": "locations",
+   "schema": "zoo",
+   "query": "{ dog { ... , # ...C\n C } } fragment C on Cat { lives }",
+   "expected": {
+    "errors": [
+     {
+      "message": "Fragment \"C\" cannot be spread here as objects of type \"Dog\" can never be of type \"Cat\".",
+      "locations": [
+       {
+        "line": 1,
+        "column": 9
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "group": "locations",
+   "schema": "zoo",
+   "query": "{ int } fragment   Unused on Dog { name }",
+   "expected": {
+    "errors": [
+     {
+      "message": "Fragment \"Unused\" is never used.",
+      "locations": [
+       {
+        "line": 1,
+        "column": 9
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "group": "locations",
+   "schema": "zoo",
+   "query": "{ int } fragment\nUnused on Dog { name }",
+   "expected": {
+    "errors": [
+     {
+      "message": "Fragment \"Unused\" is never used.",
+      "locations": [
+       {
+        "line": 1,
+        "column": 9
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "group": "locations",
+   "schema": "zoo",
+   "query": "{ dog { ...  A } } fragment A on Dog { name ... A }",
+   "expected": {
+    "errors": [
+     {
+      "message": "Cannot spread fragment \"A\" within itself.",
+      "locations": [
+       {
+        "line": 1,
+        "column": 45
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "group": "locations",
+   "schema": "zoo",
+   "query": "query($ a: Int) { int }",
+   "expected": {
+    "errors": [
+     {
+      "message": "Variable \"$a\" is never used.",
+      "locations": [
+       {
+        "line": 1,
+        "column": 7
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "group": "locations",
+   "schema": "zoo",
+   "query": "query($ a: Int) { echo(string: $ a) }",
+   "expected": {
+    "errors": [
+     {
+      "message": "Variable \"$a\" of type \"Int\" used in position expecting type \"String\".",
+      "locations": [
+       {
+        "line": 1,
+        "column": 7
+       },
+       {
+        "line": 1,
+        "column": 32
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "group": "locations",
+   "schema": "zoo",
+   "query": "{ int @ nope }",
+   "expected": {
+    "errors": [
+     {
+      "message": "Unknown directive \"@nope\".",
+      "locations": [
+       {
+        "line": 1,
+        "column": 7
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "group": "locations",
+   "schema": "zoo",
+   "query": "{ int @ once @once }",
+   "expected": {
+    "errors": [
+     {
+      "message": "The directive \"@once\" can only be used once at this location.",
+      "locations": [
+       {
+        "line": 1,
+        "column": 7
+       },
+       {
+        "line": 1,
+        "column": 14
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "group": "locations",
+   "schema": "zoo",
+   "query": "{ int @ skip }",
+   "expected": {
+    "errors": [
+     {
+      "message": "Argument \"@skip(if:)\" of type \"Boolean!\" is required, but it was not provided.",
+      "locations": [
+       {
+        "line": 1,
+        "column": 7
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "group": "locations",
+   "schema": "zoo",
+   "query": "query($ v: Int!) { echo(int: $v) }",
+   "expected": {
+    "errors": [
+     {
+      "message": "Variable \"$v\" has invalid value: Expected a value of non-null type \"Int!\" to be provided.",
+      "locations": [
+       {
+        "line": 1,
+        "column": 7
+       }
+      ]
+     }
+    ]
+   }
   }
  ],
  "introspection": {
