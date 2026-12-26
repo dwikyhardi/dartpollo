@@ -247,16 +247,18 @@ class _Reader {
     return _literals.putIfAbsent(text, () {
       try {
         final document = parseGraphQL('query(\$v: T = $text) { f }');
-        final operation =
-            document.definitions.single as OperationDefinitionNode;
-        return withoutSpans(
-          operation.variableDefinitions.single.defaultValue!.value!,
-        );
+        // Other text can end the default and start something else.
+        if (document.definitions case [
+          OperationDefinitionNode(variableDefinitions: [final variable]),
+        ]) {
+          return withoutSpans(variable.defaultValue!.value!);
+        }
       } on SourceSpanException {
-        throw SchemaException(
-          'The default value ${_shown(text)} is not valid GraphQL.',
-        );
+        // Reported below.
       }
+      throw SchemaException(
+        'The default value ${_shown(text)} is not valid GraphQL.',
+      );
     });
   }
 }

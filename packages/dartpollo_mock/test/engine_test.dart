@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dartpollo_mock/dartpollo_mock.dart';
 import 'package:test/test.dart';
 
@@ -46,4 +48,37 @@ void main() {
       expect(await mock.ask('{ f(a: {}) }'), contains('f'));
     });
   });
+
+  for (final text in ['1, \$w: T = 2', '1) { f } query(\$w: T = 2', '(']) {
+    test('the introspection default $text is refused', () {
+      final json = {
+        '__schema': {
+          'queryType': {'name': 'Query'},
+          'types': [
+            {
+              'kind': 'OBJECT',
+              'name': 'Query',
+              'fields': [
+                {
+                  'name': 'f',
+                  'type': {'kind': 'SCALAR', 'name': 'Int'},
+                  'args': [
+                    {
+                      'name': 'a',
+                      'type': {'kind': 'SCALAR', 'name': 'Int'},
+                      'defaultValue': text,
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      };
+      expect(
+        () => Schema.parse(jsonEncode(json)),
+        _refuses('The default value ${jsonEncode(text)} is not valid GraphQL.'),
+      );
+    });
+  }
 }
