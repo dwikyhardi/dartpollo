@@ -22,4 +22,33 @@ void main() {
     ).link();
     expect(mock.ids('User'), ['User.id.1', 'User.id.2']);
   });
+
+  test('a number between two others stays between them', () async {
+    for (final (min, max, digits) in const [
+      (0.001, 0.002, 3),
+      (0.0000001, 0.0000009, 7),
+      (1e-30, 2e-30, 30),
+      (0.125, 0.25, 3),
+      (0, 0.004, 3),
+      (4.5, 80.0, 2),
+      (-0.005, -0.001, 3),
+    ]) {
+      final mock = MockApi(
+        'type Query { all: [Rate!]! } type Rate { id: ID! rate: Float! }',
+        settings: MockSettings(
+          types: {
+            'Rate': MockType(fields: {'rate': MockValue.between(min, max)}),
+          },
+        ),
+      ).link();
+      final data = await mock.ask('{ all { rate } }');
+      for (final rate in (data['all']! as List).cast<Json>()) {
+        final value = rate['rate']! as double;
+        expect(value, inInclusiveRange(min, max));
+        if (digits <= 20) {
+          expect(value, double.parse(value.toStringAsFixed(digits)));
+        }
+      }
+    }
+  });
 }
