@@ -1,4 +1,4 @@
-## 0.3.0
+## 0.3.0-alpha.1
 
 - **Breaking:** the package needs Dart `^3.12.0`, like the generator
 - **Breaking:** the cache key is now `<operationName>:<hash>`. Entries stored by older versions are no longer found

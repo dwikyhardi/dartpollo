@@ -1,5 +1,5 @@
 name: dartpollo_mock
-version: 0.3.0
+version: 0.3.0-alpha.1
 
 description: A GraphQL mock server for Dart and Flutter. Give it a schema and get a working fake API with realistic data, failure controls and a test link.
 repository: https://github.com/dwikyhardi/dartpollo
@@ -31,7 +31,7 @@ dependencies:
 
 dev_dependencies:
   collection: ^1.19.1
-  dartpollo: ^0.3.0
+  dartpollo: ^0.3.0-alpha.1
   dio: ^5.9.2
   equatable: ">=2.1.0 <4.0.0"
   fake_async: ^1.3.3

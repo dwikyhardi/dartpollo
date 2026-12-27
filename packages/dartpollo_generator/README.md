@@ -6,7 +6,7 @@ This package generates Dart types for responses and inputs, and operation docume
 
 ## Installation
 
-These instructions are for the published version `0.3.0`, which needs Dart `^3.12.0`. The [quickstart](https://dwikyhardi.github.io/dartpollo/getting-started/) shows every file and the expected output.
+These instructions are for the published version `0.3.0-alpha.1`, which needs Dart `^3.12.0`. The [quickstart](https://dwikyhardi.github.io/dartpollo/getting-started/) shows every file and the expected output.
 
 ```yaml
 dependencies:
@@ -16,7 +16,7 @@ dependencies:
 
 dev_dependencies:
   build_runner: ^2.10.0
-  dartpollo_generator: 0.3.0
+  dartpollo_generator: 0.3.0-alpha.1
   json_serializable: ^6.11.0
 ```
 

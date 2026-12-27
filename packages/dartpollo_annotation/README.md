@@ -21,10 +21,10 @@ If you import its types directly, add the dependency:
 
 ```yaml
 dependencies:
-  dartpollo_annotation: 0.3.0
+  dartpollo_annotation: 0.3.0-alpha.1
 ```
 
-Version `0.3.0` needs Dart `^3.12.0`. To set up the generator, follow the [complete quickstart](https://dwikyhardi.github.io/dartpollo/getting-started/).
+Version `0.3.0-alpha.1` needs Dart `^3.12.0`. To set up the generator, follow the [complete quickstart](https://dwikyhardi.github.io/dartpollo/getting-started/).
 
 ## Why does this package exist?
 

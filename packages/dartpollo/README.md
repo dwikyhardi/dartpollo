@@ -18,18 +18,18 @@ This package is a Dart GraphQL client with an optional cache. It runs the typed 
 
 ## Installation
 
-These instructions are for the published version `0.3.0`, which needs Dart `^3.12.0`. The [complete runtime guide](https://dwikyhardi.github.io/dartpollo/dartpollo-client/) shows the setup and a program that you can run. The snippets below are excerpts that use your own queries and values.
+These instructions are for the published version `0.3.0-alpha.1`, which needs Dart `^3.12.0`. The [complete runtime guide](https://dwikyhardi.github.io/dartpollo/dartpollo-client/) shows the setup and a program that you can run. The snippets below are excerpts that use your own queries and values.
 
 ```yaml
 dependencies:
-  dartpollo: 0.3.0
+  dartpollo: 0.3.0-alpha.1
   equatable: ^3.0.0
   gql: ^1.0.1
   json_annotation: ^4.12.0
 
 dev_dependencies:
   build_runner: ^2.10.0
-  dartpollo_generator: 0.3.0
+  dartpollo_generator: 0.3.0-alpha.1
   json_serializable: ^6.11.0
 ```
 
@@ -272,14 +272,14 @@ dev_dependencies:
 **After:**
 ```yaml
 dependencies:
-  dartpollo: 0.3.0
+  dartpollo: 0.3.0-alpha.1
   equatable: ^3.0.0
   gql: ^1.0.1
   json_annotation: ^4.12.0
 
 dev_dependencies:
   build_runner: ^2.10.0
-  dartpollo_generator: 0.3.0
+  dartpollo_generator: 0.3.0-alpha.1
   json_serializable: ^6.11.0
 ```
 
