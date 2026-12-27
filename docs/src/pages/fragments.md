@@ -14,7 +14,7 @@ Reuse a group of selected fields across operations.
 
 ## Keep a fragment beside an operation
 
-Use an in-file fragment when one operation owns the selection.
+Put a fragment in the operation file when only that file uses it.
 
 <span class="filename">lib/graphql/viewer.graphql</span>
 
@@ -31,11 +31,11 @@ fragment UserIdentity on User {
 }
 ```
 
-The generated response model includes the fragment fields and fragment output follows the `<FragmentName>Mixin` pattern, such as `UserIdentityMixin`.
+The generated response class has the fields of the fragment. Dartpollo also generates a mixin named `<FragmentName>Mixin`, here `UserIdentityMixin`.
 
 ## Share fragments through globs
 
-Global fragments are available to every mapping. Mapping-level fragments are available only to their schema/operation pair.
+The fragments of the top-level `fragments_glob` are available to every mapping. The fragments of a mapping are available only to that mapping.
 
 <span class="filename">build.yaml</span>
 
@@ -48,11 +48,11 @@ options:
       fragments_glob: lib/graphql/account/fragments/*.graphql
 ```
 
-Keep schema-specific fragments inside their mapping.
+Put fragments that fit only one schema in the mapping of that schema.
 
-## Documents include transitive dependencies
+## Documents include nested fragments
 
-If an operation references `UserIdentity`, and that fragment references `AvatarFields`, both definitions enter the operation `DocumentNode`. Unrelated configured fragments do not.
+If an operation references `UserIdentity`, and that fragment references `AvatarFields`, the `DocumentNode` of the operation contains both. It does not contain other fragments that the globs match.
 
 <span class="filename">lib/graphql/common/user.fragment.graphql</span>
 
@@ -70,14 +70,14 @@ fragment AvatarFields on User {
 
 ## Resolve missing fragments
 
-A spread must resolve from one of three places:
+The fragment of a spread must be in one of these places:
 
-1. the operation file;
-2. the mapping's `fragments_glob`;
-3. the top-level `fragments_glob`.
+1. the operation file
+2. the mapping's `fragments_glob`
+3. the top-level `fragments_glob`
 
-The fragment file must also be included by the build target's `sources`. Otherwise generation raises `MissingFragmentException` with a message beginning `Can't find the "FragmentName" in "ClassName"`.
+The build target's `sources` must also include the fragment file. Otherwise the build stops with a `MissingFragmentException`, whose message begins with `Can't find the "FragmentName" in "ClassName"`.
 
-Fragment-only files belong in `fragments_glob`, not `queries_glob`; a `queries_glob` that matches no operation raises `MissingOperationException`.
+Fragment-only files belong in `fragments_glob`, not in `queries_glob`. A `queries_glob` that matches no operation stops the build with a `MissingOperationException`.
 
-Continue with [GraphQL features](../graphql-features/) for abstract types and scalars, or consult [troubleshooting](../troubleshooting/) for exact failure recovery.
+Continue with [GraphQL features](../graphql-features/) for interfaces, unions and scalars. [Troubleshooting](../troubleshooting/) explains the error messages.

@@ -100,7 +100,11 @@ With the [Dartpollo client](../dartpollo-client/), only the address changes: `Da
 
 The work folder is the current folder. A downloaded server that starts in your home folder, as it does after a double-click on macOS, uses its own folder instead.
 
-Without a schema, the server starts anyway when you start it yourself in a terminal, and the control page asks for one. You can choose a file, or give the address of a GraphQL server to read the schema from. Until then, the GraphQL address answers with the status 503 and the message "There is no schema yet. Open http://127.0.0.1:4000/control/ to add one." A schema file with a mistake works the same way: the control page shows the mistake, and the server uses the file once it is fixed. When `dartpollo_mock.yaml` or `build.yaml` names a schema file that is not there, or a schema file with a mistake is in the folder, the control page does not offer to add a schema, because the server would not use it. It says where the file must be instead. In CI and scripts, a missing or broken schema stops the server with a message instead. A schema that you name on the command line or in `DARTPOLLO_MOCK_SCHEMA` must work: a missing or broken one stops the server, also in a terminal. A mistake in a command option or an environment variable, such as `--port abc`, also stops it before it starts. Only the settings file and the schema can be fixed while the server waits.
+When there is no schema and you start the server yourself in a terminal, it starts anyway, and the control page asks for one. You can choose a file, or give the address of a GraphQL server to read the schema from. Until then, the GraphQL address answers with the status 503 and the message "There is no schema yet. Open http://127.0.0.1:4000/control/ to add one." A schema file with a mistake works the same way. The control page shows the mistake, and the server uses the file once it is fixed.
+
+When `dartpollo_mock.yaml` or `build.yaml` names a schema file that is not there, or a schema file with a mistake is in the folder, the control page does not offer to add a schema, because the server would not use it. It says where the file must be instead.
+
+In CI and scripts, a missing or broken schema stops the server with a message instead. A schema that you name on the command line or in `DARTPOLLO_MOCK_SCHEMA` must work. A missing or broken one stops the server, also in a terminal. A mistake in a command option or an environment variable, such as `--port abc`, also stops it before it starts. Only the settings file and the schema can be fixed while the server waits.
 
 The server uses port 4000. When no port is chosen and 4000 is taken, it uses the next free port and prints it. A port that you choose and that is taken stops the server with a message.
 
@@ -431,20 +435,20 @@ MultipartFile fromGraphQLUploadToDartMultipartFile(Object? _) =>
 
 Open `http://127.0.0.1:4000/control/`. When the server starts in a terminal, it opens this page for you. There you can:
 
-- add a schema, when the server has none yet;
-- switch failures on and off, and add failures;
-- view, edit and reset data;
-- see the latest 200 requests.
+- add a schema, when the server has none yet
+- switch failures on and off, and add failures
+- view, edit and reset data
+- see the latest 200 requests
 
 Changes to failures last until the server stops or the settings reload.
 
-The control page only opens on the computer that runs the server, also with `--lan`, because it can write files: the schema and the data file. Open it with `127.0.0.1` or `localhost`. It also opens with names under `localhost`, other loopback addresses and the names in [`allowedHosts`](#host-names), but never with the addresses of the emulators, the network address or the `.local` name of the computer, also not on the computer itself. Other websites cannot use it either.
+The control page only opens on the computer that runs the server, also with `--lan`, because it can write the schema file and the data file. Open it with `127.0.0.1` or `localhost`. It also opens with names under `localhost`, other loopback addresses and the names in [`allowedHosts`](#host-names). It never opens with the addresses of the emulators, the network address or the `.local` name of the computer, even on the computer itself. Other websites cannot use it either.
 
 The request list does not show header values or variables, because they can hold real tokens. `logVariables: true` under `server` shows variables.
 
 ### Control API
 
-Everything the control page does, a script can do with the control API. It has the same rules as the page: only this computer can use it. Errors answer with a status that is not 2xx and `{"errors":[{"message":"..."}]}`.
+Everything the control page does, a script can do with the control API. It has the same rules as the page. Only this computer can use it. Errors answer with a status that is not 2xx and `{"errors":[{"message":"..."}]}`.
 
 `GET /control/api/state` describes the server. These entries are about the schema and the addresses:
 
@@ -499,7 +503,7 @@ server:
   origins: [http://shop.test:8080]
 ```
 
-If the app calls the server by that name too, such as `http://shop.test:4000/graphql`, also add the name to `allowedHosts`: see [Host names](#host-names).
+If the app calls the server by that name too, such as `http://shop.test:4000/graphql`, also add the name to `allowedHosts`. See [Host names](#host-names).
 
 An entry with `http://` or `https://` allows only that scheme, and a port in it allows only that port. An entry without them, such as `shop.test`, allows both schemes on any port. `"*"` allows every website. Other websites get the status 403, before the server does any work for them.
 
@@ -512,7 +516,7 @@ The server only answers to names that mean this computer, on any port:
 - `10.0.2.2`, which the Android emulator uses, and `10.0.3.2`, which the Genymotion emulator uses
 - with `--lan`, the network addresses of the computer, and the first part of its host name with `.local`, such as `my-mac.local`
 
-Other names get the status 403, with a message that says which address to use. Without this check, a website could point one of its own names at your computer and use the server from your browser (DNS rebinding). That is why the list has no names that your computer asks the network about, such as its host name without `.local`, or `host.docker.internal`. The control page accepts fewer names: see [Control page](#control-page).
+Other names get the status 403, with a message that says which address to use. Without this check, a website could point one of its own names at your computer and use the server from your browser (DNS rebinding). That is why the list has no names that your computer asks the network about, such as its host name without `.local`, or `host.docker.internal`. The control page accepts fewer names. See [Control page](#control-page).
 
 A changed network address works without a restart.
 
@@ -529,7 +533,11 @@ server:
   allowedHosts: [shop.test, .dev.shop.test]
 ```
 
-Only add names that this computer answers itself, such as names in `/etc/hosts`. The network's DNS answers other names, and whoever controls it can point them at your computer. Never add a public suffix such as `.co.uk` or `.github.io`, which would allow the names of other people. A name is matched without regard to case, on any port. A name with a leading dot, such as `.dev.shop.test`, also allows every name under it, such as `api.dev.shop.test`. `*`, empty names and a leading dot before a single part, such as `.test`, stop the server with a message. `MockServerSettings(allowedHosts: [...])` and `DARTPOLLO_MOCK_ALLOW_HOSTS`, with names separated by commas, do the same. The list applies to GraphQL and to the control page, and the control page still opens only on this computer. A web app on such a name, such as `http://shop.test:3000`, also needs the name in `origins`: see [Web apps](#web-apps).
+Only add names that this computer answers itself, such as names in `/etc/hosts`. The network's DNS answers other names, and whoever controls it can point them at your computer. Never add a public suffix such as `.co.uk` or `.github.io`, which would allow the names of other people.
+
+A name is matched without regard to case, on any port. A name with a leading dot, such as `.dev.shop.test`, also allows every name under it, such as `api.dev.shop.test`. `*`, empty names and a leading dot before a single part, such as `.test`, stop the server with a message.
+
+`MockServerSettings(allowedHosts: [...])` and `DARTPOLLO_MOCK_ALLOW_HOSTS`, with names separated by commas, do the same. The list applies to GraphQL and to the control page, and the control page still opens only on this computer. A web app on such a name, such as `http://shop.test:3000`, also needs the name in `origins`. See [Web apps](#web-apps).
 
 Apps in Docker containers reach the server as `host.docker.internal`. Before you allow that name, make sure that this computer answers it itself:
 
@@ -548,7 +556,7 @@ Then start the server with `--allow-host host.docker.internal`. Without the host
 | Android phone with a cable | Run `adb reverse tcp:4000 tcp:4000`, then use `http://127.0.0.1:4000/graphql` |
 | Phone on the same Wi-Fi | Start with `--lan`, then use the address that the server prints |
 
-Apps on phones and emulators do not need `origins`, but a web app in the browser of a phone does: see [Web apps](#web-apps).
+Apps on phones and emulators do not need `origins`, but a web app in the browser of a phone does. See [Web apps](#web-apps).
 
 ### Phones on the same Wi-Fi
 

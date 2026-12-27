@@ -1,6 +1,6 @@
 # Playground generator
 
-This package compiles the checkout's `dartpollo_generator` to JavaScript for the [documentation playground](https://dwikyhardi.github.io/dartpollo/playground/). It is never published: it has `publish_to: none`, sits outside the root workspace, and no release workflow reads it.
+This package compiles the checkout's `dartpollo_generator` to JavaScript for the [documentation playground](https://dwikyhardi.github.io/dartpollo/playground/). It is never published. It has `publish_to: none`, it is outside the root workspace, and no release workflow reads it.
 
 ## How it works
 
@@ -31,8 +31,8 @@ Run `npm run build:generator` again after changing this package or the generator
 
 | Suite | What it compares or checks |
 |---|---|
-| `test/parity_test.dart` | The real builder inside `build_runner`'s build, the bridge on the Dart VM, and the compiled JavaScript in Node. Covers the repository's examples and every option, changed one at a time. |
-| `test/build_runner_test.dart` | Files written by `dart run build_runner build` in a temporary package, byte for byte, then analyzes them. Downloads packages from pub.dev. |
+| `test/parity_test.dart` | The real builder inside `build_runner`'s build, the bridge on the Dart VM, and the compiled JavaScript in Node. It covers the repository's examples and every option, changed one at a time. |
+| `test/build_runner_test.dart` | The files that `dart run build_runner build` writes in a temporary package, byte for byte. It also analyzes them. It downloads packages from pub.dev. |
 | `test/bridge_test.dart` | Error messages and positions, operations with their fragments, and hostile introspection text. |
 
 `test/github_subset.graphql` is a hand-written part of GitHub's schema, because the real one is not in this repository.
@@ -45,7 +45,7 @@ Run `npm run build:generator` again after changing this package or the generator
 dart pub upgrade
 ```
 
-With a newer Dart, pub picks packages that CI cannot use. `_PUB_TEST_SDK_VERSION=3.14.0 dart pub upgrade` makes pub resolve for 3.14.0, the version CI uses, instead. That variable exists for pub's own tests, so check the result in CI.
+With a newer Dart, pub picks packages that CI cannot use. In that case, run `_PUB_TEST_SDK_VERSION=3.14.0 dart pub upgrade`. Pub then resolves for 3.14.0, the version CI uses. That variable exists for pub's own tests, so check the result in CI.
 
 ## Limits
 
@@ -58,7 +58,7 @@ With a newer Dart, pub picks packages that CI cannot use. `_PUB_TEST_SDK_VERSION
 
 ## Requests from the browser
 
-Tried in Chrome 159 only. Safari and Firefox were not tested.
+These results are from Chrome 159. Safari and Firefox were not tested.
 
 | Case | What happens |
 |---|---|

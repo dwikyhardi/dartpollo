@@ -1,7 +1,7 @@
 ---
 layout: ../../layouts/DocsLayout.astro
 title: Generated API
-description: Exact naming patterns for generated models, arguments, constants, helpers, fragments, and serializers.
+description: Naming patterns for generated models, arguments, constants, helpers, fragments, and serializers.
 ---
 
 <header class="page-lead">
@@ -12,18 +12,18 @@ Look up generated class names, operation constants and helper methods.
 
 </header>
 
-## Operation symbol patterns
+## Names for an operation
 
-Use named operations so every integration symbol is stable and identifiable.
+Give every operation a name, because the generated names come from it.
 
-| GraphQL artifact | Example generated symbol | Availability |
+| GraphQL part | Example of a generated name | Generated when |
 |---|---|---|
 | Query response | `Viewer$Query` | Always |
-| Variables | `SearchRepositoriesArguments` | Operation has variables and queries/documents are enabled |
+| Variables | `SearchRepositoriesArguments` | The operation has variables, and `generate_queries` or helpers are enabled |
 | Document | `VIEWER_QUERY_DOCUMENT` | `generate_queries` or helpers enabled |
 | Operation name | `VIEWER_QUERY_DOCUMENT_OPERATION_NAME` | `generate_queries` or helpers enabled |
 | Dartpollo query helper | `ViewerQuery` | `generate_helpers: true` |
-| Dartpollo variable query helper | `SearchRepositoriesQuery` | `generate_helpers: true` |
+| Dartpollo query helper with variables | `SearchRepositoriesQuery` | `generate_helpers: true` |
 
 <span class="filename">lib/graphql/viewer.graphql</span>
 
@@ -42,17 +42,17 @@ final name = VIEWER_QUERY_DOCUMENT_OPERATION_NAME;
 final query = ViewerQuery();
 ```
 
-An anonymous operation gets the name of its file, also in the document that is sent. Named operations are strongly recommended.
+An anonymous operation gets the name of its file, also in the document that is sent.
 
 ## Response and nested models
 
-Response classes contain the fields selected by the operation. Nested names depend on `naming_scheme`, aliases and the parent type path.
+Response classes contain the fields selected by the operation. The names of nested classes depend on `naming_scheme`, aliases and the parent type path.
 
-GraphQL non-null fields are required/non-null in Dart. Nullable fields and nullable list items remain nullable independently.
+A non-null GraphQL field is required and non-null in Dart, and a nullable field is nullable. A list and its items have separate nullability.
 
 ## Arguments and inputs
 
-Variables produce a named-parameter argument object:
+The variables become an arguments class with named parameters:
 
 <span class="filename">lib/main.dart</span>
 
@@ -61,44 +61,48 @@ final variables = SearchRepositoriesArguments(query: 'flutter');
 final json = variables.toJson();
 ```
 
-A non-null variable is required unless the operation gives it a default. A variable with a default is optional, and `toJson` leaves it out when unset, so the server applies the default. A nullable variable without a default serializes as explicit null when omitted, with the default serializer settings. Input fields keep their schema types: a non-null input field is required even when the schema gives it a default. See [variables and defaults](../../operations-and-variables/#omission-null-and-defaults). Input objects and enums reached by those variables are emitted alongside the operation. Response and argument classes provide `fromJson`, `toJson`, and equality props.
+A non-null variable is required unless the operation gives it a default. A variable with a default is optional, and `toJson` leaves it out when unset, so the server applies the default. A nullable variable without a default serializes as explicit null when omitted, with the default serializer settings.
+
+Input fields keep their schema types. A non-null input field is required even when the schema gives it a default. See [variables and defaults](../../operations-and-variables/#omission-null-and-defaults).
+
+The library also contains the input types and enums that the variables use. Response and argument classes have `fromJson`, `toJson` and value equality.
 
 ## Documents and names
 
-`VIEWER_QUERY_DOCUMENT` is already a `DocumentNode`. Pass it directly to an AST-compatible client; do not call `gql()` around it. The matching operation-name constant is the exact generated selection name to pass when a document contains or may contain multiple operations.
+`VIEWER_QUERY_DOCUMENT` is already a `DocumentNode`. Pass it directly to a client that accepts one, without `gql()`. When a document has or may get several operations, also pass the operation-name constant.
 
-Keep `optimize_document_nodes: false` in `0.2.0`. Enabling it can:
+Keep `optimize_document_nodes: false` in `0.2.0`. When it is true, the generated code can:
 
 - Replace inline enum arguments such as `status: ACTIVE` with `status: null`.
 - Drop selection directives such as `@include` and `@skip`.
-- Generate a missing `DocumentNodeHelpers` import when helpers are disabled.
+- Lack the import for `DocumentNodeHelpers` when helpers are disabled.
 
-Non-optimized output preserves these literals and directives. Test parsing when directives can omit response fields.
+When it is false, the documents keep these values and directives. If a directive can leave a field out of the response, test that your code parses such a response.
 
-## Dartpollo helper contract
+## Dartpollo helpers
 
-Generated helpers extend `GraphQLQuery<Response, Variables>` and provide:
+Generated helpers extend `GraphQLQuery<Response, Variables>` and have these members:
 
 | Member | Purpose |
 |---|---|
-| `document` | Generated operation AST |
-| `operationName` | Named operation string |
-| `variables` | Typed argument object, when present |
-| `getVariablesMap()` | JSON-ready variable map |
-| `parse(json)` | Generated response deserialization |
+| `document` | The generated operation document |
+| `operationName` | The name of the operation |
+| `variables` | The typed arguments, if the operation has variables |
+| `getVariablesMap()` | The variables as a JSON map |
+| `parse(json)` | Parses response data into the generated class |
 
-Mutation and subscription helpers follow the same contract with `Mutation` and `Subscription` suffixes.
+Mutation and subscription helpers have the same members. Their names end in `Mutation` and `Subscription`.
 
-## Fragments, enums, and wire names
+## Fragments, enums and JSON names
 
-Fragment output follows `<FragmentName>Mixin`, for example `UserIdentityMixin`. Only transitively referenced fragment definitions enter an operation document.
+A fragment becomes a mixin named `<FragmentName>Mixin`, for example `UserIdentityMixin`. An operation document contains only the fragments that the operation uses, directly or through another fragment.
 
-Generated enums include an `UNKNOWN` wire value mapped to Dart `unknown` unless enum-to-string conversion suppresses enum generation.
+Each generated enum also has the value `unknown`, with the JSON value `UNKNOWN`. With `convert_enum_to_string`, Dartpollo generates strings and no enums.
 
-When a GraphQL field is a Dart keyword, the property receives a safe Dart identifier and `JsonKey` preserves the original wire name. GraphQL aliases determine the generated property and path name.
+When the name of a field is a Dart keyword, the generated property gets another name, and its `JsonKey` keeps the name used in JSON. An alias replaces the field name in the names of properties and classes.
 
 ## Serialization files and imports
 
-The main `.graphql.dart` library references a paired `.graphql.g.dart` part produced by `json_serializable`. Generated source directly imports `equatable`, `gql`, and `json_annotation`; generator-only consumers should declare those dependencies.
+The `.graphql.dart` library has a `.graphql.g.dart` part, which `json_serializable` writes. The generated code imports `equatable`, `gql` and `json_annotation`, so add them to your dependencies.
 
-Never edit generated files. Rebuild after changing SDL, operations, or options. See [generated output](../../generated-output/) for the conceptual model and [generator options](../generator-options/) for feature switches.
+Do not edit generated files. Build again after you change the schema, operations or options. [Generated output](../../generated-output/) explains the generated code with examples, and [generator options](../generator-options/) lists the settings.

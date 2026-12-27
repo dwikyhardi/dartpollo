@@ -14,9 +14,9 @@ Send generated documents with `package:graphql` and receive typed results.
 
 ## Install dependencies
 
-Start from [Getting started](../getting-started/). Keep its schema, Viewer operation and `build.yaml`, then add `graphql`:
+Start from [Getting started](../getting-started/). Keep its schema, Viewer operation and `build.yaml`.
 
-Use this client without the Dartpollo runtime; their [link dependencies conflict](../integration-modes/#client-compatibility).
+Do not add the Dartpollo runtime to the same package, because the [link dependencies conflict](../integration-modes/#client-compatibility). Add `graphql`:
 
 <span class="filename">pubspec.yaml</span>
 
@@ -44,11 +44,11 @@ options:
   optimize_document_nodes: false
 ```
 
-This generates documents, typed variables and response models. Keep optimization false because of the [document limitations](../reference/generated-api/#documents-and-names).
+This generates documents, typed variables and response models. Keep `optimize_document_nodes` false, because of the [document limitations](../reference/generated-api/#documents-and-names).
 
 ## Execute a typed query
 
-The Viewer fields from Getting started also exist on GitHub. Save this complete program beside your generated directory:
+The Viewer fields from Getting started also exist on GitHub. Save this complete program next to the `__generated__` folder:
 
 <span class="filename">lib/github.dart</span>
 
@@ -104,7 +104,7 @@ dart run lib/github.dart
 
 The program prints your GitHub login. Before adding other GitHub operations, [download the full schema](../guides/github/#fetch-the-sdl-safely).
 
-`document` takes the generated `DocumentNode` directly. `parserFn` converts response data into `Viewer$Query`, available through `parsedData`. This example uses `FetchPolicy.noCache`; [configure normalized caching](#normalized-caching) when you need it.
+`document` takes the generated `DocumentNode` directly. `parserFn` converts response data into `Viewer$Query`, available through `parsedData`. This example does not cache, because it uses `FetchPolicy.noCache`. See [normalized caching](#normalized-caching) to turn caching on.
 
 The following snippets run inside an async function with a configured client and the matching generated imports.
 
@@ -130,12 +130,12 @@ final result = await client.query<SearchRepositories$Query>(
 
 ## Mutations and subscriptions
 
-Mutations use `MutationOptions<T>` with `client.mutate<T>(...)`; pass the generated document, name, `variables.toJson()`, and response factory in the same positions.
+Mutations use `MutationOptions<T>` with `client.mutate<T>(...)`. Pass the generated document, operation name, `variables.toJson()` and `fromJson` factory in the same way as for a query.
 
-Subscriptions use `SubscriptionOptions<T>` with `client.subscribe<T>(...)`. The configured link must support the server's subscription protocol; `HttpLink` alone is not a subscription transport.
+Subscriptions use `SubscriptionOptions<T>` with `client.subscribe<T>(...)`. Your link must support the server's subscription protocol. `HttpLink` alone cannot receive subscriptions.
 
 ## Normalized caching
 
-`GraphQLCache` stores entities by identity. Select `__typename` and the identifier fields needed by your cache configuration. Interfaces and unions may also need `possibleTypes` so the cache can match fragments to concrete types.
+`GraphQLCache` stores entities by identity. Select `__typename` and the ID fields that your cache configuration needs. Interfaces and unions may also need `possibleTypes` so the cache can match fragments to concrete types.
 
-Continue with the [GitHub tutorial](../guides/github/) for schema preparation and union parsing, or compare the optional [Dartpollo client](../dartpollo-client/).
+Continue with the [GitHub tutorial](../guides/github/) to download a schema and parse unions, or compare the optional [Dartpollo client](../dartpollo-client/).

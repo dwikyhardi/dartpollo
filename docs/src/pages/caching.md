@@ -1,7 +1,7 @@
 ---
 layout: ../layouts/DocsLayout.astro
 title: Caching
-description: Understand DartpolloCachedClient policies, TTL, stores, invalidation, and limitations.
+description: Policies, TTL, stores and invalidation of DartpolloCachedClient, and what it does not cache.
 ---
 
 <header class="page-lead">
@@ -25,14 +25,14 @@ final client = DartpolloCachedClient(
 );
 ```
 
-The default store is an unbounded in-memory store. The default policy is `cacheFirst`; a null default TTL means entries do not expire.
+The default store keeps entries in memory, without a size limit. The default policy is `cacheFirst`. Without a `defaultCacheTtl`, entries do not expire.
 
 ## Policy behavior
 
 | Policy | Cache hit | Cache miss | Network data |
 |---|---|---|---|
 | `cacheFirst` | Return cache | Request network | Write to cache |
-| `networkFirst` | Used only after a thrown network/link failure, but not after a cancellation | Rethrow network failure | Write to cache |
+| `networkFirst` | Used only after a thrown network or link failure, not after a cancellation | Rethrow network failure | Write to cache |
 | `cacheOnly` | Return cache | Empty stream | No request |
 | `networkOnly` | Ignore cache read | Request network | **Still writes** to cache |
 | `cacheAndNetwork` | Emit cache, then request network | Request network | Emit and cache network data |
@@ -47,7 +47,7 @@ A subscription is never cached. It always goes to the next link, with every poli
 
 A response with GraphQL errors is returned but not stored, and an entry that is already there stays.
 
-Use `stream`, not `execute`, for `cacheAndNetwork`; `execute` returns only the first emission.
+Use `stream`, not `execute`, for `cacheAndNetwork`, because `execute` returns only the first response.
 
 ## Per-request policy and TTL
 
@@ -63,13 +63,13 @@ final response = await client.execute(
 );
 ```
 
-Shortcuts include `withoutCache()`, `cacheOnly()`, and `cacheAndNetwork()`.
+`withoutCache()`, `cacheOnly()` and `cacheAndNetwork()` are shortcuts for a policy. `withoutCache()` means `networkOnly`.
 
-Current limitation: `withCacheTtl(null)` leaves the context unchanged, so it cannot override a non-null client default to “never expire.”
+`withCacheTtl(null)` leaves the context unchanged. When the client has a default TTL, it does not turn expiry off for the request.
 
 ## Mutations and invalidation
 
-Mutations need no policy of their own. Query entries are not updated automatically, so evict the affected queries after a mutation.
+Mutations need no policy of their own. A mutation does not update stored queries, so evict the affected ones after it.
 
 <span class="filename">lib/update_viewer.dart</span>
 
@@ -97,7 +97,7 @@ await client.clearCache();
 final stats = client.getCacheStats();
 ```
 
-`writeCache` accepts a raw GraphQL data map. Its null TTL means that manually written entry does not expire; it does not inherit the client default.
+`writeCache` accepts a raw GraphQL data map. Without a `ttl`, the entry does not expire, even when the client has a default TTL.
 
 `writeCache`, `evictCache` and `clearCache` complete when the store has finished the change, and throw when it failed. After an awaited `clearCache`, a Hive store is empty in memory and on disk. A request that was still running can store its response after that, so stop the requests of the old user before you clear the cache at logout.
 
@@ -105,7 +105,7 @@ final stats = client.getCacheStats();
 
 ### In memory
 
-`InMemoryCacheStore(maxSize: n)` uses entry-count LRU eviction. Reads refresh recency. Omit `maxSize` for an unbounded ephemeral store.
+`InMemoryCacheStore(maxSize: n)` keeps at most `n` entries. When it is full, it removes the entry that was not used for the longest time. Reading an entry counts as use. Without `maxSize`, the store has no size limit.
 
 ### Hive
 
@@ -121,14 +121,14 @@ client.dispose();
 await store.close();
 ```
 
-The client does not close its store. Hive removes expired or corrupt entries lazily and offers `compact`, `getStats`, and `isOpen`.
+The client does not close its store. `HiveCacheStore` removes an expired or damaged entry when it reads it. It also has `compact`, `getStats` and `isOpen`.
 
 ### Custom store
 
-Extend `CacheStore` and implement `get`, `set`, `delete`, `clear`, and `getAll`. A class that implements `CacheStore` instead also needs `size`. Implementations should filter and remove expired `CacheEntry` values.
+Extend `CacheStore` and implement `get`, `set`, `delete`, `clear`, and `getAll`. A class that implements `CacheStore` instead also needs `size`. Your store should leave out and remove expired `CacheEntry` values.
 
 `get` and `getAll` are synchronous. `set`, `delete`, and `clear` return `void`, or a future when the change is finished later. The cache methods of the client await that future. A read right after the call must already see the change.
 
 ## Cache isolation
 
-The key hashes operation name, printed document, and JSON variables. It does **not** include endpoint, headers, authenticated user, or arbitrary request context. Do not share one store namespace across users or endpoints; clear or isolate stores when identity changes.
+The cache key is a hash of the operation name, the printed document and the JSON variables. It does **not** include the endpoint, the headers, the signed-in user or other request context. Do not share one store namespace between users or endpoints. When the user changes, clear the store or use a separate one.

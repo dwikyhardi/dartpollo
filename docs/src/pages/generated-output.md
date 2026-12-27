@@ -24,7 +24,7 @@ query Viewer {
 }
 ```
 
-This query generates `Viewer$Query`. Nested type names include the parent type path by default.
+This query generates `Viewer$Query`. By default, the name of a nested class includes the names of its parent types.
 
 <span class="filename">lib/main.dart</span>
 
@@ -34,13 +34,13 @@ print(data.viewer.login);
 final roundTrip = data.toJson();
 ```
 
-Response classes provide `fromJson`, `toJson`, and value equality through Equatable.
+Response classes have `fromJson` and `toJson`, and Equatable compares them by value.
 
-## Nullability stays visible
+## Nullability follows the schema
 
 - GraphQL non-null fields become required, non-null Dart fields.
 - Nullable fields become nullable Dart fields.
-- List nullability and item nullability are modeled independently.
+- A list and its items have separate nullability.
 - GraphQL non-null input values become required named constructor parameters.
 
 <span class="filename">schema.graphql</span>
@@ -52,9 +52,9 @@ type Query {
 }
 ```
 
-The generated shapes are equivalent to `List<String>` for `names` and `List<String?>?` for `nicknames`.
+The generated type is `List<String>` for `names` and `List<String?>?` for `nicknames`.
 
-## Aliases become Dart paths
+## Aliases become Dart names
 
 The Pokémon `big_query` aliases a selected Pokémon as `charmander`:
 
@@ -66,15 +66,15 @@ charmander: pokemon(name: "Charmander") {
 }
 ```
 
-The response property follows the alias, so application code reads `data.charmander`. Aliases can also resolve generated-name collisions without changing the wire field selected from the server.
+The response property has the name of the alias, so your code reads `data.charmander`. When two generated classes would get the same name, an alias gives one of them another name. The query still selects the same field.
 
 ## Arguments and constants
 
 With `generate_queries: true`, the GitHub output includes:
 
-- `SearchRepositoriesArguments` for variables;
-- `SEARCH_REPOSITORIES_QUERY_DOCUMENT` for the AST;
-- `SEARCH_REPOSITORIES_QUERY_DOCUMENT_OPERATION_NAME` for operation selection.
+- `SearchRepositoriesArguments` for the variables
+- `SEARCH_REPOSITORIES_QUERY_DOCUMENT` for the document
+- `SEARCH_REPOSITORIES_QUERY_DOCUMENT_OPERATION_NAME` for the operation name
 
 <span class="filename">lib/main.dart</span>
 
@@ -83,11 +83,11 @@ final variables = SearchRepositoriesArguments(query: 'flutter');
 final document = SEARCH_REPOSITORIES_QUERY_DOCUMENT;
 ```
 
-The document is already a `DocumentNode`; do not wrap it with `gql()`.
+The document is already a `DocumentNode`, so do not wrap it with `gql()`.
 
 ## Optional wrappers
 
-With helpers enabled, classes such as `ViewerQuery` extend `GraphQLQuery`. They bundle the document, operation name, variables and parser for the Dartpollo client.
+With helpers enabled, classes such as `ViewerQuery` extend `GraphQLQuery`. They contain the document, operation name, variables and parser for the Dartpollo client.
 
 <span class="filename">lib/main.dart</span>
 
@@ -103,4 +103,4 @@ final response = await client.execute(
 
 Edit your schema, operations or configuration, then rerun `build_runner`. It rewrites the `.graphql.dart` models and documents and the `.graphql.g.dart` serializers.
 
-Continue with [fragments](../fragments/) and [GraphQL features](../graphql-features/), or use the [generated API reference](../reference/generated-api/) for exact naming patterns.
+Continue with [fragments](../fragments/) and [GraphQL features](../graphql-features/). The [generated API reference](../reference/generated-api/) lists the naming patterns.

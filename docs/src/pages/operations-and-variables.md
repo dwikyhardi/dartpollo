@@ -8,13 +8,13 @@ description: Generate typed queries, mutations, subscriptions, arguments, and mu
 
 # Operations and variables
 
-Write named GraphQL operations and turn their variable definitions into typed, JSON-serializable argument objects.
+Write named GraphQL operations. Dartpollo turns their variables into typed argument classes with a `toJson` method.
 
 </header>
 
 ## Name every operation
 
-Use named operations for predictable symbols, operation selection, logs, and cache keys.
+Give every operation a name. The generated classes and constants, the request and the cache key all use it, and you can find it in logs.
 
 <span class="filename">lib/graphql/viewer.graphql</span>
 
@@ -26,7 +26,7 @@ query Viewer {
 }
 ```
 
-This produces `Viewer$Query`, `VIEWER_QUERY_DOCUMENT`, `VIEWER_QUERY_DOCUMENT_OPERATION_NAME` and, with helpers enabled, `ViewerQuery`.
+This generates `Viewer$Query`, `VIEWER_QUERY_DOCUMENT`, `VIEWER_QUERY_DOCUMENT_OPERATION_NAME` and, with helpers enabled, `ViewerQuery`.
 
 ## Pass typed variables
 
@@ -44,7 +44,7 @@ query SearchRepositories($query: String!) {
 }
 ```
 
-GraphQL non-null inputs become required named Dart parameters. Nullable inputs remain optional.
+A non-null variable becomes a required named parameter in Dart. A nullable variable is optional.
 
 <span class="filename">lib/main.dart</span>
 
@@ -53,7 +53,7 @@ final variables = SearchRepositoriesArguments(query: 'flutter');
 final json = variables.toJson();
 ```
 
-Pass `json` to your client’s variables parameter, or pass the typed `variables` object to `SearchRepositoriesQuery`.
+Pass `json` to your client's variables parameter, or pass the typed `variables` object to `SearchRepositoriesQuery`.
 
 ## Omission, null and defaults
 
@@ -70,11 +70,11 @@ UsersArguments().toJson();          // {}: the server uses 10 and 5
 UsersArguments(limit: 20).toJson(); // {'limit': 20}
 ```
 
-GraphQL defaults do not become Dart constructor defaults: `limit` is null in Dart until you set it. A variable with a default cannot be sent as an explicit null through the generated arguments. When you pass a variables map yourself, for example to `QueryOptions.variables` of `package:graphql`, you can still add the key with a null value. A nullable variable without a default still becomes JSON `null` when you omit it, with the default serializer settings.
+GraphQL defaults do not become Dart constructor defaults. `limit` is null in Dart until you set it. A variable with a default cannot be sent as an explicit null through the generated arguments. When you pass a variables map yourself, for example to `QueryOptions.variables` of `package:graphql`, you can still add the key with a null value. A nullable variable without a default still becomes JSON `null` when you omit it, with the default serializer settings.
 
-Nullable input fields are different: an omitted field becomes JSON `null`, even when the schema declares a default. For `bio: String = "Hello"`, `ProfileInput(displayName: 'Ada').toJson()` includes `'bio': null`. Remove `bio` from that nested map to use the schema default. Setting `include_if_null: false` changes serialization globally and prevents you from distinguishing omission from an intentional null.
+Nullable input fields are different. An omitted field becomes JSON `null`, even when the schema declares a default. For `bio: String = "Hello"`, `ProfileInput(displayName: 'Ada').toJson()` includes `'bio': null`. Remove `bio` from that nested map to use the schema default. `include_if_null: false` changes the serialization of all classes. You can then no longer send a null on purpose.
 
-> **Changed in alpha.9:** earlier versions sent `null` for an unset variable with a default, so the server ignored the default. If you removed the key by hand, you can stop.
+> **Changed in alpha.9.** Earlier versions sent `null` for an unset variable with a default, so the server ignored the default. You no longer need to remove the key yourself.
 
 ## Construct a nested mutation input
 
@@ -98,7 +98,7 @@ type Mutation {
 }
 ```
 
-Add `visibility: Visibility!` to `User`. Save the operation and map its exact path just like Viewer:
+Add `visibility: Visibility!` to `User`. Save the operation and map its exact path, as for Viewer:
 
 <span class="filename">lib/graphql/update_viewer.graphql</span>
 
@@ -112,7 +112,7 @@ mutation UpdateViewer($input: UpdateViewerInput!) {
 }
 ```
 
-Import `__generated__/update_viewer.graphql.dart` in your application. Construction uses the generated input and enum types:
+Import `__generated__/update_viewer.graphql.dart` in your application. Build the variables with the generated input and enum types:
 
 ```dart
 final variables = UpdateViewerArguments(
@@ -152,7 +152,7 @@ if (data == null) throw StateError('Mutation returned no data');
 print(data.updateViewer.visibility);
 ```
 
-With Dartpollo helpers enabled, use `UpdateViewerMutation(variables: variables)`. If you use `DartpolloCachedClient`, evict affected query entries after a mutation; see [mutation caching](../caching/#mutations-and-invalidation).
+With Dartpollo helpers enabled, use `UpdateViewerMutation(variables: variables)`. If you use `DartpolloCachedClient`, evict the affected query entries after a mutation. See [mutation caching](../caching/#mutations-and-invalidation).
 
 ## Generate subscriptions
 
@@ -166,11 +166,11 @@ subscription ViewerChanged {
 }
 ```
 
-Generation produces typed subscription response data and a `Subscription` helper. Transport support is separate: use a client and link chain that implement your server's subscription protocol, and consume every event rather than only the first.
+Dartpollo generates a typed response class and, with helpers enabled, a `Subscription` helper. It does not send the subscription. Use a client and link chain that support your server's subscription protocol, and read every event, not only the first.
 
 ## Keep multiple operations identifiable
 
-One matched GraphQL document may contain multiple operations. Each named operation receives its own response type and constants in the generated library.
+One file can contain several operations. Each one gets its own response type and constants in the generated library.
 
 <span class="filename">lib/graphql/account.graphql</span>
 
@@ -184,6 +184,6 @@ query Repository($owner: String!, $name: String!) {
 }
 ```
 
-Multiple operations are supported. Use one exact mapping per operation file when you want separate libraries; one mapping aggregates all of its matched files into one library. See [project organization](../multiple-schemas/#organize-several-operations). Fragments may be shared between them; only transitively referenced fragments enter each operation document.
+One mapping combines all the files that it matches into one library. For separate libraries, use one exact mapping for each operation file. See [project organization](../multiple-schemas/#organize-several-operations). Operations can share fragments. Each document contains only the fragments that its operation uses, directly or through another fragment.
 
-Continue with [generated output](../generated-output/) to inspect nullability and naming, [fragments](../fragments/) for shared selections, or the [generated API reference](../reference/generated-api/) for exact symbol patterns.
+Continue with [generated output](../generated-output/) for nullability and naming, or [fragments](../fragments/) for shared selections. The [generated API reference](../reference/generated-api/) lists the names that Dartpollo generates.

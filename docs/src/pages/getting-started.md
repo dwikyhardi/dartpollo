@@ -46,7 +46,7 @@ dev_dependencies:
   json_serializable: ^6.11.0
 ```
 
-The first three dependencies are used by generated code. `build_runner` runs the generator and `json_serializable` writes the JSON serializers.
+The generated code uses the first three dependencies. `build_runner` runs the generator, and `json_serializable` writes the JSON serializers.
 
 ## Create the schema and operation
 
@@ -101,7 +101,7 @@ targets:
 
 `generate_helpers: false` lets you use the generated code with your own client. `generate_queries: true` adds the GraphQL document and typed variables.
 
-`ignore_for_file` handles a [known generated-model warning](../troubleshooting/#generated-code-analyzer-warnings). Keep optimization false; see [document limitations](../reference/generated-api/#documents-and-names).
+`ignore_for_file` handles a [known generated-model warning](../troubleshooting/#generated-code-analyzer-warnings). Keep `optimize_document_nodes` false, because of the [document limitations](../reference/generated-api/#documents-and-names).
 
 ## Parse a response
 
@@ -129,7 +129,7 @@ dart analyze --fatal-infos
 dart run lib/main.dart
 ```
 
-Dartpollo writes the model/document library, then `json_serializable` writes its serializers:
+Dartpollo writes the library with the models and the document. Then `json_serializable` writes its serializers:
 
 ```text
 lib/
@@ -148,4 +148,4 @@ octocat
 
 If the `.g.dart` file is missing, check that `json_serializable` is installed and rerun `build_runner`.
 
-Next, send a request with [`package:graphql`](../graphql-client/) or the [Dartpollo client](../dartpollo-client/). Explore mutations, unions and scalars in the [example project](../examples/#offline-developer-recipes).
+Next, send a request with [`package:graphql`](../graphql-client/) or the [Dartpollo client](../dartpollo-client/). The [example project](../examples/#offline-developer-recipes) has mutations, unions and scalars.
