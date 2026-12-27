@@ -41,7 +41,7 @@ const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';mixin MyFragmentMixin {
   String? s;
 int? i;
-}@JsonSerializable(explicitToJson: true) class SomeQuery$SomeObject extends JsonSerializable with EquatableMixin,MyFragmentMixin {SomeQuery$SomeObject();
+}@JsonSerializable(explicitToJson: true) class SomeQuery$SomeObject extends JsonSerializable with Equatable,MyFragmentMixin {SomeQuery$SomeObject();
 
 factory SomeQuery$SomeObject.fromJson(Map<String, dynamic> json) => _$SomeQuery$SomeObjectFromJson(json);
 

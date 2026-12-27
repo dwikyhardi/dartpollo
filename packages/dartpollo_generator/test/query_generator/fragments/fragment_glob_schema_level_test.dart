@@ -112,7 +112,7 @@ PokemonMixin$PokemonAttack? attacks;
   List<PokemonAttackMixin$Attack?>? special;
 }mixin AttackMixin {
   String? name;
-}@JsonSerializable(explicitToJson: true) class Query$Query$Pokemon$Pokemon extends JsonSerializable with EquatableMixin,PokemonMixin {Query$Query$Pokemon$Pokemon();
+}@JsonSerializable(explicitToJson: true) class Query$Query$Pokemon$Pokemon extends JsonSerializable with Equatable,PokemonMixin {Query$Query$Pokemon$Pokemon();
 
 factory Query$Query$Pokemon$Pokemon.fromJson(Map<String, dynamic> json) => _$Query$Query$Pokemon$PokemonFromJson(json);
 
@@ -121,7 +121,7 @@ factory Query$Query$Pokemon$Pokemon.fromJson(Map<String, dynamic> json) => _$Que
 @override Map<String, dynamic> toJson() => _$Query$Query$Pokemon$PokemonToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class Query$Query$Pokemon extends JsonSerializable with EquatableMixin,PokemonMixin {Query$Query$Pokemon();
+@JsonSerializable(explicitToJson: true) class Query$Query$Pokemon extends JsonSerializable with Equatable,PokemonMixin {Query$Query$Pokemon();
 
 factory Query$Query$Pokemon.fromJson(Map<String, dynamic> json) => _$Query$Query$PokemonFromJson(json);
 
@@ -132,7 +132,7 @@ List<Query$Query$Pokemon$Pokemon?>? evolutions;
 @override Map<String, dynamic> toJson() => _$Query$Query$PokemonToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class Query$Query extends JsonSerializable with EquatableMixin {Query$Query();
+@JsonSerializable(explicitToJson: true) class Query$Query extends JsonSerializable with Equatable {Query$Query();
 
 factory Query$Query.fromJson(Map<String, dynamic> json) => _$Query$QueryFromJson(json);
 
@@ -143,7 +143,7 @@ Query$Query$Pokemon? pokemon;
 @override Map<String, dynamic> toJson() => _$Query$QueryToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class PokemonMixin$PokemonDimension extends JsonSerializable with EquatableMixin,WeightMixin {PokemonMixin$PokemonDimension();
+@JsonSerializable(explicitToJson: true) class PokemonMixin$PokemonDimension extends JsonSerializable with Equatable,WeightMixin {PokemonMixin$PokemonDimension();
 
 factory PokemonMixin$PokemonDimension.fromJson(Map<String, dynamic> json) => _$PokemonMixin$PokemonDimensionFromJson(json);
 
@@ -152,7 +152,7 @@ factory PokemonMixin$PokemonDimension.fromJson(Map<String, dynamic> json) => _$P
 @override Map<String, dynamic> toJson() => _$PokemonMixin$PokemonDimensionToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class PokemonMixin$PokemonAttack extends JsonSerializable with EquatableMixin,PokemonAttackMixin {PokemonMixin$PokemonAttack();
+@JsonSerializable(explicitToJson: true) class PokemonMixin$PokemonAttack extends JsonSerializable with Equatable,PokemonAttackMixin {PokemonMixin$PokemonAttack();
 
 factory PokemonMixin$PokemonAttack.fromJson(Map<String, dynamic> json) => _$PokemonMixin$PokemonAttackFromJson(json);
 
@@ -161,7 +161,7 @@ factory PokemonMixin$PokemonAttack.fromJson(Map<String, dynamic> json) => _$Poke
 @override Map<String, dynamic> toJson() => _$PokemonMixin$PokemonAttackToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class PokemonAttackMixin$Attack extends JsonSerializable with EquatableMixin,AttackMixin {PokemonAttackMixin$Attack();
+@JsonSerializable(explicitToJson: true) class PokemonAttackMixin$Attack extends JsonSerializable with Equatable,AttackMixin {PokemonAttackMixin$Attack();
 
 factory PokemonAttackMixin$Attack.fromJson(Map<String, dynamic> json) => _$PokemonAttackMixin$AttackFromJson(json);
 

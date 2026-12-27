@@ -354,11 +354,11 @@ void main() {
     ''');
     expect(
       declaration(code, r'Q$Query$U$A'),
-      contains('with EquatableMixin,XMixin,YMixin,ZMixin'),
+      contains('with Equatable,XMixin,YMixin,ZMixin'),
     );
     expect(
       declaration(code, r'PMixin$Owner'),
-      contains('with EquatableMixin,VMixin,WMixin'),
+      contains('with Equatable,VMixin,WMixin'),
     );
   });
 }

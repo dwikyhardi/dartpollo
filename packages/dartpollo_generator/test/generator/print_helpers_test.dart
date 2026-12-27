@@ -214,7 +214,7 @@ void main() {
       expect(
         str,
         equalsFormattedCode('''@JsonSerializable(explicitToJson: true)
-class AClass extends JsonSerializable with EquatableMixin {
+class AClass extends JsonSerializable with Equatable {
   AClass();
 
   factory AClass.fromJson(Map<String, dynamic> json) => _\$AClassFromJson(json);
@@ -240,7 +240,7 @@ class AClass extends JsonSerializable with EquatableMixin {
       expect(
         str,
         equalsFormattedCode('''@JsonSerializable(explicitToJson: true)
-class AClass extends AnotherClass with EquatableMixin {
+class AClass extends AnotherClass with Equatable {
   AClass();
 
   factory AClass.fromJson(Map<String, dynamic> json) => _\$AClassFromJson(json);
@@ -272,7 +272,7 @@ class AClass extends AnotherClass with EquatableMixin {
         expect(
           str,
           equalsFormattedCode(r'''@JsonSerializable(explicitToJson: true)
-class AClass extends JsonSerializable with EquatableMixin {
+class AClass extends JsonSerializable with Equatable {
   AClass();
 
   factory AClass.fromJson(Map<String, dynamic> json) {
@@ -326,7 +326,7 @@ class AClass extends JsonSerializable with EquatableMixin {
       expect(
         str,
         equalsFormattedCode('''@JsonSerializable(explicitToJson: true)
-class AClass extends JsonSerializable with EquatableMixin {
+class AClass extends JsonSerializable with Equatable {
   AClass();
 
   factory AClass.fromJson(Map<String, dynamic> json) => _\$AClassFromJson(json);
@@ -378,7 +378,7 @@ class AClass extends JsonSerializable with EquatableMixin {
         expect(
           str,
           equalsFormattedCode('''@JsonSerializable(explicitToJson: true)
-class AClass extends JsonSerializable with EquatableMixin {
+class AClass extends JsonSerializable with Equatable {
   AClass();
 
   factory AClass.fromJson(Map<String, dynamic> json) => _\$AClassFromJson(json);
@@ -431,7 +431,7 @@ class AClass extends JsonSerializable with EquatableMixin {
         expect(
           str,
           equalsFormattedCode('''@JsonSerializable(explicitToJson: true)
-class AClass extends JsonSerializable with EquatableMixin, FragmentMixin {
+class AClass extends JsonSerializable with Equatable, FragmentMixin {
   AClass();
 
   factory AClass.fromJson(Map<String, dynamic> json) => _\$AClassFromJson(json);
@@ -470,7 +470,7 @@ class AClass extends JsonSerializable with EquatableMixin, FragmentMixin {
         expect(
           str,
           equalsFormattedCode('''@JsonSerializable(explicitToJson: true)
-class AClass extends JsonSerializable with EquatableMixin {
+class AClass extends JsonSerializable with Equatable {
   AClass({
     this.name,
     required this.anotherName,
@@ -740,7 +740,7 @@ import 'package:json_annotation/json_annotation.dart';
 part 'test_query.graphql.g.dart';
 
 @JsonSerializable(explicitToJson: true)
-class TestQueryArguments extends JsonSerializable with EquatableMixin {
+class TestQueryArguments extends JsonSerializable with Equatable {
   TestQueryArguments({this.name});
 
   factory TestQueryArguments.fromJson(Map<String, dynamic> json) =>
@@ -834,7 +834,7 @@ import 'package:json_annotation/json_annotation.dart';
 part 'test_query.graphql.g.dart';
 
 @JsonSerializable(explicitToJson: true)
-class AClass extends JsonSerializable with EquatableMixin {
+class AClass extends JsonSerializable with Equatable {
   AClass();
 
   factory AClass.fromJson(Map<String, dynamic> json) => _\$AClassFromJson(json);

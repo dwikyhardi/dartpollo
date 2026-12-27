@@ -163,7 +163,7 @@ Spec classDefinitionToSpec(
       )
       ..name = definition.name.namePrintable
       ..mixins.addAll([
-        refer('EquatableMixin'),
+        refer('Equatable'),
         ...definition.mixins.map((i) => refer(i.namePrintable)),
       ])
       ..methods.addAll([
@@ -313,7 +313,7 @@ Spec generateArgumentClassSpec(QueryDefinition definition, {String? name}) {
         }),
       ),
     )
-    ..mixins.add(refer('EquatableMixin'))
+    ..mixins.add(refer('Equatable'))
     ..methods.add(
       _propsMethod(definition.inputs.map((input) => input.name.namePrintable)),
     )

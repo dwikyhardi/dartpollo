@@ -60,7 +60,7 @@ const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 // dart format off
-import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class Custom$QueryRoot$QueryResponse extends JsonSerializable with EquatableMixin {Custom$QueryRoot$QueryResponse();
+import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class Custom$QueryRoot$QueryResponse extends JsonSerializable with Equatable {Custom$QueryRoot$QueryResponse();
 
 factory Custom$QueryRoot$QueryResponse.fromJson(Map<String, dynamic> json) => _$Custom$QueryRoot$QueryResponseFromJson(json);
 
@@ -75,7 +75,7 @@ String? s;
 @override Map<String, dynamic> toJson() => _$Custom$QueryRoot$QueryResponseToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class Custom$QueryRoot extends JsonSerializable with EquatableMixin {Custom$QueryRoot();
+@JsonSerializable(explicitToJson: true) class Custom$QueryRoot extends JsonSerializable with Equatable {Custom$QueryRoot();
 
 factory Custom$QueryRoot.fromJson(Map<String, dynamic> json) => _$Custom$QueryRootFromJson(json);
 
@@ -86,7 +86,7 @@ Custom$QueryRoot$QueryResponse? q;
 @override Map<String, dynamic> toJson() => _$Custom$QueryRootToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class Input extends JsonSerializable with EquatableMixin {Input({required this.e});
+@JsonSerializable(explicitToJson: true) class Input extends JsonSerializable with Equatable {Input({required this.e});
 
 factory Input.fromJson(Map<String, dynamic> json) => _$InputFromJson(json);
 
@@ -101,7 +101,7 @@ enum MyEnum {
   @JsonValue('A')a, @JsonValue('B')b, @JsonValue('UNKNOWN')unknown, 
 }enum OtherEnum {
   @JsonValue('O1')o1, @JsonValue('O2')o2, @JsonValue('UNKNOWN')unknown, 
-}@JsonSerializable(explicitToJson: true) class CustomArguments extends JsonSerializable with EquatableMixin {CustomArguments({required this.$id, required this.input, required this.o, });
+}@JsonSerializable(explicitToJson: true) class CustomArguments extends JsonSerializable with Equatable {CustomArguments({required this.$id, required this.input, required this.o, });
 
 factory CustomArguments.fromJson(Map<String, dynamic> json) => _$CustomArgumentsFromJson(json);
 

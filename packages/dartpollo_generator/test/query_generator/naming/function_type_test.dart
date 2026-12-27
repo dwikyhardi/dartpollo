@@ -28,6 +28,18 @@ void main() {
     expect(code, contains(r'final Kw$Function? i;'));
   });
 
+  test('an input type with the name of the mixin Equatable', () async {
+    final code = await generateCode(
+      schema: 'type Query { o(i: Equatable): Int } input Equatable { a: Int }',
+      query: r'query Q($i: Equatable) { o(i: $i) }',
+    );
+    expect(
+      code,
+      contains(r'class Kw$Equatable extends JsonSerializable with Equatable'),
+    );
+    expect(code, contains(r'final Kw$Equatable? i;'));
+  });
+
   test('an object type with the name Function and simple names', () async {
     final code = await generateCode(
       schema: 'type Query { o: Function } type Function { a: Int }',

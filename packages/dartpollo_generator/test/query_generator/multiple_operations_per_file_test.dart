@@ -65,7 +65,7 @@ const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 // dart format off
-import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class MutData$Mutation$MutationResponse extends JsonSerializable with EquatableMixin {MutData$Mutation$MutationResponse();
+import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class MutData$Mutation$MutationResponse extends JsonSerializable with Equatable {MutData$Mutation$MutationResponse();
 
 factory MutData$Mutation$MutationResponse.fromJson(Map<String, dynamic> json) => _$MutData$Mutation$MutationResponseFromJson(json);
 
@@ -76,7 +76,7 @@ String? s;
 @override Map<String, dynamic> toJson() => _$MutData$Mutation$MutationResponseToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class MutData$Mutation extends JsonSerializable with EquatableMixin {MutData$Mutation();
+@JsonSerializable(explicitToJson: true) class MutData$Mutation extends JsonSerializable with Equatable {MutData$Mutation();
 
 factory MutData$Mutation.fromJson(Map<String, dynamic> json) => _$MutData$MutationFromJson(json);
 
@@ -87,7 +87,7 @@ MutData$Mutation$MutationResponse? mut;
 @override Map<String, dynamic> toJson() => _$MutData$MutationToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class Input extends JsonSerializable with EquatableMixin {Input({required this.s});
+@JsonSerializable(explicitToJson: true) class Input extends JsonSerializable with Equatable {Input({required this.s});
 
 factory Input.fromJson(Map<String, dynamic> json) => _$InputFromJson(json);
 
@@ -98,7 +98,7 @@ late String s;
 @override Map<String, dynamic> toJson() => _$InputToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class QueData$Query$QueryResponse extends JsonSerializable with EquatableMixin {QueData$Query$QueryResponse();
+@JsonSerializable(explicitToJson: true) class QueData$Query$QueryResponse extends JsonSerializable with Equatable {QueData$Query$QueryResponse();
 
 factory QueData$Query$QueryResponse.fromJson(Map<String, dynamic> json) => _$QueData$Query$QueryResponseFromJson(json);
 
@@ -113,7 +113,7 @@ late List<int?> list;
 @override Map<String, dynamic> toJson() => _$QueData$Query$QueryResponseToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class QueData$Query extends JsonSerializable with EquatableMixin {QueData$Query();
+@JsonSerializable(explicitToJson: true) class QueData$Query extends JsonSerializable with Equatable {QueData$Query();
 
 factory QueData$Query.fromJson(Map<String, dynamic> json) => _$QueData$QueryFromJson(json);
 
@@ -124,7 +124,7 @@ QueData$Query$QueryResponse? que;
 @override Map<String, dynamic> toJson() => _$QueData$QueryToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class MutDataArguments extends JsonSerializable with EquatableMixin {MutDataArguments({required this.input});
+@JsonSerializable(explicitToJson: true) class MutDataArguments extends JsonSerializable with Equatable {MutDataArguments({required this.input});
 
 factory MutDataArguments.fromJson(Map<String, dynamic> json) => _$MutDataArgumentsFromJson(json);
 
@@ -151,7 +151,7 @@ DocumentNode(definitions: [OperationDefinitionNode(type: OperationType.mutation,
 @override MutData$Mutation parse(Map<String, dynamic> json) => MutData$Mutation.fromJson(json);
 
 }
-@JsonSerializable(explicitToJson: true) class QueDataArguments extends JsonSerializable with EquatableMixin {QueDataArguments({required this.intsNonNullable, this.stringNullable, });
+@JsonSerializable(explicitToJson: true) class QueDataArguments extends JsonSerializable with Equatable {QueDataArguments({required this.intsNonNullable, this.stringNullable, });
 
 factory QueDataArguments.fromJson(Map<String, dynamic> json) => _$QueDataArgumentsFromJson(json);
 

@@ -59,7 +59,7 @@ const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 // dart format off
-import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class CreateThing$MutationRoot$CreateThingResponse$Thing extends JsonSerializable with EquatableMixin {CreateThing$MutationRoot$CreateThingResponse$Thing();
+import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class CreateThing$MutationRoot$CreateThingResponse$Thing extends JsonSerializable with Equatable {CreateThing$MutationRoot$CreateThingResponse$Thing();
 
 factory CreateThing$MutationRoot$CreateThingResponse$Thing.fromJson(Map<String, dynamic> json) => _$CreateThing$MutationRoot$CreateThingResponse$ThingFromJson(json);
 
@@ -72,7 +72,7 @@ String? message;
 @override Map<String, dynamic> toJson() => _$CreateThing$MutationRoot$CreateThingResponse$ThingToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class CreateThing$MutationRoot$CreateThingResponse extends JsonSerializable with EquatableMixin {CreateThing$MutationRoot$CreateThingResponse();
+@JsonSerializable(explicitToJson: true) class CreateThing$MutationRoot$CreateThingResponse extends JsonSerializable with Equatable {CreateThing$MutationRoot$CreateThingResponse();
 
 factory CreateThing$MutationRoot$CreateThingResponse.fromJson(Map<String, dynamic> json) => _$CreateThing$MutationRoot$CreateThingResponseFromJson(json);
 
@@ -83,7 +83,7 @@ CreateThing$MutationRoot$CreateThingResponse$Thing? thing;
 @override Map<String, dynamic> toJson() => _$CreateThing$MutationRoot$CreateThingResponseToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class CreateThing$MutationRoot extends JsonSerializable with EquatableMixin {CreateThing$MutationRoot();
+@JsonSerializable(explicitToJson: true) class CreateThing$MutationRoot extends JsonSerializable with Equatable {CreateThing$MutationRoot();
 
 factory CreateThing$MutationRoot.fromJson(Map<String, dynamic> json) => _$CreateThing$MutationRootFromJson(json);
 
@@ -94,7 +94,7 @@ CreateThing$MutationRoot$CreateThingResponse? createThing;
 @override Map<String, dynamic> toJson() => _$CreateThing$MutationRootToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class CreateThingInput extends JsonSerializable with EquatableMixin {CreateThingInput({required this.clientId, this.message, this.shares, });
+@JsonSerializable(explicitToJson: true) class CreateThingInput extends JsonSerializable with Equatable {CreateThingInput({required this.clientId, this.message, this.shares, });
 
 factory CreateThingInput.fromJson(Map<String, dynamic> json) => _$CreateThingInputFromJson(json);
 
@@ -109,7 +109,7 @@ List<OtherObjectInput>? shares;
 @override Map<String, dynamic> toJson() => _$CreateThingInputToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class OtherObjectInput extends JsonSerializable with EquatableMixin {OtherObjectInput({required this.id});
+@JsonSerializable(explicitToJson: true) class OtherObjectInput extends JsonSerializable with Equatable {OtherObjectInput({required this.id});
 
 factory OtherObjectInput.fromJson(Map<String, dynamic> json) => _$OtherObjectInputFromJson(json);
 

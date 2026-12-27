@@ -61,7 +61,7 @@ const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 // dart format off
-import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:example/src/custom_parser.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';import 'package:uuid/uuid.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class Custom$MutationRoot$MutationResponse extends JsonSerializable with EquatableMixin {Custom$MutationRoot$MutationResponse();
+import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:example/src/custom_parser.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';import 'package:uuid/uuid.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class Custom$MutationRoot$MutationResponse extends JsonSerializable with Equatable {Custom$MutationRoot$MutationResponse();
 
 factory Custom$MutationRoot$MutationResponse.fromJson(Map<String, dynamic> json) => _$Custom$MutationRoot$MutationResponseFromJson(json);
 
@@ -72,7 +72,7 @@ String? s;
 @override Map<String, dynamic> toJson() => _$Custom$MutationRoot$MutationResponseToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class Custom$MutationRoot extends JsonSerializable with EquatableMixin {Custom$MutationRoot();
+@JsonSerializable(explicitToJson: true) class Custom$MutationRoot extends JsonSerializable with Equatable {Custom$MutationRoot();
 
 factory Custom$MutationRoot.fromJson(Map<String, dynamic> json) => _$Custom$MutationRootFromJson(json);
 
@@ -83,7 +83,7 @@ Custom$MutationRoot$MutationResponse? mut;
 @override Map<String, dynamic> toJson() => _$Custom$MutationRootToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class Input extends JsonSerializable with EquatableMixin {Input({required this.id, this.idNullabe, });
+@JsonSerializable(explicitToJson: true) class Input extends JsonSerializable with Equatable {Input({required this.id, this.idNullabe, });
 
 factory Input.fromJson(Map<String, dynamic> json) => _$InputFromJson(json);
 
@@ -96,7 +96,7 @@ factory Input.fromJson(Map<String, dynamic> json) => _$InputFromJson(json);
 @override Map<String, dynamic> toJson() => _$InputToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class CustomArguments extends JsonSerializable with EquatableMixin {CustomArguments({required this.input, this.previousId, this.listIds, });
+@JsonSerializable(explicitToJson: true) class CustomArguments extends JsonSerializable with Equatable {CustomArguments({required this.input, this.previousId, this.listIds, });
 
 factory CustomArguments.fromJson(Map<String, dynamic> json) => _$CustomArgumentsFromJson(json);
 

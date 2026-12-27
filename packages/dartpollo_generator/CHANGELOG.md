@@ -3,6 +3,7 @@
 - **Breaking:** the package needs Dart `^3.12.0`. On Dart 3.10, pub picks a version of `json_serializable` that does not compile
 - **Breaking:** the option `optimize_document_nodes` is gone. With `true`, the documents had null instead of inline enum values and lost directives such as `@include`. The generator ignores the option now, so an old `build.yaml` still works. Remove the option and build again
 - **Breaking:** `generateQuerySpec`, `generateLibrarySpec` and `writeLibraryDefinitionToBuffer` no longer take the option or a `GeneratorOptions`
+- **Breaking:** generated classes mix in `Equatable` instead of `EquatableMixin`, which equatable 3 removed. The packages accept equatable 2.1 and 3, no longer 2.0. Build your code again before you move to equatable 3. A class, enum or input type with the name `Equatable` becomes `Kw$Equatable`
 - The package has an example
 
 ## 0.2.0

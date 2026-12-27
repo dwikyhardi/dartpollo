@@ -88,7 +88,7 @@ const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 // dart format off
-import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class CheckoutById$QueryRoot$Node$Checkout$CheckoutLineItemConnection$CheckoutLineItemEdge$ImageConnection extends JsonSerializable with EquatableMixin {CheckoutById$QueryRoot$Node$Checkout$CheckoutLineItemConnection$CheckoutLineItemEdge$ImageConnection();
+import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class CheckoutById$QueryRoot$Node$Checkout$CheckoutLineItemConnection$CheckoutLineItemEdge$ImageConnection extends JsonSerializable with Equatable {CheckoutById$QueryRoot$Node$Checkout$CheckoutLineItemConnection$CheckoutLineItemEdge$ImageConnection();
 
 factory CheckoutById$QueryRoot$Node$Checkout$CheckoutLineItemConnection$CheckoutLineItemEdge$ImageConnection.fromJson(Map<String, dynamic> json) => _$CheckoutById$QueryRoot$Node$Checkout$CheckoutLineItemConnection$CheckoutLineItemEdge$ImageConnectionFromJson(json);
 
@@ -99,7 +99,7 @@ String? id;
 @override Map<String, dynamic> toJson() => _$CheckoutById$QueryRoot$Node$Checkout$CheckoutLineItemConnection$CheckoutLineItemEdge$ImageConnectionToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class CheckoutById$QueryRoot$Node$Checkout$CheckoutLineItemConnection$CheckoutLineItemEdge extends JsonSerializable with EquatableMixin {CheckoutById$QueryRoot$Node$Checkout$CheckoutLineItemConnection$CheckoutLineItemEdge();
+@JsonSerializable(explicitToJson: true) class CheckoutById$QueryRoot$Node$Checkout$CheckoutLineItemConnection$CheckoutLineItemEdge extends JsonSerializable with Equatable {CheckoutById$QueryRoot$Node$Checkout$CheckoutLineItemConnection$CheckoutLineItemEdge();
 
 factory CheckoutById$QueryRoot$Node$Checkout$CheckoutLineItemConnection$CheckoutLineItemEdge.fromJson(Map<String, dynamic> json) => _$CheckoutById$QueryRoot$Node$Checkout$CheckoutLineItemConnection$CheckoutLineItemEdgeFromJson(json);
 
@@ -110,7 +110,7 @@ List<CheckoutById$QueryRoot$Node$Checkout$CheckoutLineItemConnection$CheckoutLin
 @override Map<String, dynamic> toJson() => _$CheckoutById$QueryRoot$Node$Checkout$CheckoutLineItemConnection$CheckoutLineItemEdgeToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class CheckoutById$QueryRoot$Node$Checkout$CheckoutLineItemConnection extends JsonSerializable with EquatableMixin {CheckoutById$QueryRoot$Node$Checkout$CheckoutLineItemConnection();
+@JsonSerializable(explicitToJson: true) class CheckoutById$QueryRoot$Node$Checkout$CheckoutLineItemConnection extends JsonSerializable with Equatable {CheckoutById$QueryRoot$Node$Checkout$CheckoutLineItemConnection();
 
 factory CheckoutById$QueryRoot$Node$Checkout$CheckoutLineItemConnection.fromJson(Map<String, dynamic> json) => _$CheckoutById$QueryRoot$Node$Checkout$CheckoutLineItemConnectionFromJson(json);
 
@@ -123,7 +123,7 @@ late List<CheckoutById$QueryRoot$Node$Checkout$CheckoutLineItemConnection$Checko
 @override Map<String, dynamic> toJson() => _$CheckoutById$QueryRoot$Node$Checkout$CheckoutLineItemConnectionToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class CheckoutById$QueryRoot$Node$Checkout extends CheckoutById$QueryRoot$Node with EquatableMixin {CheckoutById$QueryRoot$Node$Checkout();
+@JsonSerializable(explicitToJson: true) class CheckoutById$QueryRoot$Node$Checkout extends CheckoutById$QueryRoot$Node with Equatable {CheckoutById$QueryRoot$Node$Checkout();
 
 factory CheckoutById$QueryRoot$Node$Checkout.fromJson(Map<String, dynamic> json) => _$CheckoutById$QueryRoot$Node$CheckoutFromJson(json);
 
@@ -136,7 +136,7 @@ late CheckoutById$QueryRoot$Node$Checkout$CheckoutLineItemConnection lineItems;
 @override Map<String, dynamic> toJson() => _$CheckoutById$QueryRoot$Node$CheckoutToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class CheckoutById$QueryRoot$Node extends JsonSerializable with EquatableMixin {CheckoutById$QueryRoot$Node();
+@JsonSerializable(explicitToJson: true) class CheckoutById$QueryRoot$Node extends JsonSerializable with Equatable {CheckoutById$QueryRoot$Node();
 
 factory CheckoutById$QueryRoot$Node.fromJson(Map<String, dynamic> json) {switch (json['__typename'].toString()) {
       case r'Checkout':
@@ -158,7 +158,7 @@ factory CheckoutById$QueryRoot$Node.fromJson(Map<String, dynamic> json) {switch 
     return _$CheckoutById$QueryRoot$NodeToJson(this);
 }
 }
-@JsonSerializable(explicitToJson: true) class CheckoutById$QueryRoot extends JsonSerializable with EquatableMixin {CheckoutById$QueryRoot();
+@JsonSerializable(explicitToJson: true) class CheckoutById$QueryRoot extends JsonSerializable with Equatable {CheckoutById$QueryRoot();
 
 factory CheckoutById$QueryRoot.fromJson(Map<String, dynamic> json) => _$CheckoutById$QueryRootFromJson(json);
 

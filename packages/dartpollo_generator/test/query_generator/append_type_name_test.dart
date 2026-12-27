@@ -38,7 +38,7 @@ void main() {
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 // dart format off
-import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class Custom$QueryRoot$Q extends JsonSerializable with EquatableMixin {Custom$QueryRoot$Q();
+import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class Custom$QueryRoot$Q extends JsonSerializable with Equatable {Custom$QueryRoot$Q();
 
 factory Custom$QueryRoot$Q.fromJson(Map<String, dynamic> json) => _$Custom$QueryRoot$QFromJson(json);
 
@@ -51,7 +51,7 @@ String? e;
 @override Map<String, dynamic> toJson() => _$Custom$QueryRoot$QToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class Custom$QueryRoot extends JsonSerializable with EquatableMixin {Custom$QueryRoot();
+@JsonSerializable(explicitToJson: true) class Custom$QueryRoot extends JsonSerializable with Equatable {Custom$QueryRoot();
 
 factory Custom$QueryRoot.fromJson(Map<String, dynamic> json) => _$Custom$QueryRootFromJson(json);
 
@@ -101,7 +101,7 @@ Custom$QueryRoot$Q? q;
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 // dart format off
-import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class Custom$QueryRoot$Q extends JsonSerializable with EquatableMixin {Custom$QueryRoot$Q();
+import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class Custom$QueryRoot$Q extends JsonSerializable with Equatable {Custom$QueryRoot$Q();
 
 factory Custom$QueryRoot$Q.fromJson(Map<String, dynamic> json) => _$Custom$QueryRoot$QFromJson(json);
 
@@ -114,7 +114,7 @@ String? e;
 @override Map<String, dynamic> toJson() => _$Custom$QueryRoot$QToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class Custom$QueryRoot extends JsonSerializable with EquatableMixin {Custom$QueryRoot();
+@JsonSerializable(explicitToJson: true) class Custom$QueryRoot extends JsonSerializable with Equatable {Custom$QueryRoot();
 
 factory Custom$QueryRoot.fromJson(Map<String, dynamic> json) => _$Custom$QueryRootFromJson(json);
 
@@ -170,7 +170,7 @@ import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import '
   String? e;
 @JsonKey(name: '__typename')
 String? $$typename;
-}@JsonSerializable(explicitToJson: true) class Custom$QueryRoot$Q extends JsonSerializable with EquatableMixin,QueryResponseMixin {Custom$QueryRoot$Q();
+}@JsonSerializable(explicitToJson: true) class Custom$QueryRoot$Q extends JsonSerializable with Equatable,QueryResponseMixin {Custom$QueryRoot$Q();
 
 factory Custom$QueryRoot$Q.fromJson(Map<String, dynamic> json) => _$Custom$QueryRoot$QFromJson(json);
 
@@ -181,7 +181,7 @@ factory Custom$QueryRoot$Q.fromJson(Map<String, dynamic> json) => _$Custom$Query
 @override Map<String, dynamic> toJson() => _$Custom$QueryRoot$QToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class Custom$QueryRoot extends JsonSerializable with EquatableMixin {Custom$QueryRoot();
+@JsonSerializable(explicitToJson: true) class Custom$QueryRoot extends JsonSerializable with Equatable {Custom$QueryRoot();
 
 factory Custom$QueryRoot.fromJson(Map<String, dynamic> json) => _$Custom$QueryRootFromJson(json);
 
@@ -240,7 +240,7 @@ Custom$QueryRoot$Q? q;
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 // dart format off
-import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class Custom$QueryRoot$Q$TypeA extends Custom$QueryRoot$Q with EquatableMixin {Custom$QueryRoot$Q$TypeA();
+import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class Custom$QueryRoot$Q$TypeA extends Custom$QueryRoot$Q with Equatable {Custom$QueryRoot$Q$TypeA();
 
 factory Custom$QueryRoot$Q$TypeA.fromJson(Map<String, dynamic> json) => _$Custom$QueryRoot$Q$TypeAFromJson(json);
 
@@ -253,7 +253,7 @@ int? a;
 @override Map<String, dynamic> toJson() => _$Custom$QueryRoot$Q$TypeAToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class Custom$QueryRoot$Q$TypeB extends Custom$QueryRoot$Q with EquatableMixin {Custom$QueryRoot$Q$TypeB();
+@JsonSerializable(explicitToJson: true) class Custom$QueryRoot$Q$TypeB extends Custom$QueryRoot$Q with Equatable {Custom$QueryRoot$Q$TypeB();
 
 factory Custom$QueryRoot$Q$TypeB.fromJson(Map<String, dynamic> json) => _$Custom$QueryRoot$Q$TypeBFromJson(json);
 
@@ -266,7 +266,7 @@ int? b;
 @override Map<String, dynamic> toJson() => _$Custom$QueryRoot$Q$TypeBToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class Custom$QueryRoot$Q extends JsonSerializable with EquatableMixin {Custom$QueryRoot$Q();
+@JsonSerializable(explicitToJson: true) class Custom$QueryRoot$Q extends JsonSerializable with Equatable {Custom$QueryRoot$Q();
 
 factory Custom$QueryRoot$Q.fromJson(Map<String, dynamic> json) {switch (json['__typename'].toString()) {
       case r'TypeA':
@@ -292,7 +292,7 @@ factory Custom$QueryRoot$Q.fromJson(Map<String, dynamic> json) {switch (json['__
     return _$Custom$QueryRoot$QToJson(this);
 }
 }
-@JsonSerializable(explicitToJson: true) class Custom$QueryRoot extends JsonSerializable with EquatableMixin {Custom$QueryRoot();
+@JsonSerializable(explicitToJson: true) class Custom$QueryRoot extends JsonSerializable with Equatable {Custom$QueryRoot();
 
 factory Custom$QueryRoot.fromJson(Map<String, dynamic> json) => _$Custom$QueryRootFromJson(json);
 
@@ -343,7 +343,7 @@ import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.da
   String? e;
 @JsonKey(name: '__typename')
 String? $$typename;
-}@JsonSerializable(explicitToJson: true) class Custom$QueryRoot$QueryResponse extends JsonSerializable with EquatableMixin,QueryResponseMixin {Custom$QueryRoot$QueryResponse();
+}@JsonSerializable(explicitToJson: true) class Custom$QueryRoot$QueryResponse extends JsonSerializable with Equatable,QueryResponseMixin {Custom$QueryRoot$QueryResponse();
 
 factory Custom$QueryRoot$QueryResponse.fromJson(Map<String, dynamic> json) => _$Custom$QueryRoot$QueryResponseFromJson(json);
 
@@ -354,7 +354,7 @@ factory Custom$QueryRoot$QueryResponse.fromJson(Map<String, dynamic> json) => _$
 @override Map<String, dynamic> toJson() => _$Custom$QueryRoot$QueryResponseToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class Custom$QueryRoot extends JsonSerializable with EquatableMixin {Custom$QueryRoot();
+@JsonSerializable(explicitToJson: true) class Custom$QueryRoot extends JsonSerializable with Equatable {Custom$QueryRoot();
 
 factory Custom$QueryRoot.fromJson(Map<String, dynamic> json) => _$Custom$QueryRootFromJson(json);
 

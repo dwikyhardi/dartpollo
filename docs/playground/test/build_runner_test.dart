@@ -45,7 +45,7 @@ environment:
   sdk: ^3.12.0
 dependencies:
   dartpollo: {path: ${packages}dartpollo}
-  equatable: ^2.0.8
+  equatable: ">=2.1.0 <4.0.0"
   gql: ^1.0.1
   json_annotation: ^4.12.0
 dev_dependencies:

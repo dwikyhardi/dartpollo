@@ -51,7 +51,7 @@ const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 // dart format off
-import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class BrowseArticles$Query$Article extends JsonSerializable with EquatableMixin {BrowseArticles$Query$Article();
+import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class BrowseArticles$Query$Article extends JsonSerializable with Equatable {BrowseArticles$Query$Article();
 
 factory BrowseArticles$Query$Article.fromJson(Map<String, dynamic> json) => _$BrowseArticles$Query$ArticleFromJson(json);
 
@@ -66,7 +66,7 @@ late String title;
 @override Map<String, dynamic> toJson() => _$BrowseArticles$Query$ArticleToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class BrowseArticles$Query extends JsonSerializable with EquatableMixin {BrowseArticles$Query();
+@JsonSerializable(explicitToJson: true) class BrowseArticles$Query extends JsonSerializable with Equatable {BrowseArticles$Query();
 
 factory BrowseArticles$Query.fromJson(Map<String, dynamic> json) => _$BrowseArticles$QueryFromJson(json);
 
@@ -79,7 +79,7 @@ List<BrowseArticles$Query$Article>? articles;
 }
 enum ArticleType {
   @JsonValue('NEWS')news, @JsonValue('TUTORIAL')tutorial, @JsonValue('UNKNOWN')unknown, 
-}@JsonSerializable(explicitToJson: true) class BrowseArticlesArguments extends JsonSerializable with EquatableMixin {BrowseArticlesArguments({this.article_type_in});
+}@JsonSerializable(explicitToJson: true) class BrowseArticlesArguments extends JsonSerializable with Equatable {BrowseArticlesArguments({this.article_type_in});
 
 factory BrowseArticlesArguments.fromJson(Map<String, dynamic> json) => _$BrowseArticlesArgumentsFromJson(json);
 

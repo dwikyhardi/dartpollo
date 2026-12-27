@@ -104,7 +104,7 @@ import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.da
 late String name;
 }mixin DepartureMixin {
   late String id;
-}@JsonSerializable(explicitToJson: true) class VoyagesData$Query$Voyages$Voyages$Voyage$Arrival extends JsonSerializable with EquatableMixin,DstMixin {VoyagesData$Query$Voyages$Voyages$Voyage$Arrival();
+}@JsonSerializable(explicitToJson: true) class VoyagesData$Query$Voyages$Voyages$Voyage$Arrival extends JsonSerializable with Equatable,DstMixin {VoyagesData$Query$Voyages$Voyages$Voyage$Arrival();
 
 factory VoyagesData$Query$Voyages$Voyages$Voyage$Arrival.fromJson(Map<String, dynamic> json) => _$VoyagesData$Query$Voyages$Voyages$Voyage$ArrivalFromJson(json);
 
@@ -113,7 +113,7 @@ factory VoyagesData$Query$Voyages$Voyages$Voyage$Arrival.fromJson(Map<String, dy
 @override Map<String, dynamic> toJson() => _$VoyagesData$Query$Voyages$Voyages$Voyage$ArrivalToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class VoyagesData$Query$Voyages$Voyages$Voyage$Departure extends JsonSerializable with EquatableMixin,DepartureMixin {VoyagesData$Query$Voyages$Voyages$Voyage$Departure();
+@JsonSerializable(explicitToJson: true) class VoyagesData$Query$Voyages$Voyages$Voyage$Departure extends JsonSerializable with Equatable,DepartureMixin {VoyagesData$Query$Voyages$Voyages$Voyage$Departure();
 
 factory VoyagesData$Query$Voyages$Voyages$Voyage$Departure.fromJson(Map<String, dynamic> json) => _$VoyagesData$Query$Voyages$Voyages$Voyage$DepartureFromJson(json);
 
@@ -122,7 +122,7 @@ factory VoyagesData$Query$Voyages$Voyages$Voyage$Departure.fromJson(Map<String, 
 @override Map<String, dynamic> toJson() => _$VoyagesData$Query$Voyages$Voyages$Voyage$DepartureToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class VoyagesData$Query$Voyages$Voyages$Voyage extends JsonSerializable with EquatableMixin {VoyagesData$Query$Voyages$Voyages$Voyage();
+@JsonSerializable(explicitToJson: true) class VoyagesData$Query$Voyages$Voyages$Voyage extends JsonSerializable with Equatable {VoyagesData$Query$Voyages$Voyages$Voyage();
 
 factory VoyagesData$Query$Voyages$Voyages$Voyage.fromJson(Map<String, dynamic> json) => _$VoyagesData$Query$Voyages$Voyages$VoyageFromJson(json);
 
@@ -143,7 +143,7 @@ late VoyagesData$Query$Voyages$Voyages$Voyage$Departure departure;
 @override Map<String, dynamic> toJson() => _$VoyagesData$Query$Voyages$Voyages$VoyageToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class VoyagesData$Query$Voyages$Voyages extends JsonSerializable with EquatableMixin {VoyagesData$Query$Voyages$Voyages();
+@JsonSerializable(explicitToJson: true) class VoyagesData$Query$Voyages$Voyages extends JsonSerializable with Equatable {VoyagesData$Query$Voyages$Voyages();
 
 factory VoyagesData$Query$Voyages$Voyages.fromJson(Map<String, dynamic> json) => _$VoyagesData$Query$Voyages$VoyagesFromJson(json);
 
@@ -156,7 +156,7 @@ late VoyagesData$Query$Voyages$Voyages$Voyage voyage;
 @override Map<String, dynamic> toJson() => _$VoyagesData$Query$Voyages$VoyagesToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class VoyagesData$Query$Voyages extends JsonSerializable with EquatableMixin {VoyagesData$Query$Voyages();
+@JsonSerializable(explicitToJson: true) class VoyagesData$Query$Voyages extends JsonSerializable with Equatable {VoyagesData$Query$Voyages();
 
 factory VoyagesData$Query$Voyages.fromJson(Map<String, dynamic> json) => _$VoyagesData$Query$VoyagesFromJson(json);
 
@@ -167,7 +167,7 @@ late List<VoyagesData$Query$Voyages$Voyages> voyages;
 @override Map<String, dynamic> toJson() => _$VoyagesData$Query$VoyagesToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class VoyagesData$Query extends JsonSerializable with EquatableMixin {VoyagesData$Query();
+@JsonSerializable(explicitToJson: true) class VoyagesData$Query extends JsonSerializable with Equatable {VoyagesData$Query();
 
 factory VoyagesData$Query.fromJson(Map<String, dynamic> json) => _$VoyagesData$QueryFromJson(json);
 
@@ -178,7 +178,7 @@ late VoyagesData$Query$Voyages voyages;
 @override Map<String, dynamic> toJson() => _$VoyagesData$QueryToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class PaginationInput extends JsonSerializable with EquatableMixin {PaginationInput({required this.limit, required this.offset, });
+@JsonSerializable(explicitToJson: true) class PaginationInput extends JsonSerializable with Equatable {PaginationInput({required this.limit, required this.offset, });
 
 factory PaginationInput.fromJson(Map<String, dynamic> json) => _$PaginationInputFromJson(json);
 
@@ -191,7 +191,7 @@ late int offset;
 @override Map<String, dynamic> toJson() => _$PaginationInputToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class VoyagesDataArguments extends JsonSerializable with EquatableMixin {VoyagesDataArguments({required this.input});
+@JsonSerializable(explicitToJson: true) class VoyagesDataArguments extends JsonSerializable with Equatable {VoyagesDataArguments({required this.input});
 
 factory VoyagesDataArguments.fromJson(Map<String, dynamic> json) => _$VoyagesDataArgumentsFromJson(json);
 

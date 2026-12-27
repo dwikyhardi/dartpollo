@@ -29,7 +29,7 @@ void main() {
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 // dart format off
-import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class SomeQuery$Query$SomeObject extends JsonSerializable with EquatableMixin {SomeQuery$Query$SomeObject();
+import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class SomeQuery$Query$SomeObject extends JsonSerializable with Equatable {SomeQuery$Query$SomeObject();
 
 factory SomeQuery$Query$SomeObject.fromJson(Map<String, dynamic> json) => _$SomeQuery$Query$SomeObjectFromJson(json);
 
@@ -40,7 +40,7 @@ String? s;
 @override Map<String, dynamic> toJson() => _$SomeQuery$Query$SomeObjectToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class SomeQuery$Query extends JsonSerializable with EquatableMixin {SomeQuery$Query();
+@JsonSerializable(explicitToJson: true) class SomeQuery$Query extends JsonSerializable with Equatable {SomeQuery$Query();
 
 factory SomeQuery$Query.fromJson(Map<String, dynamic> json) => _$SomeQuery$QueryFromJson(json);
 
@@ -51,7 +51,7 @@ SomeQuery$Query$SomeObject? someQuery;
 @override Map<String, dynamic> toJson() => _$SomeQuery$QueryToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class SomeQueryArguments extends JsonSerializable with EquatableMixin {SomeQueryArguments({this.i, required this.inn, this.li, this.linn, required this.lnni, required this.lnninn, this.matrix, required this.matrixnn, });
+@JsonSerializable(explicitToJson: true) class SomeQueryArguments extends JsonSerializable with Equatable {SomeQueryArguments({this.i, required this.inn, this.li, this.linn, required this.lnni, required this.lnninn, this.matrix, required this.matrixnn, });
 
 factory SomeQueryArguments.fromJson(Map<String, dynamic> json) => _$SomeQueryArgumentsFromJson(json);
 
