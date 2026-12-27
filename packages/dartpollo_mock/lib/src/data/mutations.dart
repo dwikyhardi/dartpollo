@@ -28,9 +28,9 @@ class MutationPlan {
     this.single,
     this.reason,
     this.set = const {},
-    List<_Input> inputs = const [],
+    this._inputs = const [],
     this.ignored = const [],
-  }) : _inputs = inputs;
+  });
 
   MutationPlan._unclear(FieldDef field, String reason)
     : this._(field, MutationAction.none, reason: reason);

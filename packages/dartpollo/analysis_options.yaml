@@ -1,9 +1,9 @@
-# https://github.com/dart-lang/lints#migrating-from-packagepedantic
+# In the package itself, because pub.dev formats the code with these options.
 include: package:pedantic_mono/analysis_options.yaml
 
 analyzer:
   exclude:
-    - "*/example/**/*.dart"
+    - "example/**"
     - "**/*.g.dart"
     - "**/*.graphql.dart"
   language:
