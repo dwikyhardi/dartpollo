@@ -94,4 +94,4 @@ The [Dartpollo client guide](../dartpollo-client/) has a complete program.
 
 ## Client compatibility
 
-One app normally needs only one client. Dartpollo `0.2.0` and older cannot be installed together with `graphql` 5.2.x, because they require `gql_dedupe_link` 4.x and `graphql` requires 2.x. Later versions can be installed together with it. The generator works with either client.
+One app normally needs only one client. Dartpollo `0.2.0` and older cannot be installed together with `graphql` 5.2.x, because `0.2.0` requires `gql_dedupe_link` 4.x and `graphql` requires 2.x. Later versions can be installed together with it. The generator works with either client.

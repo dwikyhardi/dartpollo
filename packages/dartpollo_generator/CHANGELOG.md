@@ -1,6 +1,6 @@
 ## Unreleased
 
-- The package now works with `build` 5 and `gql_code_builder` 0.14 and 0.15
+- The package now works with `build` 5 and `gql_code_builder` 0.15
 - **Breaking:** the package needs Dart `^3.12.0`. On Dart 3.10, pub picks a version of `json_serializable` that does not compile
 - **Breaking:** the option `optimize_document_nodes` is gone. With `true`, the documents had null instead of inline enum values and lost directives such as `@include`. The generator ignores the option now, so an old `build.yaml` still works. Remove the option and build again
 - **Breaking:** `generateQuerySpec`, `generateLibrarySpec` and `writeLibraryDefinitionToBuffer` no longer take the option or a `GeneratorOptions`
