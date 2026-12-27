@@ -1,4 +1,4 @@
-## Unreleased
+## 0.3.0
 
 - **Breaking:** the package needs Dart `^3.12.0`, like the generator
 

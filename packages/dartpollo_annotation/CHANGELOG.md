@@ -1,4 +1,4 @@
-## Unreleased
+## 0.3.0
 
 - **Breaking:** the package needs Dart `^3.12.0`, like the generator
 - **Breaking:** `DocumentNodeHelpers` and `GeneratorOptions.optimizeDocumentNodes` are gone. Build a document with the classes of `package:gql`, or read it with `parseString`
