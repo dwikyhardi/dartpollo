@@ -84,7 +84,7 @@ Review changes to generated types, especially removed fields and changed nullabi
 
 ## Releases and upgrades
 
-These guides use version **0.2.0** of the generator, the annotations and the runtime, and require Dart `^3.10.0`. Before upgrading, read the [generator](https://github.com/dwikyhardi/dartpollo/blob/main/packages/dartpollo_generator/CHANGELOG.md), [runtime](https://github.com/dwikyhardi/dartpollo/blob/main/packages/dartpollo/CHANGELOG.md) and [annotation](https://github.com/dwikyhardi/dartpollo/blob/main/packages/dartpollo_annotation/CHANGELOG.md) changelogs. Until 1.0, a new minor version may change the generated API.
+These guides use version **0.2.0** of the generator, the annotations and the runtime, and require Dart `^3.12.0`. Before upgrading, read the [generator](https://github.com/dwikyhardi/dartpollo/blob/main/packages/dartpollo_generator/CHANGELOG.md), [runtime](https://github.com/dwikyhardi/dartpollo/blob/main/packages/dartpollo/CHANGELOG.md) and [annotation](https://github.com/dwikyhardi/dartpollo/blob/main/packages/dartpollo_annotation/CHANGELOG.md) changelogs. Until 1.0, a new minor version may change the generated API.
 
 Choose a version available on pub.dev, update your package constraints, then run `dart pub get`, regenerate and run your tests.
 

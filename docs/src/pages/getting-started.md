@@ -14,7 +14,7 @@ Generate typed Dart models and a GraphQL document, then parse a response and pri
 
 ## Create a package
 
-Use Dart SDK `^3.10.0`.
+Use Dart SDK `^3.12.0`.
 
 ```bash
 mkdir dartpollo_quickstart
@@ -33,7 +33,7 @@ name: dartpollo_quickstart
 publish_to: none
 
 environment:
-  sdk: ^3.10.0
+  sdk: ^3.12.0
 
 dependencies:
   equatable: ^2.0.8

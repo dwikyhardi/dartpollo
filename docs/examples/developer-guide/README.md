@@ -32,7 +32,7 @@ npm --prefix docs run check:links
 
 `check_quickstart.py` extracts the five named files from Getting started into a temporary directory, installs the published dependencies, generates and analyzes the code, and checks the printed output. It then compiles the two documented clients, each with its own dependency resolution. It does not call their live endpoints. With `--local`, it uses the packages of this checkout instead of the published ones. The complete recipes that have an `example` tag must match their source files in this package. `check_links.py` checks local links, assets and fragments in built HTML.
 
-On pull requests, CI runs these checks. It also generates the code of this package, analyzes it, checks its formatting and runs its tests. CI uses Dart 3.14.0, and this package declares 3.10 as its minimum SDK. Pub selects compatible transitive versions. Do not add overrides here to test unpublished packages. Use a separate package, as the next section shows.
+On pull requests, CI runs these checks. It also generates the code of this package, analyzes it, checks its formatting and runs its tests. CI uses Dart 3.14.0, and this package declares 3.12.0 as its minimum SDK. Pub selects compatible transitive versions. Do not add overrides here to test unpublished packages. Use a separate package, as the next section shows.
 
 ## Test local packages
 

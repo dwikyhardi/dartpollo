@@ -6,7 +6,7 @@ This dartpollo example uses the [GitHub GraphQL API](https://docs.github.com/en/
 
 ## Prerequisites
 
-- Dart SDK `^3.10.0` for this example, and `^3.12.1` for the root workspace
+- Dart SDK `^3.12.0` for this example, and `^3.12.1` for the root workspace
 - A [GitHub personal access token](https://github.com/settings/tokens) that can read the repositories you query
 
 The example uses the runtime, generator and annotation packages in this checkout. For an example with the published packages, see the [developer guide package](../../../../docs/examples/developer-guide/).

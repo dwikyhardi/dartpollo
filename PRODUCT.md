@@ -28,7 +28,7 @@ Developers add packages through pub, configure `build.yaml`, keep GraphQL schema
 
 ## Capabilities and Constraints
 
-- Dart SDK 3.10 or later for published packages.
+- Dart SDK 3.12 or later for published packages.
 - Typed queries, mutations, fragments, inputs, enums, and responses.
 - In-memory and Hive-backed caching with per-request policies and TTL.
 - Dio-based HTTP transport, custom GQL link chains, streaming, cancellation, and typed transport errors.

@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Breaking:** the package needs Dart `^3.12.0`, like the generator
+
 ## 0.2.0
 
 - **Breaking:** members that nothing used are removed:

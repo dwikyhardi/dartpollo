@@ -4,7 +4,7 @@
 
 This dartpollo example uses the [Pokémon GraphQL API](https://graphql-pokemon2.vercel.app).
 
-It needs Dart `^3.10.0` and a checkout of this repository. The override of the annotation package keeps all local packages on the same revision. The example calls a public endpoint. For tests that do not need a network, see the [developer guide package](../../../../docs/examples/developer-guide/).
+It needs Dart `^3.12.0` and a checkout of this repository. The override of the annotation package keeps all local packages on the same revision. The example calls a public endpoint. For tests that do not need a network, see the [developer guide package](../../../../docs/examples/developer-guide/).
 
 ## Setup
 

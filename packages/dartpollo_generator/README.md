@@ -6,7 +6,7 @@ This package generates Dart types for responses and inputs, and operation docume
 
 ## Installation
 
-These instructions are for the published version `0.2.0`, which needs Dart `^3.10.0`. The [quickstart](https://dwikyhardi.github.io/dartpollo/getting-started/) shows every file and the expected output.
+These instructions are for the published version `0.2.0`, which needs Dart `^3.12.0`. The [quickstart](https://dwikyhardi.github.io/dartpollo/getting-started/) shows every file and the expected output.
 
 ```yaml
 dependencies:

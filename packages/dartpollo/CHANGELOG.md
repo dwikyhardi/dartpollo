@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Breaking:** the package needs Dart `^3.12.0`, like the generator
+
 ## 0.2.0
 
 - **Breaking:** `CacheStore` no longer has `contains` and `evictExpired`. Use `get(key) != null` and `getAll()`: the stores of this package remove expired entries when they are read. A store of your own keeps its methods, but must drop their `@override`

@@ -16,7 +16,7 @@ Generate and run typed Pokémon queries. The schema is in the repository, and th
 
 This tutorial runs `packages/dartpollo/example/pokemon` using the local Dartpollo packages.
 
-- Dart SDK `^3.10.0`
+- Dart SDK `^3.12.0`
 - A checkout of this repository
 - Network access to install packages and call the public Pokémon endpoint
 
