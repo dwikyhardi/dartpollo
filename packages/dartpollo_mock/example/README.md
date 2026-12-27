@@ -1,6 +1,6 @@
 # dartpollo_mock example
 
-A small shop that has no backend yet. The types in `lib/__generated__/` come from `dartpollo_generator`.
+This example is a small shop app that has no backend yet. The types in `lib/__generated__/` come from `dartpollo_generator`.
 
 Start the mock server, then run the app in a second terminal:
 

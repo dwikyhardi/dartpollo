@@ -2,9 +2,9 @@
 
 [Documentation](https://dwikyhardi.github.io/dartpollo/) · [Getting started](https://dwikyhardi.github.io/dartpollo/getting-started/)
 
-This independent Dart package verifies the website against published `dartpollo_generator` `0.2.0`. It is outside the root pub workspace and has no path dependencies or overrides. The runtime alternative is compiled separately because `graphql` 5.2.x and `dartpollo` 0.2.0 require incompatible dedupe-link versions.
+This Dart package checks the examples on the website against the published `dartpollo_generator` `0.2.0`. It is outside the root pub workspace and has no path dependencies or overrides. The Dartpollo runtime is compiled separately, because `graphql` 5.2.x and `dartpollo` 0.2.0 need incompatible versions of the dedupe link.
 
-From this directory:
+Run from this directory:
 
 ```sh
 dart pub get
@@ -14,9 +14,9 @@ dart run lib/main.dart
 dart test
 ```
 
-`main.dart` prints `octocat`. Tests exercise nested input/enum serialization, absent/null/default behavior, union narrowing, unknown enum responses, scalar round trips, query errors and requests through fake links. They do not call live endpoints. `lib/github.dart` is a separately runnable live example requiring `GITHUB_TOKEN`.
+`main.dart` prints `octocat`. The tests cover the serialization of nested inputs and enums, and values that are absent, null or default. They also cover union types, unknown enum values, scalar round trips, query errors and requests through fake links. They do not call live endpoints. `lib/github.dart` is a separate example that calls the live GitHub API and needs `GITHUB_TOKEN`.
 
-`build.yaml` suppresses only the known generated `must_be_immutable` and `unused_import` warnings; the latter comes from global scalar imports. Application diagnostics and other generated diagnostics remain enabled. Generated files and local dependency locks are disposable; CI resolves the documented constraints from a clean package.
+`build.yaml` turns off two known warnings in generated files, `must_be_immutable` and `unused_import`. The second comes from the global scalar imports. All other warnings stay on, in generated files and in your own. You can delete the generated files and the local lockfile. CI resolves the documented version constraints in a clean package.
 
 ## Documentation checks
 
@@ -30,14 +30,13 @@ npm --prefix docs run build
 npm --prefix docs run check:links
 ```
 
-`check_quickstart.py` extracts the five named files from Getting started into a temporary directory, installs published dependencies, generates, analyzes and checks the printed output. It then compiles both documented client alternatives in separate dependency resolutions without calling their live endpoints. Tagged complete recipe blocks must match their checked-in source files. `check_links.py` checks local links, assets and fragments in built HTML.
+`check_quickstart.py` extracts the five named files from Getting started into a temporary directory, installs the published dependencies, generates and analyzes the code, and checks the printed output. It then compiles the two documented clients, each with its own dependency resolution. It does not call their live endpoints. The complete recipes that have an `example` tag must match their source files in this package. `check_links.py` checks local links, assets and fragments in built HTML.
 
-PR CI runs these checks plus generation, analysis, formatting and tests for this fixture. CI uses Dart 3.14.0; the consumer's declared minimum SDK is 3.10. Pub selects compatible transitive versions. For development against unpublished packages, use a separate local-source check; do not add overrides to this published-release fixture.
-
+On pull requests, CI runs these checks. It also generates the code of this package, analyzes it, checks its formatting and runs its tests. CI uses Dart 3.14.0, and this package declares 3.10 as its minimum SDK. Pub selects compatible transitive versions. Do not add overrides here to test unpublished packages. Use a separate package, as the next section shows.
 
 ## Test local packages
 
-For contributor testing, use a separate copy of the quickstart package alongside your Dartpollo checkout. Replace its generator dependency and override the annotation package:
+To test changes to Dartpollo, put a copy of the quickstart package next to your Dartpollo checkout. Replace its generator dependency and override the annotation package:
 
 ```yaml
 dev_dependencies:
@@ -51,8 +50,8 @@ dependency_overrides:
     path: ../dartpollo/packages/dartpollo_annotation
 ```
 
-Keep the quickstart's regular dependencies and adjust paths for your checkout. The override resolves the annotation package locally when its version is not published yet.
+Keep the quickstart's regular dependencies and change the paths to match your checkout. With the override, pub uses the local annotation package even when its version is not published yet.
 
-For runtime helpers, add `dartpollo` as a regular path dependency to `../dartpollo/packages/dartpollo`, set `generate_helpers: true`, and leave optimization false. Use it separately from `graphql` 5.2.x because their link dependencies conflict.
+To use the Dartpollo runtime, add `dartpollo` as a regular path dependency on `../dartpollo/packages/dartpollo`. Set `generate_helpers: true` and leave `optimize_document_nodes` false. Do not add `graphql` 5.2.x to the same package, because their link dependencies conflict.
 
-Run `dart pub get`, regenerate, analyze and test. The root workspace requires Dart `^3.12.1`. Keep local overrides out of this published-release validation fixture.
+Then run `dart pub get`, generate the code again, and run the analyzer and the tests. The root workspace needs Dart `^3.12.1`.

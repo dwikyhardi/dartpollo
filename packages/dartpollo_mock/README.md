@@ -8,13 +8,13 @@ A GraphQL mock server for Dart and Flutter. Give it a schema and get a working f
 - **A link for tests** answers the same operations without a server, port or network.
 - **Failure controls** make answers slow, wrong, empty or partial.
 - **Mutations are remembered**, so a new review shows up in the next query.
-- **File uploads** work like in a real API. Files are measured, not kept.
-- **A control page** switches failures, edits data and shows recent requests. Without a schema, it asks for one or reads it from a GraphQL server.
+- **File uploads** work as in a real API. Files are measured, not kept.
+- **A control page** switches failures on and off, edits data and shows recent requests. Without a schema, it asks for one or reads it from a GraphQL server.
 - **Executables** for macOS, Windows and Linux run without Dart.
 
 It is written in Dart and does not need Node. Subscriptions are not supported and return an error that says so.
 
-It is a tool for your own computer while you develop. Never put it on the internet: it has no password.
+It is a tool for your own computer while you develop. Never put it on the internet, because it has no password.
 
 ## Quick start
 
@@ -82,7 +82,7 @@ void main() {
 
 `MockLink` is a `gql_link` link, so it works with every client that takes one. `package:dartpollo_mock/dartpollo_mock.dart` does not import `dart:io`, so it also works in Flutter and web tests.
 
-The [example](example/) has generated types, an app and tests. The [documentation](https://dwikyhardi.github.io/dartpollo/mock-server/) has all settings, the control API, and phones and emulators.
+The [example](example/) has generated types, an app and tests. The [documentation](https://dwikyhardi.github.io/dartpollo/mock-server/) describes all settings, the control API, and the setup for phones and emulators.
 
 ## Limits of this version
 
@@ -93,7 +93,7 @@ The [example](example/) has generated types, an app and tests. The [documentatio
 
 ## Differences from graphql-js
 
-The tests compare this package with `graphql-js` 17.1.0, the reference implementation: the same schemas, operations and data must give the same results. These differences are known:
+The tests compare this package with `graphql-js` 17.1.0, the reference implementation. The same schemas, operations and data must give the same results. These differences are known:
 
 - The text of syntax errors is different. The parser also accepts empty `()` and does not read `\u{...}`.
 - Directives on directive definitions and on fragment variables are not read.
