@@ -79,6 +79,16 @@ await client.execute(UpdateViewerMutation(variables: input));
 await client.evictCache(ViewerQuery());
 ```
 
+`evictCache` removes only the entry with exactly the variables of that query. To remove every entry of an operation, such as all pages of a list, pass its name.
+
+<span class="filename">lib/update_viewer.dart</span>
+
+```dart
+await client.evictOperation('Viewer');
+```
+
+The name is the one in the GraphQL document, not the name of the Dart class. A request that was still running can store its response after the eviction.
+
 ## Direct cache access
 
 <span class="filename">lib/cache_maintenance.dart</span>
@@ -99,7 +109,9 @@ final stats = client.getCacheStats();
 
 `writeCache` accepts a raw GraphQL data map. Without a `ttl`, the entry does not expire, even when the client has a default TTL.
 
-`writeCache`, `evictCache` and `clearCache` complete when the store has finished the change, and throw when it failed. After an awaited `clearCache`, a Hive store is empty in memory and on disk. A request that was still running can store its response after that, so stop the requests of the old user before you clear the cache at logout.
+`writeCache`, `evictCache`, `evictOperation` and `clearCache` complete when the store has finished the change, and throw when it failed. After an awaited `clearCache`, a Hive store is empty in memory and on disk. A request that was still running can store its response after that, so stop the requests of the old user before you clear the cache at logout.
+
+The cache keeps its own copy of the data. You can change a response or the data that you read or wrote, and the stored entry stays the same. To change the entry, write it back.
 
 ## Stores
 
@@ -131,4 +143,4 @@ Extend `CacheStore` and implement `get`, `set`, `delete`, `clear`, and `getAll`.
 
 ## Cache isolation
 
-The cache key is a hash of the operation name, the printed document and the JSON variables. It does **not** include the endpoint, the headers, the signed-in user or other request context. Do not share one store namespace between users or endpoints. When the user changes, clear the store or use a separate one.
+The cache key is the operation name and a hash of the name, the printed document and the JSON variables. The order of the keys in the variables does not matter. The order of a list does. It does **not** include the endpoint, the headers, the signed-in user or other request context. Do not share one store namespace between users or endpoints. When the user changes, clear the store or use a separate one.

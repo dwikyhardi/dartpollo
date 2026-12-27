@@ -2,6 +2,7 @@
 // ignore_for_file: avoid_futureor_void
 
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:developer';
 
@@ -112,13 +113,13 @@ class CacheLink extends Link {
 
   /// Generates a deterministic cache key for a request.
   ///
-  /// The key is a SHA-256 hash of:
+  /// The key is `<operationName>:<hash>`. The SHA-256 hash covers:
   /// - Operation name
   /// - Printed query document
-  /// - JSON-encoded variables
+  /// - JSON-encoded variables, with the keys of every map sorted
   ///
-  /// This ensures that identical queries with identical variables
-  /// produce the same cache key.
+  /// The order of map keys does not change the key. The order of a list does.
+  /// A name that is long or has unusual characters is replaced by its hash.
   ///
   /// Throws a [JsonUnsupportedObjectError] when the variables hold a value
   /// that is not JSON, such as a file. [request] sends those without the cache.
@@ -132,12 +133,27 @@ class CacheLink extends Link {
     final keyComponents = [
       operationName,
       queryString,
-      jsonEncode(variables),
+      jsonEncode(
+        jsonDecode(
+          jsonEncode(variables),
+          reviver: (_, value) =>
+              value is Map ? SplayTreeMap<String, dynamic>.from(value) : value,
+        ),
+      ),
     ];
 
     // Generate SHA-256 hash for compact, collision-resistant key
-    return sha256.convert(utf8.encode(keyComponents.join('|'))).toString();
+    return '${_keyPrefix(operationName)}:${_hash(keyComponents.join('|'))}';
   }
+
+  // Hive keys hold 255 bytes, and '#' or no ':' keeps the prefixes apart.
+  static String _keyPrefix(String operationName) =>
+      RegExp(r'^\w{0,190}$').hasMatch(operationName)
+      ? operationName
+      : '#${_hash(operationName)}';
+
+  static String _hash(String text) =>
+      sha256.convert(utf8.encode(text)).toString();
 
   /// Cache-first policy: Return cached data if available, otherwise fetch from network.
   Stream<Response> _cacheFirst(
@@ -147,7 +163,7 @@ class CacheLink extends Link {
     Duration? ttl,
   ) async* {
     // Try cache first
-    final cached = store.get(cacheKey);
+    final cached = read(cacheKey);
     if (cached != null) {
       yield Response(
         data: cached.data,
@@ -183,7 +199,7 @@ class CacheLink extends Link {
       rethrow;
     } catch (e) {
       // Network error, fallback to cache
-      final cached = store.get(cacheKey);
+      final cached = read(cacheKey);
       if (cached != null) {
         yield Response(
           data: cached.data,
@@ -198,7 +214,7 @@ class CacheLink extends Link {
 
   /// Cache-only policy: Only return cached data, never fetch from network.
   Stream<Response> _cacheOnly(Request request, String cacheKey) async* {
-    final cached = store.get(cacheKey);
+    final cached = read(cacheKey);
     if (cached != null) {
       yield Response(
         data: cached.data,
@@ -257,7 +273,18 @@ class CacheLink extends Link {
   }
 
   /// Reads a cache entry directly by key.
-  CacheEntry? read(String key) => store.get(key);
+  ///
+  /// The data is a copy, so changing it does not change the cache.
+  CacheEntry? read(String key) {
+    final entry = store.get(key);
+    return entry == null
+        ? null
+        : CacheEntry(
+            data: entry.data,
+            timestamp: entry.timestamp,
+            ttl: entry.ttl,
+          );
+  }
 
   /// Writes data to cache directly.
   ///
@@ -277,6 +304,22 @@ class CacheLink extends Link {
 
   /// Evicts a specific cache entry. Returns what [CacheStore.delete] returns.
   FutureOr<void> evict(String key) => store.delete(key);
+
+  /// Evicts every entry of the operation [operationName], for all variables.
+  ///
+  /// Completes when the store has deleted them.
+  Future<void> evictOperation(String operationName) async {
+    final prefix = '${_keyPrefix(operationName)}:';
+    // A copy, because a store may return its live map.
+    final keys = store
+        .getAll()
+        .keys
+        .where((k) => k.startsWith(prefix))
+        .toList();
+    await Future.wait([
+      for (final key in keys) Future<void>.sync(() => store.delete(key)),
+    ]);
+  }
 
   /// Clears all cache entries. Returns what [CacheStore.clear] returns.
   FutureOr<void> clear() => store.clear();

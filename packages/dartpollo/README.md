@@ -180,6 +180,9 @@ await client.writeCache(
 // Evict a specific query from cache
 await client.evictCache(MyQuery());
 
+// Evict every entry of that operation, for all variables
+await client.evictOperation('MyQuery');
+
 // Clear all cache
 await client.clearCache();
 
@@ -206,6 +209,7 @@ print('Cache size: ${stats['size']}');
 | `readCache(query)` | `DartpolloCachedClient` | Read cached data for a query |
 | `writeCache(query, data, {ttl})` | `DartpolloCachedClient` | Write data to cache |
 | `evictCache(query)` | `DartpolloCachedClient` | Remove a query from cache |
+| `evictOperation(operationName)` | `DartpolloCachedClient` | Remove every entry of one operation |
 | `clearCache()` | `DartpolloCachedClient` | Clear all cached data |
 | `getCacheStats()` | `DartpolloCachedClient` | Get cache size and configuration info |
 | `dispose()` | Both | Close the Dio client, also one that you passed in |

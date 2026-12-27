@@ -1,6 +1,10 @@
 ## Unreleased
 
 - **Breaking:** the package needs Dart `^3.12.0`, like the generator
+- **Breaking:** the cache key is now `<operationName>:<hash>`. Entries stored by older versions are no longer found
+- `DartpolloCachedClient.evictOperation` and `CacheLink.evictOperation` remove every entry of one operation
+- The order of the keys in variables no longer changes the cache key
+- Changing response data, read data or written data no longer changes the cached entry. `CacheEntry` now keeps a copy of its data
 - The package can be installed together with `graphql` 5.2.x. It now accepts `gql_dedupe_link` 2.x as well as 4.x
 - The package needs `hive_ce` 2.26.4 or newer. With older versions, data written while `clearCache` was still running could be lost
 

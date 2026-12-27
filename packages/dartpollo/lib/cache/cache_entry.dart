@@ -9,24 +9,26 @@ import 'package:collection/collection.dart';
 class CacheEntry {
   /// Creates a cache entry.
   ///
-  /// [data] is the cached GraphQL response data.
+  /// [data] is the cached GraphQL response data. The entry keeps a copy of its
+  /// maps and lists.
   /// [timestamp] is when this entry was created/updated.
   /// [ttl] is the optional time-to-live duration. If null, the entry never expires.
   CacheEntry({
-    required this.data,
+    required Map<String, dynamic> data,
     required this.timestamp,
     this.ttl,
-  });
+  }) : data = _deepConvertMap(data);
+
+  // For data that is already a copy.
+  CacheEntry._(this.data, this.timestamp, this.ttl);
 
   /// Creates a cache entry from a JSON map.
   ///
   /// Useful for deserializing from persistent storage.
-  factory CacheEntry.fromJson(Map<String, dynamic> json) => CacheEntry(
-    data: _deepConvertMap(json['data'] as Map),
-    timestamp: DateTime.parse(json['timestamp'] as String),
-    ttl: json['ttl'] != null
-        ? Duration(milliseconds: json['ttl'] as int)
-        : null,
+  factory CacheEntry.fromJson(Map<String, dynamic> json) => CacheEntry._(
+    _deepConvertMap(json['data'] as Map),
+    DateTime.parse(json['timestamp'] as String),
+    json['ttl'] != null ? Duration(milliseconds: json['ttl'] as int) : null,
   );
 
   /// Recursively converts Map<dynamic, dynamic> to Map<String, dynamic>
