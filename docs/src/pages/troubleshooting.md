@@ -16,7 +16,7 @@ Find the error or symptom below and follow its fix.
 
 Use `0.2.0` as shown in [Getting started](../getting-started/). A version listed in the repository may not yet be published on pub.dev. For unreleased code, use the [local package setup](../configuration/#test-an-unreleased-checkout).
 
-If `graphql` and `dartpollo` conflict on `gql_dedupe_link`, remove the one that you do not use. `graphql` 5.2.x and Dartpollo `0.2.0` need incompatible versions of `gql_dedupe_link`. Do not combine them with a dependency override.
+Dartpollo `0.2.0` and older cannot be installed together with `graphql` 5.2.x, because they need incompatible versions of `gql_dedupe_link`. Later versions can. With `0.2.0` or older, remove the client that you do not use. Do not combine them with a dependency override.
 
 ## Generated-code analyzer warnings
 

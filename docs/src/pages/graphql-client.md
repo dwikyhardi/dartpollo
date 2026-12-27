@@ -16,7 +16,7 @@ Send generated documents with `package:graphql` and receive typed results.
 
 Start from [Getting started](../getting-started/). Keep its schema, Viewer operation and `build.yaml`.
 
-Do not add the Dartpollo runtime to the same package, because the [link dependencies conflict](../integration-modes/#client-compatibility). Add `graphql`:
+Dartpollo `0.2.0` and older cannot be installed together with `graphql` 5.2.x. Later versions can. See [client compatibility](../integration-modes/#client-compatibility). Add `graphql`:
 
 <span class="filename">pubspec.yaml</span>
 

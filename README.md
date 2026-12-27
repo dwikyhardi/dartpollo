@@ -39,7 +39,7 @@ dart run build_runner build
 dart run lib/main.dart
 ```
 
-Choose [package:graphql](https://dwikyhardi.github.io/dartpollo/graphql-client/) or the [Dartpollo runtime](https://dwikyhardi.github.io/dartpollo/dartpollo-client/) as your client. Do not install both in one package, because the documented versions have incompatible link dependencies. Create the Dartpollo client with `DartpolloClient(endpoint)` or `DartpolloClient.fromLink(link)`.
+Choose [package:graphql](https://dwikyhardi.github.io/dartpollo/graphql-client/) or the [Dartpollo runtime](https://dwikyhardi.github.io/dartpollo/dartpollo-client/) as your client. One app normally needs only one client. Create the Dartpollo client with `DartpolloClient(endpoint)` or `DartpolloClient.fromLink(link)`.
 
 ## Examples and maintenance
 

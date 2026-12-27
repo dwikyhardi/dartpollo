@@ -81,7 +81,8 @@ def main():
         print("Quickstart printed octocat", flush=True)
 
         # Compile each documented client alternative against the same Viewer input.
-        # Separate resolutions are necessary: the two runtimes cannot coexist.
+        # Each documented pubspec is checked on its own. Separate resolutions are also necessary:
+        # the published 0.2.0 cannot be installed together with graphql 5.2.x.
         header = files["pubspec.yaml"].split("\ndependencies:", 1)[0]
         for page_name, entry in [("graphql-client.md", "lib/github.dart"),
                                  ("dartpollo-client.md", "lib/main.dart")]:
@@ -98,6 +99,15 @@ def main():
             # The quickstart above ran the documented command. These builds only need its output,
             # and compiling the builders to machine code takes longer than the build itself.
             run(package, "run", "build_runner", "build", "--force-jit")
+            run(package, "analyze", "--fatal-infos")
+        if local:
+            # The package of this checkout can have both clients. It still holds the Dartpollo one.
+            pubspec = (package / "pubspec.yaml").read_text()
+            (package / "pubspec.yaml").write_text(
+                pubspec.replace("\ndependencies:\n", "\ndependencies:\n  graphql: ^5.2.4\n", 1))
+            blocks = file_blocks((PAGES / "graphql-client.md").read_text())
+            (package / "lib/github.dart").write_text(blocks["lib/github.dart"] + "\n")
+            run(package, "pub", "get")
             run(package, "analyze", "--fatal-infos")
         print(f"{'Local' if local else 'Published'} quickstart and both client programs verified (no endpoint calls)")
 

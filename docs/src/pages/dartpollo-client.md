@@ -14,7 +14,7 @@ Execute generated query helpers with the optional Dartpollo HTTP client.
 
 ## Install
 
-Start with [Getting started](../getting-started/), then add `dartpollo` as shown below. Do not add `graphql` 5.2.x to the same package, because the [link dependencies conflict](../integration-modes/#client-compatibility).
+Start with [Getting started](../getting-started/), then add `dartpollo` as shown below. Dartpollo `0.2.0` and older cannot be installed together with `graphql` 5.2.x. Later versions can. See [client compatibility](../integration-modes/#client-compatibility).
 
 <span class="filename">pubspec.yaml</span>
 
