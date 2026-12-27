@@ -4,7 +4,7 @@
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 // dart format off
-import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part 'viewer.graphql.g.dart';@JsonSerializable(explicitToJson: true) class Viewer$Query$User extends JsonSerializable with EquatableMixin {Viewer$Query$User();
+import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part 'viewer.graphql.g.dart';@JsonSerializable(explicitToJson: true) class Viewer$Query$User extends JsonSerializable with Equatable {Viewer$Query$User();
 
 factory Viewer$Query$User.fromJson(Map<String, dynamic> json) => _$Viewer$Query$UserFromJson(json);
 
@@ -15,7 +15,7 @@ late String login;
 @override Map<String, dynamic> toJson() => _$Viewer$Query$UserToJson(this);
 
  }
-@JsonSerializable(explicitToJson: true) class Viewer$Query extends JsonSerializable with EquatableMixin {Viewer$Query();
+@JsonSerializable(explicitToJson: true) class Viewer$Query extends JsonSerializable with Equatable {Viewer$Query();
 
 factory Viewer$Query.fromJson(Map<String, dynamic> json) => _$Viewer$QueryFromJson(json);
 
