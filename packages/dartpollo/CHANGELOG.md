@@ -2,6 +2,7 @@
 
 - **Breaking:** the package needs Dart `^3.12.0`, like the generator
 - The package can be installed together with `graphql` 5.2.x. It now accepts `gql_dedupe_link` 2.x as well as 4.x
+- The package needs `hive_ce` 2.26.4 or newer. With older versions, data written while `clearCache` was still running could be lost
 
 ## 0.2.0
 
