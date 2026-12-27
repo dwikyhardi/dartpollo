@@ -20,7 +20,6 @@ GeneratorOptions _$GeneratorOptionsFromJson(Map json) => GeneratorOptions(
       [],
   fragmentsGlob: json['fragments_glob'] as String?,
   convertEnumToString: json['convert_enum_to_string'] as bool? ?? false,
-  optimizeDocumentNodes: json['optimize_document_nodes'] as bool? ?? false,
   schemaMapping:
       (json['schema_mapping'] as List<dynamic>?)
           ?.map((e) => SchemaMap.fromJson(Map<String, dynamic>.from(e as Map)))

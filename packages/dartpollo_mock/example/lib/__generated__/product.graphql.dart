@@ -5,7 +5,7 @@
 // ignore_for_file: must_be_immutable
 
 // dart format off
-import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part 'product.graphql.g.dart';@JsonSerializable(explicitToJson: true) class Product$Query$Product$ReviewConnection$Review extends JsonSerializable with EquatableMixin {Product$Query$Product$ReviewConnection$Review();
+import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part 'product.graphql.g.dart';@JsonSerializable(explicitToJson: true) class Product$Query$Product$ReviewConnection$Review extends JsonSerializable with Equatable {Product$Query$Product$ReviewConnection$Review();
 
 factory Product$Query$Product$ReviewConnection$Review.fromJson(Map<String, dynamic> json) => _$Product$Query$Product$ReviewConnection$ReviewFromJson(json);
 
@@ -20,7 +20,7 @@ String? text;
 @override Map<String, dynamic> toJson() => _$Product$Query$Product$ReviewConnection$ReviewToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class Product$Query$Product$ReviewConnection extends JsonSerializable with EquatableMixin {Product$Query$Product$ReviewConnection();
+@JsonSerializable(explicitToJson: true) class Product$Query$Product$ReviewConnection extends JsonSerializable with Equatable {Product$Query$Product$ReviewConnection();
 
 factory Product$Query$Product$ReviewConnection.fromJson(Map<String, dynamic> json) => _$Product$Query$Product$ReviewConnectionFromJson(json);
 
@@ -33,7 +33,7 @@ late List<Product$Query$Product$ReviewConnection$Review> nodes;
 @override Map<String, dynamic> toJson() => _$Product$Query$Product$ReviewConnectionToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class Product$Query$Product extends JsonSerializable with EquatableMixin {Product$Query$Product();
+@JsonSerializable(explicitToJson: true) class Product$Query$Product extends JsonSerializable with Equatable {Product$Query$Product();
 
 factory Product$Query$Product.fromJson(Map<String, dynamic> json) => _$Product$Query$ProductFromJson(json);
 
@@ -46,7 +46,7 @@ late Product$Query$Product$ReviewConnection reviews;
 @override Map<String, dynamic> toJson() => _$Product$Query$ProductToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class Product$Query extends JsonSerializable with EquatableMixin {Product$Query();
+@JsonSerializable(explicitToJson: true) class Product$Query extends JsonSerializable with Equatable {Product$Query();
 
 factory Product$Query.fromJson(Map<String, dynamic> json) => _$Product$QueryFromJson(json);
 
@@ -57,7 +57,7 @@ Product$Query$Product? product;
 @override Map<String, dynamic> toJson() => _$Product$QueryToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class ProductArguments extends JsonSerializable with EquatableMixin {ProductArguments({required this.id});
+@JsonSerializable(explicitToJson: true) class ProductArguments extends JsonSerializable with Equatable {ProductArguments({required this.id});
 
 factory ProductArguments.fromJson(Map<String, dynamic> json) => _$ProductArgumentsFromJson(json);
 

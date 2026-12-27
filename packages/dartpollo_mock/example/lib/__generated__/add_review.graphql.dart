@@ -5,7 +5,7 @@
 // ignore_for_file: must_be_immutable
 
 // dart format off
-import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part 'add_review.graphql.g.dart';@JsonSerializable(explicitToJson: true) class AddReview$Mutation$Review extends JsonSerializable with EquatableMixin {AddReview$Mutation$Review();
+import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part 'add_review.graphql.g.dart';@JsonSerializable(explicitToJson: true) class AddReview$Mutation$Review extends JsonSerializable with Equatable {AddReview$Mutation$Review();
 
 factory AddReview$Mutation$Review.fromJson(Map<String, dynamic> json) => _$AddReview$Mutation$ReviewFromJson(json);
 
@@ -18,7 +18,7 @@ late int rating;
 @override Map<String, dynamic> toJson() => _$AddReview$Mutation$ReviewToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class AddReview$Mutation extends JsonSerializable with EquatableMixin {AddReview$Mutation();
+@JsonSerializable(explicitToJson: true) class AddReview$Mutation extends JsonSerializable with Equatable {AddReview$Mutation();
 
 factory AddReview$Mutation.fromJson(Map<String, dynamic> json) => _$AddReview$MutationFromJson(json);
 
@@ -29,7 +29,7 @@ late AddReview$Mutation$Review addReview;
 @override Map<String, dynamic> toJson() => _$AddReview$MutationToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class AddReviewInput extends JsonSerializable with EquatableMixin {AddReviewInput({required this.productId, required this.author, required this.rating, this.text, });
+@JsonSerializable(explicitToJson: true) class AddReviewInput extends JsonSerializable with Equatable {AddReviewInput({required this.productId, required this.author, required this.rating, this.text, });
 
 factory AddReviewInput.fromJson(Map<String, dynamic> json) => _$AddReviewInputFromJson(json);
 
@@ -46,7 +46,7 @@ String? text;
 @override Map<String, dynamic> toJson() => _$AddReviewInputToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class AddReviewArguments extends JsonSerializable with EquatableMixin {AddReviewArguments({required this.input});
+@JsonSerializable(explicitToJson: true) class AddReviewArguments extends JsonSerializable with Equatable {AddReviewArguments({required this.input});
 
 factory AddReviewArguments.fromJson(Map<String, dynamic> json) => _$AddReviewArgumentsFromJson(json);
 

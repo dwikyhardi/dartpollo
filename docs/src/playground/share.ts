@@ -45,7 +45,6 @@ function readOptions(value: unknown): Options {
     fileName: field(from.fileName, defaultOptions.fileName),
     generateHelpers: typed(from.generateHelpers, defaultOptions.generateHelpers),
     generateQueries: typed(from.generateQueries, defaultOptions.generateQueries),
-    optimizeDocumentNodes: typed(from.optimizeDocumentNodes, defaultOptions.optimizeDocumentNodes),
     convertEnumToString: typed(from.convertEnumToString, defaultOptions.convertEnumToString),
     appendTypeName: typed(from.appendTypeName, defaultOptions.appendTypeName),
     typeNameField: field(from.typeNameField, defaultOptions.typeNameField),

@@ -1,3 +1,10 @@
+## Unreleased
+
+- **Breaking:** the package needs Dart `^3.12.0`, like the generator
+- **Breaking:** `DocumentNodeHelpers` and `GeneratorOptions.optimizeDocumentNodes` are gone. Build a document with the classes of `package:gql`, or read it with `parseString`
+- **Breaking:** the package accepts equatable 2.1 and 3, no longer 2.0. Generated classes now use `Equatable` as the mixin, so build your code again before you move to equatable 3
+- The package has an example
+
 ## 0.2.0
 
 - **Breaking:** `DocumentNodeHelpers` no longer has `selectionSet`, `clearCache`, `cacheSize` and `getCacheStats`. It no longer keeps name nodes. Use `SelectionSetNode(selections: ...)` of `package:gql`

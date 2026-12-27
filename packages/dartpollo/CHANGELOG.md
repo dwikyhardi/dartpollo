@@ -1,3 +1,9 @@
+## Unreleased
+
+- **Breaking:** the package needs Dart `^3.12.0`, like the generator
+- The package can be installed together with `graphql` 5.2.x. It now accepts `gql_dedupe_link` 2.x as well as 4.x
+- The package needs `hive_ce` 2.26.4 or newer. With older versions, data written while `clearCache` was still running could be lost
+
 ## 0.2.0
 
 - **Breaking:** `CacheStore` no longer has `contains` and `evictExpired`. Use `get(key) != null` and `getAll()`: the stores of this package remove expired entries when they are read. A store of your own keeps its methods, but must drop their `@override`

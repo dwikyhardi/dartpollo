@@ -56,9 +56,8 @@ class TypedFragmentExpander {
   TypedFragmentExpander(
     this._types,
     this._definitions, {
-    bool isSimpleNaming = false,
-  }) : _isSimpleNaming = isSimpleNaming,
-       _fragments = {
+    this._isSimpleNaming = false,
+  }) : _fragments = {
          for (final fragment
              in _definitions
                  .whereType<FragmentDefinitionNode>()

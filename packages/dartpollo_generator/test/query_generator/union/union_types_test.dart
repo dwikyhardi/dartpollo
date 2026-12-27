@@ -77,7 +77,7 @@ const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 // dart format off
-import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class SomeQuery$SomeObject$SomeUnion$TypeA extends SomeQuery$SomeObject$SomeUnion with EquatableMixin {SomeQuery$SomeObject$SomeUnion$TypeA();
+import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class SomeQuery$SomeObject$SomeUnion$TypeA extends SomeQuery$SomeObject$SomeUnion with Equatable {SomeQuery$SomeObject$SomeUnion$TypeA();
 
 factory SomeQuery$SomeObject$SomeUnion$TypeA.fromJson(Map<String, dynamic> json) => _$SomeQuery$SomeObject$SomeUnion$TypeAFromJson(json);
 
@@ -100,7 +100,7 @@ int? a;
 @override Map<String, dynamic> toJson() => _$SomeQuery$SomeObject$SomeUnion$TypeAToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class SomeQuery$SomeObject$SomeUnion$TypeB extends SomeQuery$SomeObject$SomeUnion with EquatableMixin {SomeQuery$SomeObject$SomeUnion$TypeB();
+@JsonSerializable(explicitToJson: true) class SomeQuery$SomeObject$SomeUnion$TypeB extends SomeQuery$SomeObject$SomeUnion with Equatable {SomeQuery$SomeObject$SomeUnion$TypeB();
 
 factory SomeQuery$SomeObject$SomeUnion$TypeB.fromJson(Map<String, dynamic> json) => _$SomeQuery$SomeObject$SomeUnion$TypeBFromJson(json);
 
@@ -125,7 +125,7 @@ int? b;
 @override Map<String, dynamic> toJson() => _$SomeQuery$SomeObject$SomeUnion$TypeBToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class SomeQuery$SomeObject$SomeUnion extends JsonSerializable with EquatableMixin {SomeQuery$SomeObject$SomeUnion();
+@JsonSerializable(explicitToJson: true) class SomeQuery$SomeObject$SomeUnion extends JsonSerializable with Equatable {SomeQuery$SomeObject$SomeUnion();
 
 factory SomeQuery$SomeObject$SomeUnion.fromJson(Map<String, dynamic> json) {switch (json['__typename'].toString()) {
       case r'TypeA':
@@ -151,7 +151,7 @@ factory SomeQuery$SomeObject$SomeUnion.fromJson(Map<String, dynamic> json) {swit
     return _$SomeQuery$SomeObject$SomeUnionToJson(this);
 }
 }
-@JsonSerializable(explicitToJson: true) class SomeQuery$SomeObject extends JsonSerializable with EquatableMixin {SomeQuery$SomeObject();
+@JsonSerializable(explicitToJson: true) class SomeQuery$SomeObject extends JsonSerializable with Equatable {SomeQuery$SomeObject();
 
 factory SomeQuery$SomeObject.fromJson(Map<String, dynamic> json) => _$SomeQuery$SomeObjectFromJson(json);
 

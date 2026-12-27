@@ -4,7 +4,7 @@
 
 This dartpollo example uses the [Pokémon GraphQL API](https://graphql-pokemon2.vercel.app).
 
-It needs Dart `^3.10.0` and a checkout of this repository. The override of the annotation package keeps all local packages on the same revision. The example calls a public endpoint. For tests that do not need a network, see the [developer guide package](../../../../docs/examples/developer-guide/).
+It needs Dart `^3.12.0` and a checkout of this repository. The override of the annotation package keeps all local packages on the same revision. The example calls a public endpoint. For tests that do not need a network, see the [developer guide package](../../../../docs/examples/developer-guide/).
 
 ## Setup
 
@@ -34,4 +34,3 @@ The example sends a simple query and a larger query with variables, and prints t
 
 - `schema_mapping` has one entry for each of `simple_query`, `big_query`, `fragment_query` and `fragments_glob`.
 - The top-level `fragments_glob` option finds the fragments that the queries share.
-- `optimize_document_nodes: false` keeps enum values and directives in the documents.

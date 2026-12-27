@@ -25,7 +25,6 @@ These options apply to the whole builder or to all schema mappings.
 | `schema_mapping` | list | `[]` | Builder | Connects schemas with operations. At least one mapping is required. |
 | `ignore_for_file` | list of `String` | `[]` | Generated files | Turns off these lint rules in the generated files. |
 | `convert_enum_to_string` | `bool` | `false` | All mappings | Generates strings instead of enums. |
-| `optimize_document_nodes` | `bool` | `false` | Documents | Keep false in `0.2.0` because of [document generation bugs](../generated-api/#documents-and-names). |
 
 <span class="filename">build.yaml</span>
 
@@ -33,7 +32,6 @@ These options apply to the whole builder or to all schema mappings.
 options:
   generate_helpers: false
   generate_queries: true
-  optimize_document_nodes: false
   schema_mapping:
     - schema: schema.graphql
       queries_glob: lib/graphql/viewer.graphql

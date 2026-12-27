@@ -154,10 +154,6 @@ const option = (page: Page, key: string) => page.locator(`[data-option=${key}]`)
 const changes: [string, (page: Page) => Promise<unknown>][] = [
   ['generate_helpers', (page) => option(page, 'generateHelpers').check()],
   ['generate_queries off', (page) => option(page, 'generateQueries').uncheck()],
-  ['optimize_document_nodes', async (page) => {
-    await option(page, 'generateHelpers').check();
-    await option(page, 'optimizeDocumentNodes').check();
-  }],
   ['convert_enum_to_string', (page) => option(page, 'convertEnumToString').check()],
   ['append_type_name', (page) => option(page, 'appendTypeName').check()],
   ['type_name_field', async (page) => {

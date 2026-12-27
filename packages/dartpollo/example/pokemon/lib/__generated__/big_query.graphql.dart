@@ -4,7 +4,7 @@
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 // dart format off
-import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part 'big_query.graphql.g.dart';@JsonSerializable(explicitToJson: true) class BigQuery$Query$Charmander extends JsonSerializable with EquatableMixin {BigQuery$Query$Charmander();
+import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part 'big_query.graphql.g.dart';@JsonSerializable(explicitToJson: true) class BigQuery$Query$Charmander extends JsonSerializable with Equatable {BigQuery$Query$Charmander();
 
 factory BigQuery$Query$Charmander.fromJson(Map<String, dynamic> json) => _$BigQuery$Query$CharmanderFromJson(json);
 
@@ -17,7 +17,7 @@ List<String?>? types;
 @override Map<String, dynamic> toJson() => _$BigQuery$Query$CharmanderToJson(this);
 
  }
-@JsonSerializable(explicitToJson: true) class BigQuery$Query$Pokemon$Evolutions extends JsonSerializable with EquatableMixin {BigQuery$Query$Pokemon$Evolutions();
+@JsonSerializable(explicitToJson: true) class BigQuery$Query$Pokemon$Evolutions extends JsonSerializable with Equatable {BigQuery$Query$Pokemon$Evolutions();
 
 factory BigQuery$Query$Pokemon$Evolutions.fromJson(Map<String, dynamic> json) => _$BigQuery$Query$Pokemon$EvolutionsFromJson(json);
 
@@ -30,7 +30,7 @@ String? name;
 @override Map<String, dynamic> toJson() => _$BigQuery$Query$Pokemon$EvolutionsToJson(this);
 
  }
-@JsonSerializable(explicitToJson: true) class BigQuery$Query$Pokemon extends JsonSerializable with EquatableMixin {BigQuery$Query$Pokemon();
+@JsonSerializable(explicitToJson: true) class BigQuery$Query$Pokemon extends JsonSerializable with Equatable {BigQuery$Query$Pokemon();
 
 factory BigQuery$Query$Pokemon.fromJson(Map<String, dynamic> json) => _$BigQuery$Query$PokemonFromJson(json);
 
@@ -47,7 +47,7 @@ List<BigQuery$Query$Pokemon$Evolutions?>? evolutions;
 @override Map<String, dynamic> toJson() => _$BigQuery$Query$PokemonToJson(this);
 
  }
-@JsonSerializable(explicitToJson: true) class BigQuery$Query extends JsonSerializable with EquatableMixin {BigQuery$Query();
+@JsonSerializable(explicitToJson: true) class BigQuery$Query extends JsonSerializable with Equatable {BigQuery$Query();
 
 factory BigQuery$Query.fromJson(Map<String, dynamic> json) => _$BigQuery$QueryFromJson(json);
 
@@ -60,7 +60,7 @@ List<BigQuery$Query$Pokemon?>? pokemons;
 @override Map<String, dynamic> toJson() => _$BigQuery$QueryToJson(this);
 
  }
-@JsonSerializable(explicitToJson: true) class BigQueryArguments extends JsonSerializable with EquatableMixin {BigQueryArguments({required this.quantity});
+@JsonSerializable(explicitToJson: true) class BigQueryArguments extends JsonSerializable with Equatable {BigQueryArguments({required this.quantity});
 
 factory BigQueryArguments.fromJson(Map<String, dynamic> json) => _$BigQueryArgumentsFromJson(json);
 
@@ -73,35 +73,7 @@ late int quantity;
  }
 final BIG_QUERY_QUERY_DOCUMENT_OPERATION_NAME = 'big_query';
 final BIG_QUERY_QUERY_DOCUMENT = 
-DocumentNodeHelpers.document([
-  DocumentNodeHelpers.operation(
-    OperationType.query,
-    'big_query',
-    variables: [
-      VariableDefinitionNode(
-        variable: DocumentNodeHelpers.variable('quantity'),
-        type: NamedTypeNode(name: NameNode(value: 'Int'), isNonNull: true),
-        defaultValue: DefaultValueNode(value: null),
-      ),
-    ],
-    selections: [
-      DocumentNodeHelpers.field('pokemon', alias: 'charmander', args: {'name': 'Charmander'}, selections: [
-        DocumentNodeHelpers.field('number'),
-        DocumentNodeHelpers.field('types'),
-      ]),
-      DocumentNodeHelpers.field('pokemons', args: {'first': DocumentNodeHelpers.variable('quantity')}, selections: [
-        DocumentNodeHelpers.field('number'),
-        DocumentNodeHelpers.field('name'),
-        DocumentNodeHelpers.field('types'),
-        DocumentNodeHelpers.field('evolutions', alias: 'evolutions', selections: [
-          DocumentNodeHelpers.field('number'),
-          DocumentNodeHelpers.field('name'),
-        ]),
-      ]),
-    ],
-  ),
-])
-
+DocumentNode(definitions: [OperationDefinitionNode(type: OperationType.query, name: NameNode(value: 'big_query'), variableDefinitions: [VariableDefinitionNode(variable: VariableNode(name: NameNode(value: 'quantity')), type: NamedTypeNode(name: NameNode(value: 'Int'), isNonNull: true, ), defaultValue: DefaultValueNode(value: null), directives: [], )], directives: [], selectionSet: SelectionSetNode(selections: [FieldNode(name: NameNode(value: 'pokemon'), alias: NameNode(value: 'charmander'), arguments: [ArgumentNode(name: NameNode(value: 'name'), value: StringValueNode(value: 'Charmander', isBlock: false, ), )], directives: [], selectionSet: SelectionSetNode(selections: [FieldNode(name: NameNode(value: 'number'), alias: null, arguments: [], directives: [], selectionSet: null, ), FieldNode(name: NameNode(value: 'types'), alias: null, arguments: [], directives: [], selectionSet: null, ), ]), ), FieldNode(name: NameNode(value: 'pokemons'), alias: null, arguments: [ArgumentNode(name: NameNode(value: 'first'), value: VariableNode(name: NameNode(value: 'quantity')), )], directives: [], selectionSet: SelectionSetNode(selections: [FieldNode(name: NameNode(value: 'number'), alias: null, arguments: [], directives: [], selectionSet: null, ), FieldNode(name: NameNode(value: 'name'), alias: null, arguments: [], directives: [], selectionSet: null, ), FieldNode(name: NameNode(value: 'types'), alias: null, arguments: [], directives: [], selectionSet: null, ), FieldNode(name: NameNode(value: 'evolutions'), alias: NameNode(value: 'evolutions'), arguments: [], directives: [], selectionSet: SelectionSetNode(selections: [FieldNode(name: NameNode(value: 'number'), alias: null, arguments: [], directives: [], selectionSet: null, ), FieldNode(name: NameNode(value: 'name'), alias: null, arguments: [], directives: [], selectionSet: null, ), ]), ), ]), ), ]), )])
 ;class BigQueryQuery extends GraphQLQuery<BigQuery$Query, BigQueryArguments> {BigQueryQuery({required this.variables});
 
 @override final DocumentNode document = BIG_QUERY_QUERY_DOCUMENT;

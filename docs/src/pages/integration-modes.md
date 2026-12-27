@@ -58,7 +58,6 @@ This mode generates no operation constants or argument classes. Your application
 options:
   generate_helpers: false
   generate_queries: true
-  optimize_document_nodes: false
 ```
 
 This mode generates operation documents and names:
@@ -69,8 +68,6 @@ This mode generates operation documents and names:
 final VIEWER_QUERY_DOCUMENT_OPERATION_NAME = 'Viewer';
 final VIEWER_QUERY_DOCUMENT = DocumentNode(/* generated AST */);
 ```
-
-Keep `optimize_document_nodes` false in `0.2.0`, because of the [document limitations](../reference/generated-api/#documents-and-names).
 
 The [`package:graphql` guide](../graphql-client/) shows how to use `document`, `operationName`, `parserFn` and typed variables.
 
@@ -97,4 +94,4 @@ The [Dartpollo client guide](../dartpollo-client/) has a complete program.
 
 ## Client compatibility
 
-Use only one runtime in a package. `graphql` 5.2.x requires `gql_dedupe_link` 2.x, and Dartpollo `0.2.0` requires 4.x, so pub cannot install both. The generator works with either client.
+One app normally needs only one client. Dartpollo `0.2.0` and older cannot be installed together with `graphql` 5.2.x, because `0.2.0` requires `gql_dedupe_link` 4.x and `graphql` requires 2.x. Later versions can be installed together with it. The generator works with either client.

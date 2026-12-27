@@ -63,7 +63,7 @@ const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';mixin MyFragmentMixin {
   String? s;
 int? i;
-}@JsonSerializable(explicitToJson: true) class SomeObject extends JsonSerializable with EquatableMixin,MyFragmentMixin {SomeObject();
+}@JsonSerializable(explicitToJson: true) class SomeObject extends JsonSerializable with Equatable,MyFragmentMixin {SomeObject();
 
 factory SomeObject.fromJson(Map<String, dynamic> json) => _$SomeObjectFromJson(json);
 
@@ -72,7 +72,7 @@ factory SomeObject.fromJson(Map<String, dynamic> json) => _$SomeObjectFromJson(j
 @override Map<String, dynamic> toJson() => _$SomeObjectToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class MoreData extends JsonSerializable with EquatableMixin {MoreData();
+@JsonSerializable(explicitToJson: true) class MoreData extends JsonSerializable with Equatable {MoreData();
 
 factory MoreData.fromJson(Map<String, dynamic> json) => _$MoreDataFromJson(json);
 
@@ -83,7 +83,7 @@ SomeObject? someObject;
 @override Map<String, dynamic> toJson() => _$MoreDataToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class SomeQuery$QueryResponse extends JsonSerializable with EquatableMixin {SomeQuery$QueryResponse();
+@JsonSerializable(explicitToJson: true) class SomeQuery$QueryResponse extends JsonSerializable with Equatable {SomeQuery$QueryResponse();
 
 factory SomeQuery$QueryResponse.fromJson(Map<String, dynamic> json) => _$SomeQuery$QueryResponseFromJson(json);
 

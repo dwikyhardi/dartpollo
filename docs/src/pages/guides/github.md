@@ -106,7 +106,7 @@ GitHub returns a union for search nodes. The generated code reads `__typename` t
 
 ## Execute with package:graphql
 
-For this alternative, follow the [`package:graphql` setup](../../graphql-client/) in a separate package. Generate the search operation with helpers disabled and import its generated library. Inside an async function:
+For this alternative, follow the [`package:graphql` setup](../../graphql-client/). Dartpollo `0.2.0` and older cannot be installed together with `graphql` 5.2.x, so use a separate package with those versions. Generate the search operation with helpers disabled and import its generated library. Inside an async function:
 
 <span class="filename">lib/graphql_client_example.dart</span>
 

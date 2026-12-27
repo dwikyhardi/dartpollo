@@ -18,7 +18,7 @@ This package is a Dart GraphQL client with an optional cache. It runs the typed 
 
 ## Installation
 
-These instructions are for the published version `0.2.0`, which needs Dart `^3.10.0`. Do not install this package and `graphql` 5.2.x in one package, because their link dependencies conflict. The [complete runtime guide](https://dwikyhardi.github.io/dartpollo/dartpollo-client/) shows the setup and a program that you can run. The snippets below are excerpts that use your own queries and values.
+These instructions are for the published version `0.2.0`, which needs Dart `^3.12.0`. The [complete runtime guide](https://dwikyhardi.github.io/dartpollo/dartpollo-client/) shows the setup and a program that you can run. The snippets below are excerpts that use your own queries and values.
 
 ```yaml
 dependencies:
@@ -317,7 +317,6 @@ targets:
       dartpollo_generator|dartpollo:  # Updated builder key
         options:
           generate_helpers: true
-          optimize_document_nodes: false
           schema_mapping:
             - schema: schema.graphql
               queries_glob: lib/graphql/viewer.graphql

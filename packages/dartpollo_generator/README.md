@@ -6,7 +6,7 @@ This package generates Dart types for responses and inputs, and operation docume
 
 ## Installation
 
-These instructions are for the published version `0.2.0`, which needs Dart `^3.10.0`. The [quickstart](https://dwikyhardi.github.io/dartpollo/getting-started/) shows every file and the expected output.
+These instructions are for the published version `0.2.0`, which needs Dart `^3.12.0`. The [quickstart](https://dwikyhardi.github.io/dartpollo/getting-started/) shows every file and the expected output.
 
 ```yaml
 dependencies:
@@ -39,7 +39,6 @@ targets:
         options:
           generate_helpers: false
           generate_queries: true
-          optimize_document_nodes: false
           schema_mapping:
             - schema: schema.graphql
               queries_glob: lib/graphql/viewer.graphql
@@ -70,7 +69,6 @@ Set the options in `build.yaml`, under the `dartpollo_generator|dartpollo` build
 | `schema_mapping` | `List<SchemaMap>` | `[]` | Which queries belong to which schema. See [Schema mapping](#schema-mapping-schemamap) |
 | `ignore_for_file` | `List<String>` | `[]` | Linter rules to ignore in generated files. The generator adds them as `// ignore_for_file:` comments |
 | `convert_enum_to_string` | `bool` | `false` | Convert GraphQL enums to plain `String` types instead of Dart enums |
-| `optimize_document_nodes` | `bool` | `false` | Keep this false in 0.2.0. Optimized output drops selection directives and changes inline enum literals to null. With `generate_helpers: false`, it also lacks an import |
 
 ### Schema mapping (`SchemaMap`)
 
@@ -145,7 +143,6 @@ targets:
         options:
           generate_helpers: false
           generate_queries: true
-          optimize_document_nodes: false
           convert_enum_to_string: false
           ignore_for_file:
             - must_be_immutable

@@ -92,7 +92,7 @@ const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 // dart format off
-import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class CamelCaseType extends JsonSerializable with EquatableMixin {CamelCaseType();
+import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class CamelCaseType extends JsonSerializable with Equatable {CamelCaseType();
 
 factory CamelCaseType.fromJson(Map<String, dynamic> json) => _$CamelCaseTypeFromJson(json);
 
@@ -103,7 +103,7 @@ String? s;
 @override Map<String, dynamic> toJson() => _$CamelCaseTypeToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class PascalCaseType extends JsonSerializable with EquatableMixin {PascalCaseType();
+@JsonSerializable(explicitToJson: true) class PascalCaseType extends JsonSerializable with Equatable {PascalCaseType();
 
 factory PascalCaseType.fromJson(Map<String, dynamic> json) => _$PascalCaseTypeFromJson(json);
 
@@ -114,7 +114,7 @@ String? s;
 @override Map<String, dynamic> toJson() => _$PascalCaseTypeToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class SnakeCaseType extends JsonSerializable with EquatableMixin {SnakeCaseType();
+@JsonSerializable(explicitToJson: true) class SnakeCaseType extends JsonSerializable with Equatable {SnakeCaseType();
 
 factory SnakeCaseType.fromJson(Map<String, dynamic> json) => _$SnakeCaseTypeFromJson(json);
 
@@ -125,7 +125,7 @@ String? s;
 @override Map<String, dynamic> toJson() => _$SnakeCaseTypeToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class ScreamingSnakeCaseType extends JsonSerializable with EquatableMixin {ScreamingSnakeCaseType();
+@JsonSerializable(explicitToJson: true) class ScreamingSnakeCaseType extends JsonSerializable with Equatable {ScreamingSnakeCaseType();
 
 factory ScreamingSnakeCaseType.fromJson(Map<String, dynamic> json) => _$ScreamingSnakeCaseTypeFromJson(json);
 
@@ -136,7 +136,7 @@ String? s;
 @override Map<String, dynamic> toJson() => _$ScreamingSnakeCaseTypeToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class SomeObject extends JsonSerializable with EquatableMixin {SomeObject();
+@JsonSerializable(explicitToJson: true) class SomeObject extends JsonSerializable with Equatable {SomeObject();
 
 factory SomeObject.fromJson(Map<String, dynamic> json) => _$SomeObjectFromJson(json);
 
@@ -155,7 +155,7 @@ CamelCaseType? camelCaseField;
 @override Map<String, dynamic> toJson() => _$SomeObjectToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class SomeQuery$Query extends JsonSerializable with EquatableMixin {SomeQuery$Query();
+@JsonSerializable(explicitToJson: true) class SomeQuery$Query extends JsonSerializable with Equatable {SomeQuery$Query();
 
 factory SomeQuery$Query.fromJson(Map<String, dynamic> json) => _$SomeQuery$QueryFromJson(json);
 
@@ -166,7 +166,7 @@ SomeObject? query;
 @override Map<String, dynamic> toJson() => _$SomeQuery$QueryToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class Input extends JsonSerializable with EquatableMixin {Input({this.camelCaseField, this.pascalCaseField, this.snakeCaseField, this.screamingSnakeCaseField, this.e, });
+@JsonSerializable(explicitToJson: true) class Input extends JsonSerializable with Equatable {Input({this.camelCaseField, this.pascalCaseField, this.snakeCaseField, this.screamingSnakeCaseField, this.e, });
 
 factory Input.fromJson(Map<String, dynamic> json) => _$InputFromJson(json);
 
@@ -185,7 +185,7 @@ CamelCaseTypeInput? camelCaseField;
 @override Map<String, dynamic> toJson() => _$InputToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class CamelCaseTypeInput extends JsonSerializable with EquatableMixin {CamelCaseTypeInput({this.s});
+@JsonSerializable(explicitToJson: true) class CamelCaseTypeInput extends JsonSerializable with Equatable {CamelCaseTypeInput({this.s});
 
 factory CamelCaseTypeInput.fromJson(Map<String, dynamic> json) => _$CamelCaseTypeInputFromJson(json);
 
@@ -196,7 +196,7 @@ String? s;
 @override Map<String, dynamic> toJson() => _$CamelCaseTypeInputToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class PascalCaseTypeInput extends JsonSerializable with EquatableMixin {PascalCaseTypeInput({this.s});
+@JsonSerializable(explicitToJson: true) class PascalCaseTypeInput extends JsonSerializable with Equatable {PascalCaseTypeInput({this.s});
 
 factory PascalCaseTypeInput.fromJson(Map<String, dynamic> json) => _$PascalCaseTypeInputFromJson(json);
 
@@ -207,7 +207,7 @@ String? s;
 @override Map<String, dynamic> toJson() => _$PascalCaseTypeInputToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class SnakeCaseTypeInput extends JsonSerializable with EquatableMixin {SnakeCaseTypeInput({this.s});
+@JsonSerializable(explicitToJson: true) class SnakeCaseTypeInput extends JsonSerializable with Equatable {SnakeCaseTypeInput({this.s});
 
 factory SnakeCaseTypeInput.fromJson(Map<String, dynamic> json) => _$SnakeCaseTypeInputFromJson(json);
 
@@ -218,7 +218,7 @@ String? s;
 @override Map<String, dynamic> toJson() => _$SnakeCaseTypeInputToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class ScreamingSnakeCaseTypeInput extends JsonSerializable with EquatableMixin {ScreamingSnakeCaseTypeInput({this.s});
+@JsonSerializable(explicitToJson: true) class ScreamingSnakeCaseTypeInput extends JsonSerializable with Equatable {ScreamingSnakeCaseTypeInput({this.s});
 
 factory ScreamingSnakeCaseTypeInput.fromJson(Map<String, dynamic> json) => _$ScreamingSnakeCaseTypeInputFromJson(json);
 
@@ -231,7 +231,7 @@ String? s;
 }
 enum MyEnum {
   @JsonValue('camelCase')camelCase, @JsonValue('PascalCase')pascalCase, @JsonValue('snake_case')snakeCase, @JsonValue('SCREAMING_SNAKE_CASE')screamingSnakeCase, @JsonValue('UNKNOWN')unknown, 
-}@JsonSerializable(explicitToJson: true) class SomeQueryArguments extends JsonSerializable with EquatableMixin {SomeQueryArguments({required this.filter});
+}@JsonSerializable(explicitToJson: true) class SomeQueryArguments extends JsonSerializable with Equatable {SomeQueryArguments({required this.filter});
 
 factory SomeQueryArguments.fromJson(Map<String, dynamic> json) => _$SomeQueryArgumentsFromJson(json);
 

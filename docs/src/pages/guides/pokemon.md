@@ -16,7 +16,7 @@ Generate and run typed Pokémon queries. The schema is in the repository, and th
 
 This tutorial runs `packages/dartpollo/example/pokemon` using the local Dartpollo packages.
 
-- Dart SDK `^3.10.0`
+- Dart SDK `^3.12.0`
 - A checkout of this repository
 - Network access to install packages and call the public Pokémon endpoint
 
@@ -45,7 +45,6 @@ query simple_query {
 
 ```yaml
 options:
-  optimize_document_nodes: false
   fragments_glob: graphql/**.fragment.graphql
   schema_mapping:
     - schema: pokemon.schema.graphql
@@ -59,8 +58,6 @@ options:
 ```
 
 All four mappings use the same schema and exact operation paths. The top-level `fragments_glob` makes the fragment files available to every mapping.
-
-Keep `optimize_document_nodes` false, because of the [document limitations](../../reference/generated-api/#documents-and-names).
 
 ## Install and generate
 

@@ -56,7 +56,7 @@ const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 // dart format off
-import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class ClientEventItem extends JsonSerializable with EquatableMixin {ClientEventItem();
+import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';@JsonSerializable(explicitToJson: true) class ClientEventItem extends JsonSerializable with Equatable {ClientEventItem();
 
 factory ClientEventItem.fromJson(Map<String, dynamic> json) => _$ClientEventItemFromJson(json);
 
@@ -67,7 +67,7 @@ late int type;
 @override Map<String, dynamic> toJson() => _$ClientEventItemToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class ClientEventPage extends JsonSerializable with EquatableMixin {ClientEventPage();
+@JsonSerializable(explicitToJson: true) class ClientEventPage extends JsonSerializable with Equatable {ClientEventPage();
 
 factory ClientEventPage.fromJson(Map<String, dynamic> json) => _$ClientEventPageFromJson(json);
 
@@ -78,7 +78,7 @@ late List<ClientEventItem> items;
 @override Map<String, dynamic> toJson() => _$ClientEventPageToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class ClientEventsData$Query extends JsonSerializable with EquatableMixin {ClientEventsData$Query();
+@JsonSerializable(explicitToJson: true) class ClientEventsData$Query extends JsonSerializable with Equatable {ClientEventsData$Query();
 
 factory ClientEventsData$Query.fromJson(Map<String, dynamic> json) => _$ClientEventsData$QueryFromJson(json);
 

@@ -137,6 +137,27 @@ jobs:
         run: dart test
         working-directory: docs/examples/developer-guide
 
+  # The GitHub example is not here, because its schema is not in the repository.
+  examples:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        example: [packages/dartpollo/example/pokemon, packages/dartpollo_mock/example]
+    defaults:
+      run:
+        working-directory: ${{ matrix.example }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
+        with:
+          sdk: 3.14.0
+      - run: dart pub get
+      - name: Generate the code again
+        run: dart run build_runner build --force-jit
+      - name: Check that the committed code is up to date
+        run: git diff --exit-code -- lib/__generated__
+
   lint:
     runs-on: ubuntu-latest
     steps:

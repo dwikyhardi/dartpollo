@@ -76,7 +76,7 @@ const generatedFile = r'''// GENERATED CODE - DO NOT MODIFY BY HAND
 import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part '**.graphql.g.dart';mixin UserFragMixin {
   late String id;
 late String username;
-}@JsonSerializable(explicitToJson: true) class Custom$Query$Node$User extends Custom$Query$Node with EquatableMixin,UserFragMixin {Custom$Query$Node$User();
+}@JsonSerializable(explicitToJson: true) class Custom$Query$Node$User extends Custom$Query$Node with Equatable,UserFragMixin {Custom$Query$Node$User();
 
 factory Custom$Query$Node$User.fromJson(Map<String, dynamic> json) => _$Custom$Query$Node$UserFromJson(json);
 
@@ -85,7 +85,7 @@ factory Custom$Query$Node$User.fromJson(Map<String, dynamic> json) => _$Custom$Q
 @override Map<String, dynamic> toJson() => _$Custom$Query$Node$UserToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class Custom$Query$Node$ChatMessage$User extends JsonSerializable with EquatableMixin,UserFragMixin {Custom$Query$Node$ChatMessage$User();
+@JsonSerializable(explicitToJson: true) class Custom$Query$Node$ChatMessage$User extends JsonSerializable with Equatable,UserFragMixin {Custom$Query$Node$ChatMessage$User();
 
 factory Custom$Query$Node$ChatMessage$User.fromJson(Map<String, dynamic> json) => _$Custom$Query$Node$ChatMessage$UserFromJson(json);
 
@@ -94,7 +94,7 @@ factory Custom$Query$Node$ChatMessage$User.fromJson(Map<String, dynamic> json) =
 @override Map<String, dynamic> toJson() => _$Custom$Query$Node$ChatMessage$UserToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class Custom$Query$Node$ChatMessage extends Custom$Query$Node with EquatableMixin {Custom$Query$Node$ChatMessage();
+@JsonSerializable(explicitToJson: true) class Custom$Query$Node$ChatMessage extends Custom$Query$Node with Equatable {Custom$Query$Node$ChatMessage();
 
 factory Custom$Query$Node$ChatMessage.fromJson(Map<String, dynamic> json) => _$Custom$Query$Node$ChatMessageFromJson(json);
 
@@ -107,7 +107,7 @@ late Custom$Query$Node$ChatMessage$User user;
 @override Map<String, dynamic> toJson() => _$Custom$Query$Node$ChatMessageToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class Custom$Query$Node extends JsonSerializable with EquatableMixin {Custom$Query$Node();
+@JsonSerializable(explicitToJson: true) class Custom$Query$Node extends JsonSerializable with Equatable {Custom$Query$Node();
 
 factory Custom$Query$Node.fromJson(Map<String, dynamic> json) {switch (json['__typename'].toString()) {
       case r'User':
@@ -135,7 +135,7 @@ late String id;
     return _$Custom$Query$NodeToJson(this);
 }
 }
-@JsonSerializable(explicitToJson: true) class Custom$Query extends JsonSerializable with EquatableMixin {Custom$Query();
+@JsonSerializable(explicitToJson: true) class Custom$Query extends JsonSerializable with Equatable {Custom$Query();
 
 factory Custom$Query.fromJson(Map<String, dynamic> json) => _$Custom$QueryFromJson(json);
 

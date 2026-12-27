@@ -4,7 +4,7 @@
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 // dart format off
-import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part 'search_repositories.graphql.g.dart';@JsonSerializable(explicitToJson: true) class SearchRepositories$Query$SearchResultItemConnection$SearchResultItem$Repository extends SearchRepositories$Query$SearchResultItemConnection$SearchResultItem with EquatableMixin {SearchRepositories$Query$SearchResultItemConnection$SearchResultItem$Repository();
+import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part 'search_repositories.graphql.g.dart';@JsonSerializable(explicitToJson: true) class SearchRepositories$Query$SearchResultItemConnection$SearchResultItem$Repository extends SearchRepositories$Query$SearchResultItemConnection$SearchResultItem with Equatable {SearchRepositories$Query$SearchResultItemConnection$SearchResultItem$Repository();
 
 factory SearchRepositories$Query$SearchResultItemConnection$SearchResultItem$Repository.fromJson(Map<String, dynamic> json) => _$SearchRepositories$Query$SearchResultItemConnection$SearchResultItem$RepositoryFromJson(json);
 
@@ -15,7 +15,7 @@ late String name;
 @override Map<String, dynamic> toJson() => _$SearchRepositories$Query$SearchResultItemConnection$SearchResultItem$RepositoryToJson(this);
 
  }
-@JsonSerializable(explicitToJson: true) class SearchRepositories$Query$SearchResultItemConnection$SearchResultItem extends JsonSerializable with EquatableMixin {SearchRepositories$Query$SearchResultItemConnection$SearchResultItem();
+@JsonSerializable(explicitToJson: true) class SearchRepositories$Query$SearchResultItemConnection$SearchResultItem extends JsonSerializable with Equatable {SearchRepositories$Query$SearchResultItemConnection$SearchResultItem();
 
 factory SearchRepositories$Query$SearchResultItemConnection$SearchResultItem.fromJson(Map<String, dynamic> json) { switch (json['__typename'].toString()) {
       case r'Repository':
@@ -37,7 +37,7 @@ factory SearchRepositories$Query$SearchResultItemConnection$SearchResultItem.fro
     return _$SearchRepositories$Query$SearchResultItemConnection$SearchResultItemToJson(this);
  } 
  }
-@JsonSerializable(explicitToJson: true) class SearchRepositories$Query$SearchResultItemConnection extends JsonSerializable with EquatableMixin {SearchRepositories$Query$SearchResultItemConnection();
+@JsonSerializable(explicitToJson: true) class SearchRepositories$Query$SearchResultItemConnection extends JsonSerializable with Equatable {SearchRepositories$Query$SearchResultItemConnection();
 
 factory SearchRepositories$Query$SearchResultItemConnection.fromJson(Map<String, dynamic> json) => _$SearchRepositories$Query$SearchResultItemConnectionFromJson(json);
 
@@ -48,7 +48,7 @@ List<SearchRepositories$Query$SearchResultItemConnection$SearchResultItem?>? nod
 @override Map<String, dynamic> toJson() => _$SearchRepositories$Query$SearchResultItemConnectionToJson(this);
 
  }
-@JsonSerializable(explicitToJson: true) class SearchRepositories$Query extends JsonSerializable with EquatableMixin {SearchRepositories$Query();
+@JsonSerializable(explicitToJson: true) class SearchRepositories$Query extends JsonSerializable with Equatable {SearchRepositories$Query();
 
 factory SearchRepositories$Query.fromJson(Map<String, dynamic> json) => _$SearchRepositories$QueryFromJson(json);
 
@@ -59,7 +59,7 @@ late SearchRepositories$Query$SearchResultItemConnection search;
 @override Map<String, dynamic> toJson() => _$SearchRepositories$QueryToJson(this);
 
  }
-@JsonSerializable(explicitToJson: true) class SearchRepositoriesArguments extends JsonSerializable with EquatableMixin {SearchRepositoriesArguments({required this.query});
+@JsonSerializable(explicitToJson: true) class SearchRepositoriesArguments extends JsonSerializable with Equatable {SearchRepositoriesArguments({required this.query});
 
 factory SearchRepositoriesArguments.fromJson(Map<String, dynamic> json) => _$SearchRepositoriesArgumentsFromJson(json);
 

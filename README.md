@@ -17,7 +17,7 @@ Dartpollo generates typed Dart models and operation documents from local GraphQL
 
 The [complete quickstart](https://dwikyhardi.github.io/dartpollo/getting-started/) creates five files, generates the serializers and prints `octocat` without a token or a GraphQL server.
 
-The quickstart and the developer guide recipes are tested against the published `dartpollo_generator` `0.2.0`, which needs Dart `^3.10.0`.
+The quickstart and the developer guide recipes are tested against the published `dartpollo_generator` `0.2.0`, which needs Dart `^3.12.0`.
 
 ```yaml
 dependencies:
@@ -31,7 +31,7 @@ dev_dependencies:
   json_serializable: ^6.11.0
 ```
 
-In `build.yaml`, set `generate_helpers: false`, `generate_queries: true` and `optimize_document_nodes: false`. Give the exact path of each operation file, so that you know where the output goes. Then run:
+In `build.yaml`, set `generate_helpers: false` and `generate_queries: true`. Give the exact path of each operation file, so that you know where the output goes. Then run:
 
 ```bash
 dart pub get
@@ -39,7 +39,7 @@ dart run build_runner build
 dart run lib/main.dart
 ```
 
-Choose [package:graphql](https://dwikyhardi.github.io/dartpollo/graphql-client/) or the [Dartpollo runtime](https://dwikyhardi.github.io/dartpollo/dartpollo-client/) as your client. Do not install both in one package, because the documented versions have incompatible link dependencies. Create the Dartpollo client with `DartpolloClient(endpoint)` or `DartpolloClient.fromLink(link)`.
+Choose [package:graphql](https://dwikyhardi.github.io/dartpollo/graphql-client/) or the [Dartpollo runtime](https://dwikyhardi.github.io/dartpollo/dartpollo-client/) as your client. One app normally needs only one client. Create the Dartpollo client with `DartpolloClient(endpoint)` or `DartpolloClient.fromLink(link)`.
 
 ## Examples and maintenance
 
@@ -51,7 +51,7 @@ Choose [package:graphql](https://dwikyhardi.github.io/dartpollo/graphql-client/)
 
 ## Development
 
-The root workspace requires Dart `^3.12.1`, and CI uses Dart 3.14.0. The published packages declare `^3.10.0`. Pub selects dependencies that work with the installed SDK.
+The root workspace requires Dart `^3.12.1`, and CI uses Dart 3.14.0. The published packages declare `^3.12.0`. Pub selects dependencies that work with the installed SDK.
 
 ```bash
 dart pub get

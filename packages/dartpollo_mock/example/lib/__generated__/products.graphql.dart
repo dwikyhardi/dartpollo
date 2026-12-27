@@ -5,7 +5,7 @@
 // ignore_for_file: must_be_immutable
 
 // dart format off
-import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part 'products.graphql.g.dart';@JsonSerializable(explicitToJson: true) class Products$Query$Product extends JsonSerializable with EquatableMixin {Products$Query$Product();
+import 'package:dartpollo/dartpollo.dart';import 'package:equatable/equatable.dart';import 'package:gql/ast.dart';import 'package:json_annotation/json_annotation.dart';part 'products.graphql.g.dart';@JsonSerializable(explicitToJson: true) class Products$Query$Product extends JsonSerializable with Equatable {Products$Query$Product();
 
 factory Products$Query$Product.fromJson(Map<String, dynamic> json) => _$Products$Query$ProductFromJson(json);
 
@@ -22,7 +22,7 @@ late double price;
 @override Map<String, dynamic> toJson() => _$Products$Query$ProductToJson(this);
 
 }
-@JsonSerializable(explicitToJson: true) class Products$Query extends JsonSerializable with EquatableMixin {Products$Query();
+@JsonSerializable(explicitToJson: true) class Products$Query extends JsonSerializable with Equatable {Products$Query();
 
 factory Products$Query.fromJson(Map<String, dynamic> json) => _$Products$QueryFromJson(json);
 
@@ -35,7 +35,7 @@ late List<Products$Query$Product> products;
 }
 enum Stock {
   @JsonValue('AVAILABLE')available, @JsonValue('LOW')low, @JsonValue('SOLD_OUT')soldOut, @JsonValue('UNKNOWN')unknown, 
-}@JsonSerializable(explicitToJson: true) class ProductsArguments extends JsonSerializable with EquatableMixin {ProductsArguments({this.stock, this.limit, });
+}@JsonSerializable(explicitToJson: true) class ProductsArguments extends JsonSerializable with Equatable {ProductsArguments({this.stock, this.limit, });
 
 factory ProductsArguments.fromJson(Map<String, dynamic> json) => _$ProductsArgumentsFromJson(json);
 

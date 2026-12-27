@@ -1,5 +1,4 @@
 import 'package:dart_style/dart_style.dart';
-import 'package:dartpollo_annotation/schema/schema_options.dart';
 import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:dartpollo_generator/generator/data/enum_value_definition.dart';
 import 'package:dartpollo_generator/generator/print_helpers.dart';
@@ -215,7 +214,7 @@ void main() {
       expect(
         str,
         equalsFormattedCode('''@JsonSerializable(explicitToJson: true)
-class AClass extends JsonSerializable with EquatableMixin {
+class AClass extends JsonSerializable with Equatable {
   AClass();
 
   factory AClass.fromJson(Map<String, dynamic> json) => _\$AClassFromJson(json);
@@ -241,7 +240,7 @@ class AClass extends JsonSerializable with EquatableMixin {
       expect(
         str,
         equalsFormattedCode('''@JsonSerializable(explicitToJson: true)
-class AClass extends AnotherClass with EquatableMixin {
+class AClass extends AnotherClass with Equatable {
   AClass();
 
   factory AClass.fromJson(Map<String, dynamic> json) => _\$AClassFromJson(json);
@@ -273,7 +272,7 @@ class AClass extends AnotherClass with EquatableMixin {
         expect(
           str,
           equalsFormattedCode(r'''@JsonSerializable(explicitToJson: true)
-class AClass extends JsonSerializable with EquatableMixin {
+class AClass extends JsonSerializable with Equatable {
   AClass();
 
   factory AClass.fromJson(Map<String, dynamic> json) {
@@ -327,7 +326,7 @@ class AClass extends JsonSerializable with EquatableMixin {
       expect(
         str,
         equalsFormattedCode('''@JsonSerializable(explicitToJson: true)
-class AClass extends JsonSerializable with EquatableMixin {
+class AClass extends JsonSerializable with Equatable {
   AClass();
 
   factory AClass.fromJson(Map<String, dynamic> json) => _\$AClassFromJson(json);
@@ -379,7 +378,7 @@ class AClass extends JsonSerializable with EquatableMixin {
         expect(
           str,
           equalsFormattedCode('''@JsonSerializable(explicitToJson: true)
-class AClass extends JsonSerializable with EquatableMixin {
+class AClass extends JsonSerializable with Equatable {
   AClass();
 
   factory AClass.fromJson(Map<String, dynamic> json) => _\$AClassFromJson(json);
@@ -432,7 +431,7 @@ class AClass extends JsonSerializable with EquatableMixin {
         expect(
           str,
           equalsFormattedCode('''@JsonSerializable(explicitToJson: true)
-class AClass extends JsonSerializable with EquatableMixin, FragmentMixin {
+class AClass extends JsonSerializable with Equatable, FragmentMixin {
   AClass();
 
   factory AClass.fromJson(Map<String, dynamic> json) => _\$AClassFromJson(json);
@@ -471,7 +470,7 @@ class AClass extends JsonSerializable with EquatableMixin, FragmentMixin {
         expect(
           str,
           equalsFormattedCode('''@JsonSerializable(explicitToJson: true)
-class AClass extends JsonSerializable with EquatableMixin {
+class AClass extends JsonSerializable with Equatable {
   AClass({
     this.name,
     required this.anotherName,
@@ -500,7 +499,6 @@ class AClass extends JsonSerializable with EquatableMixin {
       expect(
         () => generateLibrarySpec(
           LibraryDefinition(basename: ''),
-          GeneratorOptions(),
         ),
         throwsA(const TypeMatcher<AssertionError>()),
       );
@@ -539,7 +537,6 @@ class AClass extends JsonSerializable with EquatableMixin {
         buffer,
         ignoreForFile,
         definition,
-        GeneratorOptions(),
       );
 
       expect(
@@ -569,7 +566,6 @@ part 'test_query.graphql.g.dart';
         buffer,
         ignoreForFile,
         definition,
-        GeneratorOptions(),
       );
 
       expect(
@@ -608,7 +604,6 @@ part 'test_query.graphql.g.dart';
         buffer,
         ignoreForFile,
         definition,
-        GeneratorOptions(),
       );
 
       expect(
@@ -675,7 +670,6 @@ class TestQueryQuery extends GraphQLQuery<TestQuery, JsonSerializable> {
           buffer,
           ignoreForFile,
           definition,
-          GeneratorOptions(),
         );
 
         expect(
@@ -730,7 +724,6 @@ final TEST_QUERY_QUERY_DOCUMENT = DocumentNode(definitions: [
         buffer,
         ignoreForFile,
         definition,
-        GeneratorOptions(),
       );
 
       expect(
@@ -747,7 +740,7 @@ import 'package:json_annotation/json_annotation.dart';
 part 'test_query.graphql.g.dart';
 
 @JsonSerializable(explicitToJson: true)
-class TestQueryArguments extends JsonSerializable with EquatableMixin {
+class TestQueryArguments extends JsonSerializable with Equatable {
   TestQueryArguments({this.name});
 
   factory TestQueryArguments.fromJson(Map<String, dynamic> json) =>
@@ -826,7 +819,6 @@ class TestQueryQuery extends GraphQLQuery<TestQuery, TestQueryArguments> {
         buffer,
         ignoreForFile,
         definition,
-        GeneratorOptions(),
       );
 
       expect(
@@ -842,7 +834,7 @@ import 'package:json_annotation/json_annotation.dart';
 part 'test_query.graphql.g.dart';
 
 @JsonSerializable(explicitToJson: true)
-class AClass extends JsonSerializable with EquatableMixin {
+class AClass extends JsonSerializable with Equatable {
   AClass();
 
   factory AClass.fromJson(Map<String, dynamic> json) => _\$AClassFromJson(json);
@@ -874,7 +866,6 @@ enum SomeEnum {
         buffer,
         ignoreForFile,
         definition,
-        GeneratorOptions(),
       );
 
       expect(
@@ -903,7 +894,6 @@ part 'test_query.graphql.g.dart';
           buffer,
           const <String>[],
           LibraryDefinition(basename: r'test_query.graphql'),
-          GeneratorOptions(),
         );
 
         final output = buffer.toString();

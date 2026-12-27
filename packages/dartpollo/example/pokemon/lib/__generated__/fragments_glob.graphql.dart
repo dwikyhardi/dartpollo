@@ -14,7 +14,7 @@ PokemonMixin$PokemonAttack? attacks;
   List<PokemonAttackMixin$Attack?>? special;
 }mixin AttackMixin {
   String? name;
-}@JsonSerializable(explicitToJson: true) class FragmentsGlob$Query$Pokemon$Pokemon extends JsonSerializable with EquatableMixin,PokemonMixin {FragmentsGlob$Query$Pokemon$Pokemon();
+}@JsonSerializable(explicitToJson: true) class FragmentsGlob$Query$Pokemon$Pokemon extends JsonSerializable with Equatable,PokemonMixin {FragmentsGlob$Query$Pokemon$Pokemon();
 
 factory FragmentsGlob$Query$Pokemon$Pokemon.fromJson(Map<String, dynamic> json) => _$FragmentsGlob$Query$Pokemon$PokemonFromJson(json);
 
@@ -23,7 +23,7 @@ factory FragmentsGlob$Query$Pokemon$Pokemon.fromJson(Map<String, dynamic> json) 
 @override Map<String, dynamic> toJson() => _$FragmentsGlob$Query$Pokemon$PokemonToJson(this);
 
  }
-@JsonSerializable(explicitToJson: true) class FragmentsGlob$Query$Pokemon extends JsonSerializable with EquatableMixin,PokemonMixin {FragmentsGlob$Query$Pokemon();
+@JsonSerializable(explicitToJson: true) class FragmentsGlob$Query$Pokemon extends JsonSerializable with Equatable,PokemonMixin {FragmentsGlob$Query$Pokemon();
 
 factory FragmentsGlob$Query$Pokemon.fromJson(Map<String, dynamic> json) => _$FragmentsGlob$Query$PokemonFromJson(json);
 
@@ -34,7 +34,7 @@ List<FragmentsGlob$Query$Pokemon$Pokemon?>? evolutions;
 @override Map<String, dynamic> toJson() => _$FragmentsGlob$Query$PokemonToJson(this);
 
  }
-@JsonSerializable(explicitToJson: true) class FragmentsGlob$Query extends JsonSerializable with EquatableMixin {FragmentsGlob$Query();
+@JsonSerializable(explicitToJson: true) class FragmentsGlob$Query extends JsonSerializable with Equatable {FragmentsGlob$Query();
 
 factory FragmentsGlob$Query.fromJson(Map<String, dynamic> json) => _$FragmentsGlob$QueryFromJson(json);
 
@@ -45,7 +45,7 @@ FragmentsGlob$Query$Pokemon? pokemon;
 @override Map<String, dynamic> toJson() => _$FragmentsGlob$QueryToJson(this);
 
  }
-@JsonSerializable(explicitToJson: true) class PokemonMixin$PokemonDimension extends JsonSerializable with EquatableMixin,WeightMixin {PokemonMixin$PokemonDimension();
+@JsonSerializable(explicitToJson: true) class PokemonMixin$PokemonDimension extends JsonSerializable with Equatable,WeightMixin {PokemonMixin$PokemonDimension();
 
 factory PokemonMixin$PokemonDimension.fromJson(Map<String, dynamic> json) => _$PokemonMixin$PokemonDimensionFromJson(json);
 
@@ -54,7 +54,7 @@ factory PokemonMixin$PokemonDimension.fromJson(Map<String, dynamic> json) => _$P
 @override Map<String, dynamic> toJson() => _$PokemonMixin$PokemonDimensionToJson(this);
 
  }
-@JsonSerializable(explicitToJson: true) class PokemonMixin$PokemonAttack extends JsonSerializable with EquatableMixin,PokemonAttackMixin {PokemonMixin$PokemonAttack();
+@JsonSerializable(explicitToJson: true) class PokemonMixin$PokemonAttack extends JsonSerializable with Equatable,PokemonAttackMixin {PokemonMixin$PokemonAttack();
 
 factory PokemonMixin$PokemonAttack.fromJson(Map<String, dynamic> json) => _$PokemonMixin$PokemonAttackFromJson(json);
 
@@ -63,7 +63,7 @@ factory PokemonMixin$PokemonAttack.fromJson(Map<String, dynamic> json) => _$Poke
 @override Map<String, dynamic> toJson() => _$PokemonMixin$PokemonAttackToJson(this);
 
  }
-@JsonSerializable(explicitToJson: true) class PokemonAttackMixin$Attack extends JsonSerializable with EquatableMixin,AttackMixin {PokemonAttackMixin$Attack();
+@JsonSerializable(explicitToJson: true) class PokemonAttackMixin$Attack extends JsonSerializable with Equatable,AttackMixin {PokemonAttackMixin$Attack();
 
 factory PokemonAttackMixin$Attack.fromJson(Map<String, dynamic> json) => _$PokemonAttackMixin$AttackFromJson(json);
 
@@ -74,57 +74,7 @@ factory PokemonAttackMixin$Attack.fromJson(Map<String, dynamic> json) => _$Pokem
  }
 final FRAGMENTS_GLOB_QUERY_DOCUMENT_OPERATION_NAME = 'fragments_glob';
 final FRAGMENTS_GLOB_QUERY_DOCUMENT = 
-DocumentNodeHelpers.document([
-  DocumentNodeHelpers.operation(
-    OperationType.query,
-    'fragments_glob',
-    selections: [
-      DocumentNodeHelpers.field('pokemon', args: {'name': 'Pikachu'}, selections: [
-        DocumentNodeHelpers.fragmentSpread('Pokemon'),
-        DocumentNodeHelpers.field('evolutions', selections: [
-          DocumentNodeHelpers.fragmentSpread('Pokemon'),
-        ]),
-      ]),
-    ],
-  ),
-  DocumentNodeHelpers.fragmentDefinition(
-    'Pokemon',
-    'Pokemon',
-    selections: [
-      DocumentNodeHelpers.field('id'),
-      DocumentNodeHelpers.field('weight', selections: [
-        DocumentNodeHelpers.fragmentSpread('weight'),
-      ]),
-      DocumentNodeHelpers.field('attacks', selections: [
-        DocumentNodeHelpers.fragmentSpread('pokemonAttack'),
-      ]),
-    ],
-  ),
-  DocumentNodeHelpers.fragmentDefinition(
-    'weight',
-    'PokemonDimension',
-    selections: [
-      DocumentNodeHelpers.field('minimum'),
-    ],
-  ),
-  DocumentNodeHelpers.fragmentDefinition(
-    'pokemonAttack',
-    'PokemonAttack',
-    selections: [
-      DocumentNodeHelpers.field('special', selections: [
-        DocumentNodeHelpers.fragmentSpread('attack'),
-      ]),
-    ],
-  ),
-  DocumentNodeHelpers.fragmentDefinition(
-    'attack',
-    'Attack',
-    selections: [
-      DocumentNodeHelpers.field('name'),
-    ],
-  ),
-])
-
+DocumentNode(definitions: [OperationDefinitionNode(type: OperationType.query, name: NameNode(value: 'fragments_glob'), variableDefinitions: [], directives: [], selectionSet: SelectionSetNode(selections: [FieldNode(name: NameNode(value: 'pokemon'), alias: null, arguments: [ArgumentNode(name: NameNode(value: 'name'), value: StringValueNode(value: 'Pikachu', isBlock: false, ), )], directives: [], selectionSet: SelectionSetNode(selections: [FragmentSpreadNode(name: NameNode(value: 'Pokemon'), directives: [], ), FieldNode(name: NameNode(value: 'evolutions'), alias: null, arguments: [], directives: [], selectionSet: SelectionSetNode(selections: [FragmentSpreadNode(name: NameNode(value: 'Pokemon'), directives: [], )]), ), ]), )]), ), FragmentDefinitionNode(name: NameNode(value: 'Pokemon'), typeCondition: TypeConditionNode(on: NamedTypeNode(name: NameNode(value: 'Pokemon'), isNonNull: false, )), directives: [], selectionSet: SelectionSetNode(selections: [FieldNode(name: NameNode(value: 'id'), alias: null, arguments: [], directives: [], selectionSet: null, ), FieldNode(name: NameNode(value: 'weight'), alias: null, arguments: [], directives: [], selectionSet: SelectionSetNode(selections: [FragmentSpreadNode(name: NameNode(value: 'weight'), directives: [], )]), ), FieldNode(name: NameNode(value: 'attacks'), alias: null, arguments: [], directives: [], selectionSet: SelectionSetNode(selections: [FragmentSpreadNode(name: NameNode(value: 'pokemonAttack'), directives: [], )]), ), ]), ), FragmentDefinitionNode(name: NameNode(value: 'weight'), typeCondition: TypeConditionNode(on: NamedTypeNode(name: NameNode(value: 'PokemonDimension'), isNonNull: false, )), directives: [], selectionSet: SelectionSetNode(selections: [FieldNode(name: NameNode(value: 'minimum'), alias: null, arguments: [], directives: [], selectionSet: null, )]), ), FragmentDefinitionNode(name: NameNode(value: 'pokemonAttack'), typeCondition: TypeConditionNode(on: NamedTypeNode(name: NameNode(value: 'PokemonAttack'), isNonNull: false, )), directives: [], selectionSet: SelectionSetNode(selections: [FieldNode(name: NameNode(value: 'special'), alias: null, arguments: [], directives: [], selectionSet: SelectionSetNode(selections: [FragmentSpreadNode(name: NameNode(value: 'attack'), directives: [], )]), )]), ), FragmentDefinitionNode(name: NameNode(value: 'attack'), typeCondition: TypeConditionNode(on: NamedTypeNode(name: NameNode(value: 'Attack'), isNonNull: false, )), directives: [], selectionSet: SelectionSetNode(selections: [FieldNode(name: NameNode(value: 'name'), alias: null, arguments: [], directives: [], selectionSet: null, )]), ), ])
 ;class FragmentsGlobQuery extends GraphQLQuery<FragmentsGlob$Query, JsonSerializable> {FragmentsGlobQuery();
 
 @override final DocumentNode document = FRAGMENTS_GLOB_QUERY_DOCUMENT;

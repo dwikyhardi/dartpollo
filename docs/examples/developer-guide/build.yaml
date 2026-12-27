@@ -10,7 +10,6 @@ targets:
         options:
           generate_helpers: false
           generate_queries: true
-          optimize_document_nodes: false
           # Generated response/argument models have mutable fields with Equatable.
           ignore_for_file:
             - must_be_immutable

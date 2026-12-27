@@ -96,11 +96,9 @@ class DartpolloCachedClient {
   /// You must provide the [cacheLink] separately for cache management methods to work.
   DartpolloCachedClient.fromLink(
     Link link, {
-    required CacheLink cacheLink,
-    DioLink? dioLink,
-  }) : _client = DartpolloClient.fromLink(link),
-       _cacheLink = cacheLink,
-       _dioLink = dioLink;
+    required this._cacheLink,
+    this._dioLink,
+  }) : _client = DartpolloClient.fromLink(link);
 
   final DartpolloClient _client;
   final CacheLink _cacheLink;

@@ -13,7 +13,7 @@ topics:
   - codegen
 
 environment:
-  sdk: ^3.10.0
+  sdk: ^3.12.0
 
 resolution: workspace
 
@@ -23,11 +23,11 @@ dependencies:
   dartpollo_annotation: ^0.2.0
   dio: ^5.9.2
   gql: ^1.0.1
-  gql_dedupe_link: ^4.0.0
+  gql_dedupe_link: ">=2.0.3 <5.0.0"
   gql_dio_link: ^2.0.0
   gql_exec: ^1.1.0
   gql_link: ^1.1.0
-  hive_ce: ^2.19.3
+  hive_ce: ^2.26.4
   json_annotation: ^4.12.0
 
 dev_dependencies:

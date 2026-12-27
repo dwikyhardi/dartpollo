@@ -14,7 +14,7 @@ Execute generated query helpers with the optional Dartpollo HTTP client.
 
 ## Install
 
-Start with [Getting started](../getting-started/), then add `dartpollo` as shown below. Do not add `graphql` 5.2.x to the same package, because the [link dependencies conflict](../integration-modes/#client-compatibility).
+Start with [Getting started](../getting-started/), then add `dartpollo` as shown below. Dartpollo `0.2.0` and older cannot be installed together with `graphql` 5.2.x. Later versions can. See [client compatibility](../integration-modes/#client-compatibility).
 
 <span class="filename">pubspec.yaml</span>
 
@@ -31,7 +31,7 @@ dev_dependencies:
   json_serializable: ^6.11.0
 ```
 
-In the `build.yaml` of the quickstart, change `generate_helpers` to `true`. Keep `generate_queries: true` and `optimize_document_nodes: false`. Run `dart pub get` and `dart run build_runner build` again to generate `ViewerQuery`.
+In the `build.yaml` of the quickstart, change `generate_helpers` to `true`. Keep `generate_queries: true`. Run `dart pub get` and `dart run build_runner build` again to generate `ViewerQuery`.
 
 ## Create and execute
 

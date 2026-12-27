@@ -1,6 +1,5 @@
 import 'package:code_builder/code_builder.dart';
 import 'package:collection/collection.dart' show IterableExtension;
-import 'package:dartpollo_annotation/schema/schema_options.dart';
 import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:dartpollo_generator/generator/data/enum_value_definition.dart';
 import 'package:dartpollo_generator/generator/errors.dart';
@@ -164,7 +163,7 @@ Spec classDefinitionToSpec(
       )
       ..name = definition.name.namePrintable
       ..mixins.addAll([
-        refer('EquatableMixin'),
+        refer('Equatable'),
         ...definition.mixins.map((i) => refer(i.namePrintable)),
       ])
       ..methods.addAll([
@@ -314,7 +313,7 @@ Spec generateArgumentClassSpec(QueryDefinition definition, {String? name}) {
         }),
       ),
     )
-    ..mixins.add(refer('EquatableMixin'))
+    ..mixins.add(refer('Equatable'))
     ..methods.add(
       _propsMethod(definition.inputs.map((input) => input.name.namePrintable)),
     )
@@ -332,215 +331,6 @@ Spec generateArgumentClassSpec(QueryDefinition definition, {String? name}) {
   return classBuilder.build();
 }
 
-/// Generates TypeNode code for variable definitions.
-String _generateTypeNodeCode(TypeNode type) {
-  if (type is NamedTypeNode) {
-    return "NamedTypeNode(name: NameNode(value: '${type.name.value}'), isNonNull: ${type.isNonNull})";
-  }
-  final list = type as ListTypeNode;
-  return 'ListTypeNode(type: ${_generateTypeNodeCode(list.type)}, isNonNull: ${list.isNonNull})';
-}
-
-/// Generates optimized DocumentNode code using template-based helpers.
-String _generateOptimizedDocumentNode(DocumentNode document) {
-  final buffer = StringBuffer()..writeln('DocumentNodeHelpers.document([');
-
-  void writeSelections(SelectionSetNode selectionSet) {
-    if (selectionSet.selections.isEmpty) return;
-    buffer.writeln('    selections: [');
-    for (final selection in selectionSet.selections) {
-      _writeOptimizedSelection(buffer, selection, 6);
-    }
-    buffer.writeln('    ],');
-  }
-
-  for (final definition in document.definitions) {
-    if (definition is FragmentDefinitionNode) {
-      buffer
-        ..writeln('  DocumentNodeHelpers.fragmentDefinition(')
-        ..writeln("    '${definition.name.value}',")
-        ..writeln("    '${definition.typeCondition.on.name.value}',");
-
-      writeSelections(definition.selectionSet);
-
-      buffer.writeln('  ),');
-    } else if (definition is OperationDefinitionNode) {
-      buffer
-        ..writeln('  DocumentNodeHelpers.operation(')
-        ..writeln('    OperationType.${definition.type.name},')
-        ..writeln("    '${definition.name?.value ?? ''}',");
-
-      if (definition.variableDefinitions.isNotEmpty) {
-        buffer.writeln('    variables: [');
-        for (final varDef in definition.variableDefinitions) {
-          buffer
-            ..writeln('      VariableDefinitionNode(')
-            ..writeln(
-              '        variable: DocumentNodeHelpers.variable(\'${varDef.variable.name.value}\'),',
-            )
-            ..writeln(
-              '        type: ${_generateTypeNodeCode(varDef.type)},',
-            )
-            // gql's printer crashes when defaultValue is null.
-            ..writeln(
-              '        defaultValue: ${_generateDefaultValueCode(varDef.defaultValue ?? const DefaultValueNode(value: null))},',
-            )
-            ..writeln('      ),');
-        }
-        buffer.writeln('    ],');
-      }
-
-      writeSelections(definition.selectionSet);
-
-      buffer.writeln('  ),');
-    }
-  }
-
-  buffer.writeln('])');
-  return buffer.toString();
-}
-
-/// Generates code for a DefaultValueNode.
-String _generateDefaultValueCode(DefaultValueNode defaultValue) {
-  if (defaultValue.value == null) {
-    return 'DefaultValueNode(value: null)';
-  }
-  return 'DefaultValueNode(value: ${_valueNodeToAstCode(defaultValue.value!)})';
-}
-
-/// Converts a ValueNode into proper gql AST constructor code for defaults.
-String _valueNodeToAstCode(ValueNode value) {
-  if (value is StringValueNode) {
-    // A block string would be printed with new indentation, which changes it.
-    return 'StringValueNode(value: '
-        '${dartStringLiteral(graphqlStringContent(value.value))}, '
-        'isBlock: false)';
-  }
-  if (value is IntValueNode) {
-    return "IntValueNode(value: '${value.value}')";
-  }
-  if (value is FloatValueNode) {
-    return "FloatValueNode(value: '${value.value}')";
-  }
-  if (value is BooleanValueNode) {
-    return 'BooleanValueNode(value: ${value.value})';
-  }
-  if (value is NullValueNode) {
-    return 'NullValueNode()';
-  }
-  if (value is EnumValueNode) {
-    return "EnumValueNode(name: NameNode(value: '${value.name.value}'))";
-  }
-  if (value is VariableNode) {
-    return "VariableNode(name: NameNode(value: '${value.name.value}'))";
-  }
-  if (value is ListValueNode) {
-    final items = value.values.map(_valueNodeToAstCode).join(', ');
-    return 'ListValueNode(values: [$items])';
-  }
-  if (value is ObjectValueNode) {
-    final fields = value.fields
-        .map(
-          (f) =>
-              "ObjectFieldNode(name: NameNode(value: '${f.name.value}'), value: ${_valueNodeToAstCode(f.value)})",
-        )
-        .join(', ');
-    return 'ObjectValueNode(fields: [$fields])';
-  }
-  // Fallback: emit a NullValueNode to keep types correct
-  return 'NullValueNode()';
-}
-
-/// Writes an optimized selection (field, fragment, etc.) to the buffer.
-void _writeOptimizedSelection(
-  StringBuffer buffer,
-  SelectionNode selection,
-  int indent,
-) {
-  final indentStr = ' ' * indent;
-
-  void writeNested(SelectionSetNode? selectionSet) {
-    if (selectionSet == null || selectionSet.selections.isEmpty) return;
-    buffer.writeln(', selections: [');
-    for (final nestedSelection in selectionSet.selections) {
-      _writeOptimizedSelection(buffer, nestedSelection, indent + 2);
-    }
-    buffer.write('$indentStr]');
-  }
-
-  if (selection is FieldNode) {
-    buffer.write(
-      '${indentStr}DocumentNodeHelpers.field(\'${selection.name.value}\'',
-    );
-
-    if (selection.alias != null) {
-      buffer.write(', alias: \'${selection.alias!.value}\'');
-    }
-
-    if (selection.arguments.isNotEmpty) {
-      buffer.write(', args: {');
-      for (var i = 0; i < selection.arguments.length; i++) {
-        final arg = selection.arguments[i];
-        if (i > 0) buffer.write(', ');
-        buffer.write('\'${arg.name.value}\': ${_valueNodeToString(arg.value)}');
-      }
-      buffer.write('}');
-    }
-
-    writeNested(selection.selectionSet);
-
-    buffer.writeln('),');
-  } else if (selection is FragmentSpreadNode) {
-    buffer.writeln(
-      '${indentStr}DocumentNodeHelpers.fragmentSpread(\'${selection.name.value}\'),',
-    );
-  } else if (selection is InlineFragmentNode) {
-    final typeName = selection.typeCondition?.on.name.value ?? '';
-    buffer.write(
-      '${indentStr}DocumentNodeHelpers.inlineFragment(\'$typeName\'',
-    );
-
-    writeNested(selection.selectionSet);
-
-    buffer.writeln('),');
-  }
-}
-
-/// Converts a ValueNode to its string representation for code generation.
-String _valueNodeToString(ValueNode value) {
-  if (value is StringValueNode) {
-    return dartStringLiteral(graphqlStringContent(value.value));
-  }
-  if (value is IntValueNode) {
-    return value.value;
-  }
-  if (value is FloatValueNode) {
-    return value.value;
-  }
-  if (value is BooleanValueNode) {
-    return value.value.toString();
-  }
-  if (value is NullValueNode) {
-    return 'null';
-  }
-  if (value is VariableNode) {
-    return "DocumentNodeHelpers.variable('${value.name.value}')";
-  }
-  if (value is ListValueNode) {
-    final items = value.values.map(_valueNodeToString).join(', ');
-    return '[$items]';
-  }
-  if (value is ObjectValueNode) {
-    final fields = value.fields
-        .map((f) => "'${f.name.value}': ${_valueNodeToString(f.value)}")
-        .join(', ');
-    // Without fields, Dart infers a map with dynamic keys.
-    return fields.isEmpty ? '<String, dynamic>{}' : '{$fields}';
-  }
-
-  return 'null'; // Fallback for unsupported types
-}
-
 /// Text nodes that gql prints as the same text, written as Dart by
 /// `gql_code_builder`, which uses `literalString`.
 class _EscapeStrings extends TransformingVisitor {
@@ -552,10 +342,7 @@ class _EscapeStrings extends TransformingVisitor {
   );
 }
 
-Spec generateQuerySpec(
-  QueryDefinition definition, {
-  bool optimizeDocumentNodes = false,
-}) {
+Spec generateQuerySpec(QueryDefinition definition) {
   return Block(
     (b) => b
       ..statements.addAll([
@@ -563,11 +350,7 @@ Spec generateQuerySpec(
           "final ${definition.documentOperationName.constantCase} = '${definition.operationName}';",
         ),
         Code('final ${definition.documentName.constantCase} = '),
-        optimizeDocumentNodes
-            ? Code(_generateOptimizedDocumentNode(definition.document))
-            : dart
-                  .fromNode(transform(definition.document, [_EscapeStrings()]))
-                  .code,
+        dart.fromNode(transform(definition.document, [_EscapeStrings()])).code,
         const Code(';'),
       ]),
   );
@@ -665,10 +448,7 @@ Spec generateQueryClassSpec(
 
 /// Gathers and generates a [Spec] of a whole query/mutation and its
 /// dependencies into a single library file.
-Spec generateLibrarySpec(
-  LibraryDefinition definition,
-  GeneratorOptions options,
-) {
+Spec generateLibrarySpec(LibraryDefinition definition) {
   final importDirectives = [
     Directive.import('package:json_annotation/json_annotation.dart'),
     Directive.import('package:gql/ast.dart'),
@@ -712,12 +492,7 @@ Spec generateLibrarySpec(
         );
       }
 
-      bodyDirectives.add(
-        generateQuerySpec(
-          queryDef,
-          optimizeDocumentNodes: options.optimizeDocumentNodes,
-        ),
-      );
+      bodyDirectives.add(generateQuerySpec(queryDef));
     }
 
     if (queryDef.generateHelpers) {
@@ -754,7 +529,6 @@ void writeLibraryDefinitionToBuffer(
   StringBuffer buffer,
   List<String> ignoreForFile,
   LibraryDefinition definition,
-  GeneratorOptions options,
 ) {
   buffer
     ..writeln('// GENERATED CODE - DO NOT MODIFY BY HAND')
@@ -769,7 +543,7 @@ void writeLibraryDefinitionToBuffer(
   buffer
     ..write('\n')
     ..writeln('// dart format off')
-    ..write(specToString(generateLibrarySpec(definition, options)));
+    ..write(specToString(generateLibrarySpec(definition)));
 }
 
 /// The default set of analyzer/lint rules ignored in every generated file.

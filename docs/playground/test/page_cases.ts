@@ -22,7 +22,6 @@ const changes: [string, Partial<Options>][] = [
   ['generate_helpers', { generateHelpers: true }],
   ['generate_helpers off', { generateHelpers: false }],
   ['generate_queries off', { generateHelpers: false, generateQueries: false }],
-  ['optimize_document_nodes', { generateHelpers: true, optimizeDocumentNodes: true }],
   ['convert_enum_to_string', { convertEnumToString: true }],
   ['append_type_name', { appendTypeName: true }],
   ['type_name_field', { appendTypeName: true, typeNameField: 'id' }],

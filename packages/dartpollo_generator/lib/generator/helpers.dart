@@ -94,9 +94,12 @@ String normalizeName(String name) {
 }
 
 /// [name] for a type. `Function` is the only name in Pascal case that Dart does
-/// not allow. It is fine as a part of a longer name.
-String escapeTypeName(String name) =>
-    name.replaceFirst(RegExp(r'^Function(?=\??$)'), r'Kw$Function');
+/// not allow, and `Equatable` is the mixin of the generated classes. Both are
+/// fine as a part of a longer name.
+String escapeTypeName(String name) => name.replaceFirstMapped(
+  RegExp(r'^(Function|Equatable)(?=\??$)'),
+  (match) => 'Kw\$${match[1]}',
+);
 
 const _objectMembers = {
   'hashCode',

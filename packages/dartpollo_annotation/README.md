@@ -12,7 +12,6 @@ The main types are:
 - `GraphQLResponse` is the typed response that the client returns.
 - `GeneratorOptions` holds the generator options from `build.yaml`.
 - `SchemaMap`, `ScalarMap` and `DartType` hold the schema and scalar mappings from `build.yaml`.
-- `DocumentNodeHelpers` has functions that build a GraphQL `DocumentNode`.
 
 ## Usage
 
@@ -25,7 +24,7 @@ dependencies:
   dartpollo_annotation: 0.2.0
 ```
 
-Version `0.2.0` needs Dart `^3.10.0`. To set up the generator, follow the [complete quickstart](https://dwikyhardi.github.io/dartpollo/getting-started/).
+Version `0.2.0` needs Dart `^3.12.0`. To set up the generator, follow the [complete quickstart](https://dwikyhardi.github.io/dartpollo/getting-started/).
 
 ## Why does this package exist?
 

@@ -13,20 +13,20 @@ topics:
   - build-runner
 
 environment:
-  sdk: ^3.10.0
+  sdk: ^3.12.0
 
 resolution: workspace
 
 dependencies:
-  build: ^4.0.6
+  build: ">=4.0.6 <6.0.0"
   code_builder: ^4.11.1
   collection: ^1.19.1
   crypto: ^3.0.7
   dartpollo_annotation: ^0.2.0
-  equatable: ^2.0.8
+  equatable: ">=2.1.0 <4.0.0"
   glob: ^2.1.3
   gql: ^1.0.1
-  gql_code_builder: ^0.13.4
+  gql_code_builder: ">=0.13.4 <0.16.0"
   json_annotation: ^4.12.0
   path: ^1.9.1
   recase: ^4.1.0

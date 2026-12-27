@@ -41,7 +41,7 @@ void main() {
         expect(
           declaration(code, name),
           allOf(
-            contains('with EquatableMixin,FMixin'),
+            contains('with Equatable,FMixin'),
             contains("case r'A':\n        return $name\$A.fromJson(json);"),
             contains("case r'B':\n        return $name\$B.fromJson(json);"),
           ),

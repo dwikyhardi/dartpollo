@@ -13,10 +13,11 @@ void main() {
     ]);
   });
 
-  test('a document can use more than 1,000 different names', () {
-    for (var i = 0; i < 1001; i++) {
-      expect(DocumentNodeHelpers.field('n$i').name.value, 'n$i');
-    }
-    expect(DocumentNodeHelpers.field('n0').name.value, 'n0');
+  test('an option that no longer exists in build.yaml is ignored', () {
+    final options = GeneratorOptions.fromJson({
+      'optimize_document_nodes': true,
+      'generate_helpers': false,
+    });
+    expect(options.generateHelpers, isFalse);
   });
 }

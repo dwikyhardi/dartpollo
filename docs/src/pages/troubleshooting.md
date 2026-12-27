@@ -16,7 +16,7 @@ Find the error or symptom below and follow its fix.
 
 Use `0.2.0` as shown in [Getting started](../getting-started/). A version listed in the repository may not yet be published on pub.dev. For unreleased code, use the [local package setup](../configuration/#test-an-unreleased-checkout).
 
-If `graphql` and `dartpollo` conflict on `gql_dedupe_link`, remove the one that you do not use. `graphql` 5.2.x and Dartpollo `0.2.0` need incompatible versions of `gql_dedupe_link`. Do not combine them with a dependency override.
+Dartpollo `0.2.0` and older cannot be installed together with `graphql` 5.2.x, because they need incompatible versions of `gql_dedupe_link`. Later versions can. With `0.2.0` or older, remove the client that you do not use. Do not combine them with a dependency override.
 
 ## Generated-code analyzer warnings
 
@@ -138,14 +138,13 @@ If the old output is still there, reduce the mapping to one exact schema and ope
 options:
   generate_helpers: false
   generate_queries: true
-  optimize_document_nodes: false
 ```
 
-## Optimized generator-only import failure
+## Problems with `optimize_document_nodes`
 
-**Symptom:** Output references `DocumentNodeHelpers` without the import that defines it.
+**Symptom:** A request sends `null` instead of an enum value, or ignores `@include` or `@skip`. Without helpers, the generated code also does not compile, because `DocumentNodeHelpers` has no import.
 
-In `0.2.0`, this happens with `optimize_document_nodes: true` and `generate_helpers: false`. Keep `optimize_document_nodes` false. When it is true, it can also turn inline enum literals into null and drop selection directives, even with helpers enabled. See [document limitations](../reference/generated-api/#documents-and-names).
+`optimize_document_nodes: true` causes this in `0.2.0` and older. Later versions do not have this option and ignore it. Remove it from `build.yaml` and build again.
 
 ## `cacheOnly` execution miss
 
