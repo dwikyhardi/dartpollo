@@ -16,13 +16,9 @@ dev_dependencies:
 melos:
   scripts:
     analyze:
-      run: dart analyze --fatal-infos
-      exec:
-        concurrency: 3
+      run: dart run melos exec --concurrency=3 -- dart analyze --fatal-infos
     test:
-      run: dart test
-      exec:
-        concurrency: 1
+      run: dart run melos exec --concurrency=1 -- dart test
     test:bundled:
       description: Like test, with the many files of dartpollo_generator in one process
       run: >-

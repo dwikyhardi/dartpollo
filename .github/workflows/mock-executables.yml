@@ -56,9 +56,9 @@ jobs:
       # Not ZIP: the zip command reads that variable as its options.
       ARCHIVE: dartpollo_mock-${{ matrix.target }}.zip
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: dart-lang/setup-dart@v1
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
         with:
           sdk: 3.14.0
 
@@ -118,7 +118,7 @@ jobs:
             zip "../$ARCHIVE" "$EXE"
           fi
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: dartpollo_mock-${{ matrix.target }}
           path: ${{ env.ARCHIVE }}
@@ -131,14 +131,14 @@ jobs:
     permissions:
       contents: write # Creates the release and attaches the zips.
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
       - name: Require a release tag from main
         run: git merge-base --is-ancestor HEAD origin/main
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: dartpollo_mock-*
           path: zips

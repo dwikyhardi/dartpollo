@@ -1,8 +1,12 @@
-"""Execute the documented first-use path outside the Dart workspace."""
+"""Execute the documented first-use path outside the Dart workspace.
+
+With --local, use the packages of this checkout instead of the published ones.
+"""
 
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 
 DOCS = Path(__file__).resolve().parents[1]
@@ -42,7 +46,17 @@ def run(package, *args):
     subprocess.run(["dart", *args], cwd=package, check=True)
 
 
+def local_packages(pubspec):
+    """Add this checkout's version of each Dartpollo package that the pubspec uses."""
+    return pubspec + "\ndependency_overrides:\n" + "".join(
+        f"  {name}: {{path: {DOCS.parent / 'packages' / name}}}\n"
+        for name in ("dartpollo", "dartpollo_annotation", "dartpollo_generator")
+        if name == "dartpollo_annotation" or f"\n  {name}:" in pubspec
+    )
+
+
 def main():
+    local = sys.argv[1:] == ["--local"]
     check_recipe_copies()
     files = file_blocks((PAGES / "getting-started.md").read_text())
     if set(files) != QUICKSTART_FILES:
@@ -55,7 +69,7 @@ def main():
         for name, code in files.items():
             target = package / name
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(code + "\n")
+            target.write_text((local_packages(code) if local and name == "pubspec.yaml" else code) + "\n")
         run(package, "pub", "get")
         run(package, "run", "build_runner", "build")
         run(package, "analyze", "--fatal-infos")
@@ -72,7 +86,8 @@ def main():
         for page_name, entry in [("graphql-client.md", "lib/github.dart"),
                                  ("dartpollo-client.md", "lib/main.dart")]:
             blocks = file_blocks((PAGES / page_name).read_text())
-            (package / "pubspec.yaml").write_text(header + "\n" + blocks["pubspec.yaml"] + "\n")
+            pubspec = header + "\n" + blocks["pubspec.yaml"] + "\n"
+            (package / "pubspec.yaml").write_text(local_packages(pubspec) if local else pubspec)
             (package / "lib/github.dart").unlink(missing_ok=True)
             (package / entry).write_text(blocks[entry] + "\n")
             if page_name == "dartpollo-client.md":
@@ -84,7 +99,7 @@ def main():
             # and compiling the builders to machine code takes longer than the build itself.
             run(package, "run", "build_runner", "build", "--force-jit")
             run(package, "analyze", "--fatal-infos")
-        print("Published quickstart and both client programs verified (no endpoint calls)")
+        print(f"{'Local' if local else 'Published'} quickstart and both client programs verified (no endpoint calls)")
 
 
 if __name__ == "__main__":
