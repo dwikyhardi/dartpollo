@@ -28,9 +28,9 @@ Download the [mock server](../mock-server/) as one file, open it, and use the co
    | Linux on ARM | `dartpollo_mock-linux-arm64.zip` |
 
 3. Unzip it. It holds one file: `dartpollo_mock`, or `dartpollo_mock.exe` on Windows.
-4. Move the file into the folder with your schema, such as `schema.graphql`. If you do not have the schema as a file, the file can be anywhere: the control page then asks for the schema.
+4. Move the file into the folder with your schema, such as `schema.graphql`. If you do not have the schema as a file, the file can be anywhere. The control page then asks for the schema.
 
-To see which Mac you have, choose **Apple menu → About This Mac**. **Chip** means Apple silicon, and **Processor** means Intel.
+To see which Mac you have, open the Apple menu and choose **About This Mac**. **Chip** means Apple silicon, and **Processor** means Intel.
 
 ## Open it
 
@@ -44,16 +44,16 @@ The control page shows the GraphQL address for your app, such as `http://127.0.0
 
 ## The first time on a Mac
 
-**macOS 14 and older** say "“dartpollo_mock” cannot be opened because the developer cannot be verified."
+**macOS 14 and older** say that "dartpollo_mock" cannot be opened because the developer cannot be verified.
 
 1. Click **Cancel**.
 2. Right-click the file, or click it while you hold down Control, and choose **Open**.
 3. Click **Open** in the message.
 
-**macOS 15 and newer** say that Apple could not verify “dartpollo_mock”.
+**macOS 15 and newer** say that Apple could not verify "dartpollo_mock".
 
 1. Click **Done**.
-2. Open **System Settings → Privacy & Security**.
+2. Open **System Settings**, then **Privacy & Security**.
 3. Scroll down to **Security**, and click **Open Anyway** next to the message about `dartpollo_mock`.
 4. Open the file again, and click **Open Anyway**. Enter your password if your Mac asks for it.
 

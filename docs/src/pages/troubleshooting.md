@@ -16,15 +16,15 @@ Find the error or symptom below and follow its fix.
 
 Use `0.2.0` as shown in [Getting started](../getting-started/). A version listed in the repository may not yet be published on pub.dev. For unreleased code, use the [local package setup](../configuration/#test-an-unreleased-checkout).
 
-If `graphql` and `dartpollo` conflict on `gql_dedupe_link`, remove the unused runtime. `graphql` 5.2.x and Dartpollo `0.2.0` are alternative integrations with incompatible link constraints. Do not force a dependency override to combine them.
+If `graphql` and `dartpollo` conflict on `gql_dedupe_link`, remove the one that you do not use. `graphql` 5.2.x and Dartpollo `0.2.0` need incompatible versions of `gql_dedupe_link`. Do not combine them with a dependency override.
 
 ## Generated-code analyzer warnings
 
-In `0.2.0`, generated mutable models using `Equatable` can trigger `must_be_immutable`. A global custom-scalar mapping also imports its converters into libraries that do not use them, triggering `unused_import`. Add these codes to the generator’s `ignore_for_file` option, as in the [example project](../examples/#offline-developer-recipes). This suppresses them in generated files while keeping application diagnostics enabled.
+In `0.2.0`, the generated models are mutable and use `Equatable`, which can cause the warning `must_be_immutable`. A custom scalar mapping also adds the import of its converters to libraries that do not use them, which causes `unused_import`. Add these codes to the generator's `ignore_for_file` option, as in the [example project](../examples/#offline-developer-recipes). The option affects only generated files, so the analyzer still checks your own code.
 
 ## GraphQL defaults do not apply
 
-An omitted nullable input field, or an omitted variable without a GraphQL default, serializes as explicit null under default serializer settings. GraphQL defaults apply to absent keys, not explicit null. Variables with a default are left out when unset. Follow [omission, null and defaults](../operations-and-variables/#omission-null-and-defaults) and inspect the actual variables map, including nested inputs.
+An omitted nullable input field, or an omitted variable without a GraphQL default, becomes an explicit null with the default serializer settings. A GraphQL default applies only when the key is absent. Variables with a default are left out when unset. Read [omission, null and defaults](../operations-and-variables/#omission-null-and-defaults), then check the variables map that you send, including nested inputs.
 
 ## Missing required configuration
 
@@ -36,7 +36,7 @@ Add at least one mapping under the builder's `options`.
 
 **Message:** ``Missing `schema_mapping => queries_glob required` configuration option. check `build.yaml` configuration``
 
-Every mapping requires both local SDL and an operation path or glob.
+Every mapping needs a local schema and an operation path or glob.
 
 <span class="filename">build.yaml</span>
 
@@ -50,25 +50,25 @@ schema_mapping:
 
 **Message:** `Missing files for <pattern>`
 
-Confirm the path is package-relative, at least one file matches, and the build target's `sources` includes it. Reduce wildcards to one exact file while diagnosing.
+Check that the path is relative to the package, that at least one file matches, and that the `sources` of the build target include it. To find the cause, replace the wildcard with one exact file.
 
 ## Schema matched as an operation
 
 **Message:** ``One of your `queries_glob` configuration contains the path to the `schema` file!``
 
-Move the schema outside the operation path or narrow `queries_glob`. A schema document cannot also be generated as an operation.
+Move the schema out of the operation path, or make `queries_glob` more specific. The generator cannot read a schema as an operation.
 
 ## Unknown scalar
 
 **Message:** ``Your `schema` file contains "X" scalar, but this scalar is not configured on `build.yaml`!``
 
-Add `X` to `scalar_mapping`. Built-ins cover `Boolean`, `Float`, `ID`, `UUID`, `JSONString`, `Int`, `GenericScalar`, and `String`.
+Add `X` to `scalar_mapping`. The built-in scalars are `Boolean`, `Float`, `ID`, `UUID`, `JSONString`, `Int`, `GenericScalar`, and `String`.
 
 ## Missing operation root
 
 **Message:** `Can't find the "Query" root type.`
 
-The same exception may name `Mutation` or `Subscription`. Ensure the SDL defines the required root or declares its custom name:
+The same exception may name `Mutation` or `Subscription`. Define the root type in the SDL, or declare its custom name:
 
 <span class="filename">schema.graphql</span>
 
@@ -83,13 +83,13 @@ schema {
 
 **Message:** `Can't find the "FragmentName" in "ClassName".`
 
-Place the fragment in the operation file, mapping-level `fragments_glob`, or global `fragments_glob`, and include the file in target `sources`.
+Put the fragment in the operation file, or in a file that the `fragments_glob` of the mapping or the top-level `fragments_glob` matches. The `sources` of the target must include that file.
 
 ## Duplicate generated classes
 
 **Message:** ``Two classes were generated with the same name `Name` but with different selection set.``
 
-Prefer `pathedWithTypes` or `pathedWithFields`, add meaningful GraphQL aliases, or split operations into distinct mapped files. The `simple` naming scheme is the most collision-prone.
+Use `pathedWithTypes` or `pathedWithFields`, add GraphQL aliases, or put the operations in files with separate mappings. Duplicate names are most likely with the `simple` naming scheme.
 
 ## GraphQL file has no operation
 
@@ -101,7 +101,7 @@ None of the files matched by `queries_glob` has an operation. Add one, or remove
 
 **Symptom:** The generated `.graphql.dart` references a `.graphql.g.dart` file that does not exist.
 
-Run the complete builder chain, not the Dartpollo builder alone:
+Run all builders, not only the Dartpollo builder:
 
 <span class="filename">Terminal</span>
 
@@ -114,7 +114,7 @@ dart run build_runner build
 
 **Symptom:** Generated types no longer match the schema or operation after a change.
 
-Do not edit generated files. Clean and rebuild the builder graph:
+Do not edit generated files. Clean the build, then build again:
 
 <span class="filename">Terminal</span>
 
@@ -124,13 +124,13 @@ dart pub get
 dart run build_runner build
 ```
 
-Then reduce the mapping to one exact schema and operation if stale conflicts remain.
+If the old output is still there, reduce the mapping to one exact schema and operation.
 
 ## Unexpected Dartpollo import
 
 **Symptom:** Generator-only output imports `package:dartpollo/dartpollo.dart`.
 
-`generate_helpers` defaults to true. Disable it and rebuild:
+`generate_helpers` defaults to true. Set it to false and build again:
 
 <span class="filename">build.yaml</span>
 
@@ -145,7 +145,7 @@ options:
 
 **Symptom:** Output references `DocumentNodeHelpers` without the import that defines it.
 
-This is a limitation of `0.2.0` when `optimize_document_nodes: true` is combined with `generate_helpers: false`. Keep optimization false. It can also turn inline enum literals into null and drop selection directives, even with helpers enabled. See [document limitations](../reference/generated-api/#documents-and-names).
+In `0.2.0`, this happens with `optimize_document_nodes: true` and `generate_helpers: false`. Keep `optimize_document_nodes` false. When it is true, it can also turn inline enum literals into null and drop selection directives, even with helpers enabled. See [document limitations](../reference/generated-api/#documents-and-names).
 
 ## `cacheOnly` execution miss
 
@@ -155,13 +155,12 @@ A cache miss is an empty stream, and `execute` waits for its first event. Use `s
 
 ## Cached data crosses users or endpoints
 
-**Symptom:** A response written under one identity or endpoint appears for another.
+**Symptom:** A response that was stored for one user or endpoint appears for another.
 
-Cache keys include operation name, printed document, and JSON variables. They exclude endpoint, headers, authenticated user, and arbitrary context. Never share a store namespace across users or endpoints; clear or isolate it when identity changes.
-
-For configuration details, use the [generator option reference](../reference/generator-options/). For runtime behavior, continue with [caching](../caching/).
-
+The cache key contains the operation name, the printed document and the JSON variables. It does not contain the endpoint, the headers, the signed-in user or other request context. Never share a store namespace between users or endpoints. When the user changes, clear the store or use a separate one. See [cache isolation](../caching/#cache-isolation).
 
 ## Outdated configuration keys
 
-Remove `use_graphql_data_class` from older configurations; it is ignored. Generated output paths are automatic, so `output` in a `schema_mapping` entry has no effect. The build prints one warning with the entries that still have it: remove it there. See [generated paths](../multiple-schemas/#generated-paths).
+Remove `use_graphql_data_class`, because the generator ignores it. Also remove `output` from the `schema_mapping` entries. It has no effect, because the output path comes from `queries_glob`. The build prints one warning with the entries that still have it. See [generated paths](../multiple-schemas/#generated-paths).
+
+The [generator option reference](../reference/generator-options/) lists the current options.

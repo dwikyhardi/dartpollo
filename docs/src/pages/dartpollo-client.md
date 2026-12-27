@@ -14,7 +14,7 @@ Execute generated query helpers with the optional Dartpollo HTTP client.
 
 ## Install
 
-Start with [Getting started](../getting-started/), then add `dartpollo` as shown below. Use it without `graphql` 5.2.x; their [link dependencies conflict](../integration-modes/#client-compatibility).
+Start with [Getting started](../getting-started/), then add `dartpollo` as shown below. Do not add `graphql` 5.2.x to the same package, because the [link dependencies conflict](../integration-modes/#client-compatibility).
 
 <span class="filename">pubspec.yaml</span>
 
@@ -31,7 +31,7 @@ dev_dependencies:
   json_serializable: ^6.11.0
 ```
 
-Change `generate_helpers` to `true` in the complete quickstart configuration; keep `generate_queries: true` and `optimize_document_nodes: false`. Run `dart pub get` and `dart run build_runner build` again to generate `ViewerQuery`.
+In the `build.yaml` of the quickstart, change `generate_helpers` to `true`. Keep `generate_queries: true` and `optimize_document_nodes: false`. Run `dart pub get` and `dart run build_runner build` again to generate `ViewerQuery`.
 
 ## Create and execute
 
@@ -67,13 +67,13 @@ Future<void> main() async {
 }
 ```
 
-With `GITHUB_TOKEN` set in your environment, run `dart run lib/main.dart`. Subsequent snippets are excerpts using this client or application-owned values.
+With `GITHUB_TOKEN` set in your environment, run `dart run lib/main.dart`. The snippets below are excerpts that use this client and your own values.
 
 ## Responses and failures
 
 `GraphQLResponse<T>` contains typed `data`, GraphQL `errors`, `hasErrors`, and the link `Context`.
 
-GraphQL protocol errors are response values; transport, link, timeout, cancellation, and parsing failures are thrown. Partial non-null data is still parsed when GraphQL errors are present.
+GraphQL errors are in the response. Transport, link, timeout, cancellation and parsing failures are thrown. When a response has both GraphQL errors and data, the client still parses the data.
 
 <span class="filename">lib/viewer_error_handling.dart</span>
 
@@ -93,10 +93,10 @@ try {
 
 ## Execute versus stream
 
-- `execute` consumes the first event from the link stream.
-- `stream` maps every event through the generated parser.
+- `execute` returns the first response of the link and ignores later ones.
+- `stream` parses and returns every response.
 
-Use `stream` for subscriptions, multipart/custom streaming links, and `cacheAndNetwork`, where more than one value matters.
+Use `stream` for subscriptions, multipart responses, custom links that respond more than once, and `cacheAndNetwork`.
 
 Cancel stream subscriptions when you stop using them.
 
@@ -143,7 +143,7 @@ final client = DartpolloClient(
 
 ## Custom link chain
 
-Custom link packages are separate dependencies; import each link from the package that defines it.
+Each link comes from its own package. Add that package as a dependency and import the link from it.
 
 <span class="filename">lib/graphql_links.dart</span>
 
@@ -161,6 +161,6 @@ final link = Link.from([
 final client = DartpolloClient.fromLink(link);
 ```
 
-Links process requests in order. Custom links must forward the request context so features such as cancellation keep working.
+Links process requests in order. A custom link must pass the request context on. Otherwise features such as cancellation stop working.
 
 With `fromLink`, close your custom links and transports yourself. See [resource ownership](../transport-and-links/#resource-ownership).

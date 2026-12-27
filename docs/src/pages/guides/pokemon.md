@@ -1,14 +1,14 @@
 ---
 layout: ../../layouts/DocsLayout.astro
 title: Pokémon tutorial
-description: Run the committed Pokémon example from local SDL through generation and typed execution.
+description: Generate typed code for the Pokémon example in the repository, and run its queries.
 ---
 
 <header class="page-lead">
 
 # Pokémon tutorial
 
-Generate and execute typed Pokémon queries from repository files without fetching a schema or creating an API token.
+Generate and run typed Pokémon queries. The schema is in the repository, and the API needs no token.
 
 </header>
 
@@ -18,13 +18,13 @@ This tutorial runs `packages/dartpollo/example/pokemon` using the local Dartpoll
 
 - Dart SDK `^3.10.0`
 - A checkout of this repository
-- Network access to install packages and execute the public Pokémon endpoint
+- Network access to install packages and call the public Pokémon endpoint
 
 Start in `packages/dartpollo/example/pokemon`.
 
 ## Inspect the local schema
 
-Open `pokemon.schema.graphql` and find the `Query` fields used by the example: `pokemon(name:)` and `pokemons(first:)`. The builder reads this committed SDL locally; no introspection occurs during generation.
+Open `pokemon.schema.graphql` and find the `Query` fields that the example uses, `pokemon(name:)` and `pokemons(first:)`. The builder reads this file and does not ask the server for its schema.
 
 ## Inspect the first operation
 
@@ -58,9 +58,9 @@ options:
       queries_glob: graphql/fragments_glob.query.graphql
 ```
 
-All four mappings use the same schema and exact operation paths. The global fragment glob makes committed fragment files available to each mapping.
+All four mappings use the same schema and exact operation paths. The top-level `fragments_glob` makes the fragment files available to every mapping.
 
-Keep optimization false because of the [document limitations](../../reference/generated-api/#documents-and-names).
+Keep `optimize_document_nodes` false, because of the [document limitations](../../reference/generated-api/#documents-and-names).
 
 ## Install and generate
 
@@ -100,7 +100,7 @@ print(response.data?.pokemon?.number);
 client.dispose();
 ```
 
-Run the committed example:
+Run the example:
 
 <span class="filename">Terminal</span>
 
@@ -127,7 +127,7 @@ query big_query($quantity: Int!) {
 }
 ```
 
-Construct the required variable through the generated argument type:
+Set the required variable with the generated arguments class:
 
 <span class="filename">lib/main.dart</span>
 
@@ -139,6 +139,6 @@ final response = await client.execute(query);
 print(response.data?.charmander?.number);
 ```
 
-The alias `charmander` determines the generated response property. After this works, inspect `fragment_query.query.graphql` and `fragments_glob.query.graphql`, then continue with the [fragments guide](../../fragments/).
+The alias `charmander` is the name of the response property. Next, read `fragment_query.query.graphql` and `fragments_glob.query.graphql`, then continue with the [fragments guide](../../fragments/).
 
-> **Troubleshooting:** If generation reports missing files, confirm the current directory is the Pokémon package and that `graphql/**` plus `pokemon.schema.graphql` remain in the target `sources`. Use the [troubleshooting reference](../../troubleshooting/) for exact messages.
+> If the build reports missing files, check that you are in the folder of the Pokémon package. Also check that `sources` in `build.yaml` still has `graphql/**` and `pokemon.schema.graphql`. The [troubleshooting reference](../../troubleshooting/) explains the messages.

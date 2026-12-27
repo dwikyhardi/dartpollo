@@ -1,7 +1,7 @@
 ---
 layout: ../layouts/DocsLayout.astro
 title: GraphQL features
-description: Configure scalars, enums, abstract types, type discriminators, and Dart-safe names.
+description: Configure scalars, enums, interfaces, unions, type name fields and Dart-safe names.
 ---
 
 <header class="page-lead">
@@ -14,9 +14,9 @@ Use custom scalars, enums, interfaces and unions in generated Dart code.
 
 ## Built-in scalars
 
-Use built-in mappings without additional configuration:
+These scalars need no configuration:
 
-| GraphQL scalar | Generated Dart shape |
+| GraphQL scalar | Generated Dart type |
 |---|---|
 | `Boolean` | `bool` |
 | `Float` | `double` |
@@ -27,13 +27,13 @@ Use built-in mappings without additional configuration:
 | `GenericScalar` | `Object`, any JSON value |
 | `String` | `String` |
 
-Add a mapping for any other scalar used by your operations.
+Add a mapping for any other scalar that your operations use.
 
 ## Custom scalars and parsers
 
 A custom scalar needs a Dart type and functions to convert it to and from JSON. This example wraps a string as `AccountId`.
 
-Add the scalar declaration to your SDL and extend the quickstart’s `User` definition:
+Add the scalar declaration to your SDL and extend the quickstart's `User` definition:
 
 ```graphql
 scalar AccountId
@@ -97,9 +97,9 @@ fromDartListNullableAccountIdNullableToGraphQLListNullableAccountIdNullable(
 ) => values?.map((value) => value?.value).toList();
 ```
 
-The generator derives converter names from the type, list structure and nullability. `AccountId!` uses the first pair above; `[AccountId]` uses the nullable-list pair. Supply matching functions for each shape used by your operations.
+The generator derives converter names from the type, list structure and nullability. `AccountId!` uses the first pair above, and `[AccountId]` uses the second pair. Write functions for each combination that your operations use.
 
-Map `lib/graphql/accounts.graphql` in `build.yaml` and rebuild. You can then parse and serialize the scalar through the generated model:
+Map `lib/graphql/accounts.graphql` in `build.yaml` and rebuild. The generated model then parses and serializes the scalar:
 
 ```dart
 final data = Accounts$Query.fromJson({
@@ -112,13 +112,13 @@ print(data.viewer.accountId.value); // account-1
 final json = data.toJson(); // restores the original string values and nulls
 ```
 
-The converters preserve null lists and null items. Add format validation if your API requires it. The [example project](../examples/#offline-developer-recipes) includes round-trip tests.
+The converters keep null lists and null items. Add format validation if your API requires it. The [example project](../examples/#offline-developer-recipes) includes round-trip tests.
 
 ## Enums and unknown values
 
-By default, GraphQL enums become Dart enums. Generated enums include an `UNKNOWN` wire value mapped to Dart `unknown`, preserving deserialization when a server adds a value the client has not generated yet.
+By default, GraphQL enums become Dart enums. Each generated enum also has the value `unknown`, with the JSON value `UNKNOWN`. When the server returns a value that your generated code does not have yet, the code reads it as `unknown` instead of failing.
 
-For example, a response value of `"FUTURE_VALUE"` becomes `Visibility.unknown`. Handle that fallback when reading responses. For inputs, send a value your schema accepts, such as `Visibility.public` (`"PUBLIC"`).
+For example, a response value of `"FUTURE_VALUE"` becomes `Visibility.unknown`. Handle that value when you read responses. For inputs, send a value your schema accepts, such as `Visibility.public` (`"PUBLIC"`).
 
 To generate strings instead of enum types, set:
 
@@ -133,7 +133,7 @@ This top-level setting applies to every mapping.
 
 ## Interfaces and unions
 
-Select `__typename` so the parser can identify each concrete result type:
+Select `__typename`, so that the generated code can choose the class for each result:
 
 <span class="filename">lib/graphql/search_repositories.graphql</span>
 
@@ -148,9 +148,9 @@ search(query: $query, type: REPOSITORY, first: 10) {
 }
 ```
 
-Set `append_type_name: true` to add `__typename` automatically. Use a custom `type_name_field` only if your API provides a different discriminator.
+Set `append_type_name: true` to add `__typename` automatically. Set `type_name_field` only if your API uses another field for the type name.
 
-### Consume concrete results
+### Read concrete results
 
 For the example project's `Search` query, select repository results with `whereType`:
 
@@ -161,12 +161,12 @@ final names = (data.search ?? [])
     .toList();
 ```
 
-`data` is a `Search$Query`. `?? []` handles a null list; `whereType` filters null items and other result types. Use the concrete class name from your generated code. See the [GitHub example](../guides/github/#understand-union-dispatch) for a nested union selection.
+`data` is a `Search$Query`. `?? []` handles a null list, and `whereType` leaves out null items and other result types. Use the concrete class name from your generated code. See the [GitHub example](../guides/github/#understand-union-dispatch) for a nested union selection.
 
 ## Dart-safe names
 
-GraphQL names are converted to valid Dart identifiers. When a field conflicts with a Dart keyword, the generated property uses a safe identifier while `JsonKey` preserves the original wire name. Aliases also participate in generated property and path names.
+Dartpollo converts GraphQL names to valid Dart names. When the name of a field is a Dart keyword, the generated property gets another name, and its `JsonKey` keeps the name used in JSON. An alias replaces the field name in the names of properties and classes.
 
-Nested class names depend on `naming_scheme`: keep `pathedWithTypes` as the collision-resistant default. `simple` is shorter but can raise `DuplicatedClassesException` when different selections resolve to the same Dart class name.
+The names of nested classes depend on `naming_scheme`. With the default, `pathedWithTypes`, duplicate names are less likely. `simple` gives shorter names, but the build stops with a `DuplicatedClassesException` when different selections get the same class name.
 
-Continue with [multiple schemas](../multiple-schemas/) for isolated mapping behavior, or check the [generated API reference](../reference/generated-api/) and [troubleshooting](../troubleshooting/).
+Continue with [multiple schemas](../multiple-schemas/), or look up names in the [generated API reference](../reference/generated-api/) and errors in [troubleshooting](../troubleshooting/).

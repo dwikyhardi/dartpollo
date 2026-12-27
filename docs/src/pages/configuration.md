@@ -40,7 +40,7 @@ The output is `lib/__generated__/viewer.graphql.dart` and its `.g.dart` serializ
 
 ## Add shared options
 
-Options outside `schema_mapping` apply to all mappings. Each mapping can also set its own fragments, naming scheme and type discriminator:
+Options outside `schema_mapping` apply to all mappings. Each mapping can also set its own fragments, naming scheme and type name field:
 
 <span class="filename">build.yaml</span>
 
@@ -61,17 +61,17 @@ options:
       append_type_name: false
 ```
 
-Use `generate_helpers: true` for the Dartpollo client. Keep it false for clients such as `package:graphql`. Leave `optimize_document_nodes` false in `0.2.0`; see [document limitations](../reference/generated-api/#documents-and-names).
+Use `generate_helpers: true` for the Dartpollo client. Keep it false for clients such as `package:graphql`. Keep `optimize_document_nodes` false in `0.2.0`, because of the [document limitations](../reference/generated-api/#documents-and-names).
 
 The [option reference](../reference/generator-options/) lists every setting and default.
 
 ## Add more operations
 
-Each mapping produces one library containing all of its matched operations. Use a separate exact-path mapping for each file when you want separate generated libraries. See [project organization](../multiple-schemas/#organize-several-operations) for a folder tree and shared fragments.
+Each mapping produces one library with all the operations that it matches. For separate libraries, use one mapping with an exact path for each file. [Project organization](../multiple-schemas/#organize-several-operations) shows a folder tree and shared fragments.
 
 ## Refresh the schema and regenerate
 
-Save your API's schema as a local SDL file. For GitHub, follow the [schema download instructions](../guides/github/#fetch-the-sdl-safely); for other APIs, use their SDL export or an introspection-to-SDL tool.
+Save your API's schema as a local SDL file. For GitHub, follow the [schema download instructions](../guides/github/#fetch-the-sdl-safely). For other APIs, use their SDL export or an introspection-to-SDL tool.
 
 Keep the schema and operations in version control so builds use the same inputs. After changing either file, a fragment or the configuration, regenerate and check your application:
 
@@ -91,4 +91,4 @@ Choose a version available on pub.dev, update your package constraints, then run
 
 ### Test an unreleased checkout
 
-To work on Dartpollo itself, follow the [local package setup](https://github.com/dwikyhardi/dartpollo/tree/main/docs/examples/developer-guide#test-local-packages). It explains path dependencies and the annotation override needed for the checkout.
+To work on Dartpollo itself, follow the [local package setup](https://github.com/dwikyhardi/dartpollo/tree/main/docs/examples/developer-guide#test-local-packages). It explains the path dependencies and the override of the annotation package.

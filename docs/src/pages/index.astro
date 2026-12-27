@@ -18,16 +18,16 @@ const base = import.meta.env.BASE_URL;
   <section>
     <h2>Packages</h2>
     <p><code>dartpollo_generator</code> generates models and documents through <code>build_runner</code>. <code>json_serializable</code> adds their JSON serializers.</p>
-    <p><code>dartpollo</code> provides an optional HTTP client and cache. Both packages use the shared types in <code>dartpollo_annotation</code>.</p>
+    <p><code>dartpollo</code> is an optional HTTP client with a cache. Both packages use the shared types in <code>dartpollo_annotation</code>.</p>
   </section>
 
   <section>
     <h2>Trace one operation</h2>
     <ol>
-      <li><strong>Map local files.</strong> <code>build.yaml</code> associates an SDL schema with <code>lib/graphql/viewer.graphql</code>.</li>
-      <li><strong>Run the build.</strong> <code>dart run build_runner build</code> invokes Dartpollo Generator and <code>json_serializable</code>.</li>
-      <li><strong>Inspect the output.</strong> <code>lib/__generated__/viewer.graphql.dart</code> contains <code>Viewer$Query</code> and <code>VIEWER_QUERY_DOCUMENT</code>; the paired <code>.g.dart</code> contains serializers.</li>
-      <li><strong>Execute through your client.</strong> Pass the document to <code>package:graphql</code>, or execute the generated <code>ViewerQuery</code> with the optional Dartpollo client.</li>
+      <li><strong>Map local files.</strong> <code>build.yaml</code> connects an SDL schema with <code>lib/graphql/viewer.graphql</code>.</li>
+      <li><strong>Run the build.</strong> <code>dart run build_runner build</code> runs Dartpollo Generator and <code>json_serializable</code>.</li>
+      <li><strong>Inspect the output.</strong> <code>lib/__generated__/viewer.graphql.dart</code> contains <code>Viewer$Query</code> and <code>VIEWER_QUERY_DOCUMENT</code>. The <code>.g.dart</code> file next to it contains the JSON serializers.</li>
+      <li><strong>Send the request.</strong> Pass the document to <code>package:graphql</code>, or execute the generated <code>ViewerQuery</code> with the optional Dartpollo client.</li>
     </ol>
     <span class="filename">lib/graphql/viewer.graphql</span>
     <pre><code>query Viewer &#123;
@@ -38,7 +38,7 @@ const base = import.meta.env.BASE_URL;
     <span class="filename">lib/main.dart</span>
     <pre><code>final data = Viewer$Query.fromJson(result.data!);
 print(data.viewer.login);</code></pre>
-    <p>Read response fields through typed Dart properties such as <code>data.viewer.login</code>.</p>
+    <p>The response fields are typed Dart properties, such as <code>data.viewer.login</code>.</p>
   </section>
 
   <section class="mode-summary">
@@ -47,7 +47,7 @@ print(data.viewer.login);</code></pre>
       <article>
         <h3>Models only</h3>
         <code>helpers: false · queries: false</code>
-        <p>Generate response and input types while another tool owns the request document.</p>
+        <p>Generate response and input types when another tool supplies the request document.</p>
       </article>
       <article>
         <h3>Models and documents</h3>

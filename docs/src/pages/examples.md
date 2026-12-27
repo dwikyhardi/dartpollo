@@ -1,14 +1,14 @@
 ---
 layout: ../layouts/DocsLayout.astro
 title: Examples
-description: Run offline developer recipes, then choose a live Pokémon or GitHub integration.
+description: Run the offline developer recipes, or the Pokémon and GitHub examples with live endpoints.
 ---
 
 <header class="page-lead">
 
 # Examples
 
-Run examples for generated models, client integration and testing.
+These examples show generated models, client integration and tests.
 
 </header>
 
@@ -35,7 +35,7 @@ The program prints `octocat`. Tests use fixed responses and fake links, so they 
 
 ## Test response parsing
 
-Parse sample response data and assert the fields your application uses:
+Parse sample response data and check the fields that your application uses:
 
 <span class="filename">test/viewer_test.dart</span>
 
@@ -77,9 +77,9 @@ final client = GraphQLClient(link: link, cache: GraphQLCache());
 expect((await loadViewer(client)).viewer.login, 'octocat');
 ```
 
-See `test/recipes_test.dart` in the example project for complete tests covering errors, mutation variables, scalars and unions.
+See `test/recipes_test.dart` in the example project for complete tests of errors, mutation variables, scalars and unions.
 
-## Pokémon: public endpoint, local SDL
+## Pokémon with a public endpoint
 
 The [Pokémon tutorial](../guides/pokemon/) includes its schema and needs no token. Running it sends requests to a public endpoint.
 
@@ -90,9 +90,9 @@ dart run build_runner build
 dart run lib/main.dart
 ```
 
-## GitHub: external schema and authentication
+## GitHub with a token
 
-The [GitHub tutorial](../guides/github/) adds schema preparation, a token, custom scalar mappings and concrete union consumption. Export `GITHUB_TOKEN` in your environment. With the workspace SDK (`^3.12.1`), run `dart pub get` at the repository root before the schema-fetch command:
+The [GitHub tutorial](../guides/github/) downloads the schema, uses a token, maps custom scalars and reads union results. Export `GITHUB_TOKEN` in your environment. With the workspace SDK (`^3.12.1`), run `dart pub get` at the repository root before the schema-fetch command:
 
 ```bash
 dart run tool/fetch_schema.dart \
@@ -103,4 +103,4 @@ dart run tool/fetch_schema.dart \
 
 For a single GitHub query using your own client, follow the [package:graphql guide](../graphql-client/).
 
-After adding operations, follow [project organization](../multiple-schemas/#organize-several-operations) and [schema maintenance](../configuration/#refresh-the-schema-and-regenerate). For errors, use [troubleshooting](../troubleshooting/).
+After adding operations, follow [project organization](../multiple-schemas/#organize-several-operations) and [schema maintenance](../configuration/#refresh-the-schema-and-regenerate). For errors, see [troubleshooting](../troubleshooting/).

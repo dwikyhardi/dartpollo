@@ -14,17 +14,17 @@ Configure these settings under `dartpollo_generator|dartpollo` in `build.yaml`.
 
 ## Top-level options
 
-Use top-level options for behavior shared by the builder or all schema mappings.
+These options apply to the whole builder or to all schema mappings.
 
-| Option | Type | Default | Scope | Effect and caveat |
+| Option | Type | Default | Scope | Effect |
 |---|---|---:|---|---|
-| `generate_helpers` | `bool` | `true` | Builder | Emits Dartpollo `GraphQLQuery` wrappers and the Dartpollo import. Helpers require documents, so constants are emitted even when `generate_queries` is false. |
-| `generate_queries` | `bool` | `true` | Builder | Emits argument classes, operation-name constants, and `DocumentNode` constants. |
-| `scalar_mapping` | list | `[]` | Builder | Maps custom GraphQL scalar names to Dart types. Every unknown scalar reached by an operation must be mapped. |
-| `fragments_glob` | `String?` | `null` | All mappings | Makes matching fragments available globally; files must also be in target `sources`. |
-| `schema_mapping` | list | `[]` | Builder | Associates schemas and operations. Configure at least one mapping. |
-| `ignore_for_file` | list of `String` | `[]` | Generated files | Adds lint identifiers to generated file headers. |
-| `convert_enum_to_string` | `bool` | `false` | All mappings | Generates strings instead of enums. Applies to every mapping. |
+| `generate_helpers` | `bool` | `true` | Builder | Generates `GraphQLQuery` wrappers and the import of `dartpollo`. The wrappers need the documents, so the constants are generated even when `generate_queries` is false. |
+| `generate_queries` | `bool` | `true` | Builder | Generates argument classes, operation-name constants and `DocumentNode` constants. |
+| `scalar_mapping` | list | `[]` | Builder | Maps custom GraphQL scalar names to Dart types. Every scalar that an operation uses must be built in or mapped. |
+| `fragments_glob` | `String?` | `null` | All mappings | Makes the matching fragments available to every mapping. The `sources` of the target must include the files. |
+| `schema_mapping` | list | `[]` | Builder | Connects schemas with operations. At least one mapping is required. |
+| `ignore_for_file` | list of `String` | `[]` | Generated files | Turns off these lint rules in the generated files. |
+| `convert_enum_to_string` | `bool` | `false` | All mappings | Generates strings instead of enums. |
 | `optimize_document_nodes` | `bool` | `false` | Documents | Keep false in `0.2.0` because of [document generation bugs](../generated-api/#documents-and-names). |
 
 <span class="filename">build.yaml</span>
@@ -41,29 +41,29 @@ options:
 
 ## Schema mapping options
 
-Use a mapping to isolate one schema and operation set.
+Each mapping connects one schema with a set of operations.
 
-| Option | Type | Default | Required | Effect and caveat |
+| Option | Type | Default | Required | Effect |
 |---|---|---:|---:|---|
-| `schema` | `String` | — | yes | Local SDL file or glob. The files that a glob matches form one schema. Normal builds do not fetch it from an endpoint. |
-| `queries_glob` | `String` | — | yes | Operation file or glob. It must not include the schema or generated output. |
+| `schema` | `String` | none | yes | Local SDL file or glob. The files that a glob matches form one schema. The build does not fetch a schema from a server. |
+| `queries_glob` | `String` | none | yes | Operation file or glob. It must not include the schema or generated output. |
 | `fragments_glob` | `String?` | `null` | no | Adds fragments only for this mapping. |
-| `type_name_field` | `String` | `__typename` | no | Selects the field used to dispatch interfaces and unions. |
-| `append_type_name` | `bool` | `false` | no | Adds the discriminator field to selection sets; it does not rename types. |
-| `convert_enum_to_string` | `bool` | `false` | no | Converts enums for this mapping unless global conversion already applies. |
-| `naming_scheme` | enum | `pathedWithTypes` | no | Controls nested class names. `simple` can collide. |
+| `type_name_field` | `String` | `__typename` | no | The field with the type name, which the generated code uses to choose the class for an interface or a union. |
+| `append_type_name` | `bool` | `false` | no | Adds the type name field to the selections. It does not rename types. |
+| `convert_enum_to_string` | `bool` | `false` | no | Generates strings instead of enums for this mapping. The top-level option does this for all mappings. |
+| `naming_scheme` | enum | `pathedWithTypes` | no | Sets how nested classes are named. `simple` can give two classes the same name. |
 
 ## Naming scheme values
 
-| Value | Generated-name context | Use this when |
+| Value | A class name contains | Use this when |
 |---|---|---|
-| `pathedWithTypes` | Parent GraphQL type path | Default; reduces name collisions. |
-| `pathedWithFields` | Parent field path | Field paths better distinguish operation-specific shapes. |
-| `simple` | Current type only | Only when the schema and selections cannot produce duplicate class names. |
+| `pathedWithTypes` | The names of the parent types | You have no reason to change the default. Duplicate names are less likely. |
+| `pathedWithFields` | The names of the parent fields | The field names tell your classes apart better than the type names. |
+| `simple` | Only the name of its own type | Your schema and selections cannot produce duplicate class names. |
 
 ## Scalar mapping fields
 
-A scalar entry pairs `graphql_type` with a simple Dart type string or a structured Dart type definition. Structured definitions can declare the type `name` and required `imports`. `custom_parser_import` points generated `JsonKey` annotations at application-owned conversion functions.
+Each entry maps a `graphql_type` to a `dart_type`. Write `dart_type` as a string, or as an object with the `name` of the type and the `imports` that it needs. `custom_parser_import` is the import of your own conversion functions, which the generated `JsonKey` annotations use.
 
 <span class="filename">build.yaml</span>
 
@@ -79,10 +79,10 @@ scalar_mapping:
     custom_parser_import: package:your_app/graphql/parsers.dart
 ```
 
-Parser names encode source type, destination type, list layers, and nullability. See [GraphQL features](../../graphql-features/) for an exact generated name.
+The names of these functions contain the source type, the destination type, the list levels and the nullability. [GraphQL features](../../graphql-features/#custom-scalars-and-parsers) has an example.
 
 ## Output and source rules
 
-Output is derived automatically from `queries_glob`. `lib/graphql/viewer.graphql` produces `lib/__generated__/viewer.graphql.dart` and its `.g.dart`. Broad globs can yield surprising basenames, so exact operation paths are recommended.
+The output path comes from `queries_glob`. `lib/graphql/viewer.graphql` produces `lib/__generated__/viewer.graphql.dart` and its `.g.dart`. Use exact operation paths, because a wildcard becomes part of the output file name.
 
-All schema, query, and fragment matches must be visible through the target `sources`. See [configuration](../../configuration/) for a practical workflow and [troubleshooting](../../troubleshooting/) for exact validation errors.
+The `sources` of the target must include all schema, operation and fragment files. [Configuration](../../configuration/) shows complete examples, and [troubleshooting](../../troubleshooting/) explains the error messages.

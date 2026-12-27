@@ -30,7 +30,7 @@ const switches = [
   { key: 'generateQueries', yaml: 'generate_queries', text: 'Documents, operation names and argument classes. Always on with helpers.' },
   { key: 'convertEnumToString', yaml: 'convert_enum_to_string', text: 'Use String instead of generated enums.' },
   { key: 'appendTypeName', yaml: 'append_type_name', text: 'Add the type name field to every selection.' },
-  { key: 'optimizeDocumentNodes', yaml: 'optimize_document_nodes', text: 'Shorter documents. Keep off: it has known problems with enum values and directives.' },
+  { key: 'optimizeDocumentNodes', yaml: 'optimize_document_nodes', text: 'Shorter documents. Keep this off, because it has known problems with enum values and directives.' },
 ];
 ---
 
@@ -128,11 +128,11 @@ const switches = [
           <label class="field">
             <span>Operations file name</span>
             <input type="text" data-option="fileName" maxlength={maxFieldLength} autocomplete="off" spellcheck="false" pattern="\w+" aria-describedby="file-note" />
-            <span class="note" id="file-note">Letters, digits and _. It also names the generated file; anything else falls back to <code>operations</code>.</span>
+            <span class="note" id="file-note">Letters, digits and _. It also names the generated file. An empty name, or one with other characters, becomes <code>operations</code>.</span>
           </label>
           <fieldset>
             <legend><code>scalar_mapping</code></legend>
-            <p class="note">The Dart type for each custom scalar. Separate several imports with commas. A converter import holds your own functions; see <a href={`${base}/graphql-features/`}>GraphQL features</a> for their names.</p>
+            <p class="note">The Dart type for each custom scalar. Separate several imports with commas. A converter import holds your own functions. <a href={`${base}/graphql-features/`}>GraphQL features</a> explains their names.</p>
             <ul id="scalars" class="rows"></ul>
             <button type="button" id="add-scalar">Add scalar</button>
           </fieldset>

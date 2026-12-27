@@ -8,7 +8,7 @@ description: Configure Dio, authentication, GET requests, custom links, subscrip
 
 # Transport and links
 
-Configure HTTP requests with Dio, or provide custom links for routing and subscriptions.
+Configure HTTP requests with Dio, or use custom links for routing and subscriptions.
 
 </header>
 
@@ -41,13 +41,13 @@ final client = DartpolloClient(
 );
 ```
 
-`useGETForQueries` applies only to query operations; mutations continue to use POST. GET URLs can expose variables in browser, proxy, and server logs, and large operations can exceed URL limits, so enable it only when the endpoint and intermediaries support it.
+`useGETForQueries` applies only to queries. Mutations still use POST. A GET request has the variables in its URL, so they can appear in browser, proxy and server logs. A large operation can also make the URL too long. Enable this option only when the server and the proxies in between support it.
 
-Static `defaultHeaders` are useful for fixed values. Prefer a Dio interceptor for rotating credentials because it runs when each request is sent.
+Use `defaultHeaders` for fixed values. Use a Dio interceptor for credentials that change, because it runs for each request.
 
 ## Compose a link chain
 
-The standard client factory composes `DedupeLink` with `DioLink`. Build that chain explicitly when you need another link before or after transport.
+`DartpolloClient(...)` uses a chain of `DedupeLink` and `DioLink`. Build the chain yourself when you need another link in it.
 
 <span class="filename">lib/graphql_links.dart</span>
 
@@ -70,19 +70,19 @@ final link = Link.from([
 final client = DartpolloClient.fromLink(link);
 ```
 
-Requests pass through links from left to right; responses return in the opposite direction. The Dio interceptor above adds the authorization header.
+Requests pass through the links in list order, and responses return in the opposite order. The Dio interceptor above adds the authorization header.
 
-Import each custom link from its own package. Forward the document, variables, operation name and context so later links receive a complete request.
+Import each custom link from its own package. A link of your own must pass on the document, variables, operation name and context, so that later links get a complete request.
 
 ## Subscriptions and multiple responses
 
-`DioLink` is an HTTP transport. For subscriptions, route subscription requests to a subscription-capable application link and send queries and mutations to the Dio chain, then pass the combined link to `DartpolloClient.fromLink`.
+`DioLink` sends HTTP requests and does not support subscriptions. For those, add a link that supports the subscription protocol of your server. Send subscriptions to that link, and queries and mutations to the Dio chain. Then pass the combined link to `DartpolloClient.fromLink`.
 
-Consume `client.stream(...)` for subscriptions, multipart responses, and any link that emits more than once. `client.execute(...)` awaits only the first event and then stops listening, so it cannot represent later subscription events.
+Use `client.stream(...)` for subscriptions, multipart responses and any link that responds more than once. `client.execute(...)` waits for the first event and then stops listening, so you do not get later events.
 
 ## Cancellation
 
-Attach a Dio cancel token through request context when using `DioLink`.
+With `DioLink`, put a Dio cancel token in the request context.
 
 <span class="filename">lib/viewer_request.dart</span>
 
@@ -102,10 +102,10 @@ final pending = client.execute(
 cancelToken.cancel('Viewer screen disposed');
 ```
 
-Cancellation is cooperative. `DioLink` reads this context entry, but a custom transport or intermediate link must preserve and explicitly support it; cancelling the token does not guarantee that an upstream server stops work already accepted.
+`DioLink` reads the token from the context. Links before it must pass the context on, and a custom transport must support the token itself. After you cancel, the server may still finish a request that it already accepted.
 
 ## Resource ownership
 
 Call `dispose()` when the client is no longer used. A client created by the endpoint factory closes its Dio, also one that you passed as `client`. That `Dio` cannot send another request, so do not dispose a client whose `Dio` you still use. `DartpolloCachedClient.fromLink` closes the `dioLink` that you pass. A client created with `fromLink` closes no other links, sockets, stores, or resources.
 
-Keep references to custom transports and close them according to their own APIs after active streams have ended. Avoid disposing shared Dio or subscription links while another client still uses them.
+Keep references to custom transports, and close them with their own methods after the active streams have ended. Do not dispose a shared Dio or subscription link while another client still uses it.

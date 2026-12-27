@@ -1,7 +1,7 @@
 ---
 layout: ../layouts/DocsLayout.astro
 title: Multiple schemas
-description: Isolate schema mappings, output paths, fragments, naming, enum behavior, and type discriminators.
+description: Set the schema, operations, fragments, naming and enum handling of each mapping.
 ---
 
 <header class="page-lead">
@@ -33,11 +33,11 @@ options:
       append_type_name: true
 ```
 
-Each mapping can set its own fragments, naming scheme, enum handling and type discriminator.
+Each mapping can set its own fragments, naming scheme, enum handling and type name field.
 
 ## Generated paths
 
-Output paths are generated automatically. This operation path:
+Dartpollo chooses the output paths. This operation path:
 
 <span class="filename">Mapped operation</span>
 
@@ -56,7 +56,7 @@ lib/__generated__/viewer.graphql.g.dart
 
 ## Organize several operations
 
-Each mapping combines its matched operations into one library. Use exact file paths for separate outputs: `lib/graphql/*.graphql` produces a literal `*.graphql.dart` basename in `0.2.0`.
+Each mapping combines its matched operations into one library. Use exact file paths to get separate libraries. In `0.2.0`, `lib/graphql/*.graphql` writes a file with the literal name `*.graphql.dart`.
 
 For example, two operations can share a fragment and generate separate libraries:
 
@@ -74,7 +74,7 @@ lib/
     └── update_viewer.graphql.g.dart
 ```
 
-Under your existing builder options, configure these two entries:
+Add these two entries to your builder options:
 
 ```yaml
 schema_mapping:
@@ -85,7 +85,7 @@ schema_mapping:
     fragments_glob: lib/graphql/fragments/*.graphql
 ```
 
-The mutation spreads `UserIdentity` for its `id` and `login` selections. The fragment file contains no operation and belongs only in `fragments_glob`. Both operations and fragments are covered by the quickstart's `lib/**` target sources.
+The mutation spreads `UserIdentity` for its `id` and `login` selections. The fragment file contains no operation, so it belongs only in `fragments_glob`. The `lib/**` entry in the quickstart's `sources` includes the operations and the fragments.
 
 Application files under `lib/` can import each generated library directly:
 
@@ -94,18 +94,18 @@ import '__generated__/viewer.graphql.dart';
 import '__generated__/update_viewer.graphql.dart';
 ```
 
-Use Dart import prefixes when libraries expose the same type name. If mappings produce the same output path, give their operation files distinct filenames.
+Use Dart import prefixes when two libraries have a type with the same name. If two mappings produce the same output path, give their operation files different names.
 
-## Prevent collisions
+## Prevent duplicate names
 
-The default `pathedWithTypes` naming scheme includes parent type names to reduce collisions.
+The default naming scheme, `pathedWithTypes`, puts the names of the parent types in each class name. This makes duplicate names less likely.
 
-The `simple` scheme uses less context and is collision-prone. If two different classes receive the same generated name, use `pathedWithTypes`, introduce meaningful GraphQL aliases, or separate operations into different mapped documents.
+The `simple` scheme leaves the parent types out, so duplicate names are more likely. If two different classes get the same name, use `pathedWithTypes`, add GraphQL aliases, or put the operations in files with separate mappings.
 
 ## Shared options
 
-Top-level `fragments_glob` exposes fragments to every mapping, and top-level `convert_enum_to_string: true` effectively converts enums for all mappings. Put schema-specific behavior inside each mapping instead.
+The top-level `fragments_glob` and the top-level `convert_enum_to_string: true` apply to every mapping. Put settings for one schema in its own mapping.
 
-Share a scalar mapping only when the APIs use the same wire format for that scalar. If their formats differ, generate code in separate packages.
+Share a scalar mapping only when the APIs use the same JSON format for that scalar. If their formats differ, generate code in separate packages.
 
-See the [option reference](../reference/generator-options/) for settings available to each mapping.
+The [option reference](../reference/generator-options/) lists the settings of a mapping.
