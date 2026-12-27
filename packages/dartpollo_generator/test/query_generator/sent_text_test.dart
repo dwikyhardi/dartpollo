@@ -36,23 +36,19 @@ void main(List<String> _, SendPort port) => port.send(printNode(Q_QUERY_DOCUMENT
 void main() {
   final source = parseString(_operation);
 
-  for (final optimize in [false, true]) {
-    test(
-      'the server reads the text of the operation '
-      '(optimize_document_nodes: $optimize)',
-      () async {
-        final code = generateQuerySpec(
-          QueryDefinition(
-            name: QueryName(name: 'Q'),
-            operationName: 'Q',
-            document: source,
-          ),
-          optimizeDocumentNodes: optimize,
-        ).accept(DartEmitter()).toString();
-        final sent = await _sent(code);
+  test(
+    'the server reads the text of the operation',
+    () async {
+      final code = generateQuerySpec(
+        QueryDefinition(
+          name: QueryName(name: 'Q'),
+          operationName: 'Q',
+          document: source,
+        ),
+      ).accept(DartEmitter()).toString();
+      final sent = await _sent(code);
 
-        expect(_texts(parseString(sent)), _texts(source));
-      },
-    );
-  }
+      expect(_texts(parseString(sent)), _texts(source));
+    },
+  );
 }

@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Breaking:** `DocumentNodeHelpers` and `GeneratorOptions.optimizeDocumentNodes` are gone. Build a document with the classes of `package:gql`, or read it with `parseString`
+
 ## 0.2.0
 
 - **Breaking:** `DocumentNodeHelpers` no longer has `selectionSet`, `clearCache`, `cacheSize` and `getCacheStats`. It no longer keeps name nodes. Use `SelectionSetNode(selections: ...)` of `package:gql`

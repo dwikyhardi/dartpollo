@@ -1,3 +1,8 @@
+## Unreleased
+
+- **Breaking:** the option `optimize_document_nodes` is gone. With `true`, the documents had null instead of inline enum values and lost directives such as `@include`. The generator ignores the option now, so an old `build.yaml` still works. Remove the option and build again
+- **Breaking:** `generateQuerySpec`, `generateLibrarySpec` and `writeLibraryDefinitionToBuffer` no longer take the option or a `GeneratorOptions`
+
 ## 0.2.0
 
 - **Breaking:** library code that no build uses is removed. `build.yaml` options and the names of generated classes do not change. Only code that imports these files of `package:dartpollo_generator` is affected:

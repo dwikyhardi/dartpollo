@@ -58,7 +58,6 @@ This mode generates no operation constants or argument classes. Your application
 options:
   generate_helpers: false
   generate_queries: true
-  optimize_document_nodes: false
 ```
 
 This mode generates operation documents and names:
@@ -69,8 +68,6 @@ This mode generates operation documents and names:
 final VIEWER_QUERY_DOCUMENT_OPERATION_NAME = 'Viewer';
 final VIEWER_QUERY_DOCUMENT = DocumentNode(/* generated AST */);
 ```
-
-Keep `optimize_document_nodes` false in `0.2.0`, because of the [document limitations](../reference/generated-api/#documents-and-names).
 
 The [`package:graphql` guide](../graphql-client/) shows how to use `document`, `operationName`, `parserFn` and typed variables.
 

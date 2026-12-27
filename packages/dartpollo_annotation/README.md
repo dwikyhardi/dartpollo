@@ -12,7 +12,6 @@ The main types are:
 - `GraphQLResponse` is the typed response that the client returns.
 - `GeneratorOptions` holds the generator options from `build.yaml`.
 - `SchemaMap`, `ScalarMap` and `DartType` hold the schema and scalar mappings from `build.yaml`.
-- `DocumentNodeHelpers` has functions that build a GraphQL `DocumentNode`.
 
 ## Usage
 

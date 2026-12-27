@@ -333,7 +333,6 @@ class GraphQLQueryBuilder implements Builder {
       buffer,
       copyOptions.ignoreForFile,
       libDefinition,
-      copyOptions,
     );
 
     final result = _SchemaProcessingResult(

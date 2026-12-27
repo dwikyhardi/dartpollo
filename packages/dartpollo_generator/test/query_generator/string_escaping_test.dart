@@ -21,63 +21,59 @@ void main() {
     );
   });
 
-  for (final optimize in [false, true]) {
-    test(
-      'text from a schema and an operation stays text '
-      '(optimize_document_nodes: $optimize)',
-      () async {
-        late String generated;
-        await testBuilder(
-          graphQLQueryBuilder(
-            BuilderOptions({
-              'optimize_document_nodes': optimize,
-              'schema_mapping': [
-                {
-                  'schema': 'api.schema.graphql',
-                  'queries_glob': 'queries/**.graphql',
-                },
-              ],
-            }),
-          ),
-          {
-            'a|api.schema.graphql':
-                '''
+  test(
+    'text from a schema and an operation stays text',
+    () async {
+      late String generated;
+      await testBuilder(
+        graphQLQueryBuilder(
+          const BuilderOptions({
+            'schema_mapping': [
+              {
+                'schema': 'api.schema.graphql',
+                'queries_glob': 'queries/**.graphql',
+              },
+            ],
+          }),
+        ),
+        {
+          'a|api.schema.graphql':
+              '''
                 type Query {
                   field(text: String, in: In): Kind @deprecated(reason: "$_text")
                 }
                 input In { old: [String] @deprecated(reason: "$_text") }
                 enum Kind { OLD @deprecated(reason: "$_text") }
                 ''',
-            'a|queries/query.graphql':
-                '''
+          'a|queries/query.graphql':
+              '''
                 query Q(\$a: String = "$_text", \$b: In = {old: ["$_text"]}) {
                   one: field(text: \$a, in: \$b)
                   two: field(text: "$_text", in: {old: ["$_text"]})
                 }
                 ''',
-          },
-          outputs: {
-            'a|lib/__generated__/**.graphql.dart': decodedMatches(
-              predicate<String>((text) {
-                generated = text;
-                return true;
-              }),
-            ),
-          },
-        );
+        },
+        outputs: {
+          'a|lib/__generated__/**.graphql.dart': decodedMatches(
+            predicate<String>((text) {
+              generated = text;
+              return true;
+            }),
+          ),
+        },
+      );
 
-        // Two fields, one input field and one enum value.
-        expect('@Deprecated($_literal)'.allMatches(generated), hasLength(4));
-        expect(_literal.allMatches(generated), hasLength(4));
-        // Two defaults and two arguments.
-        expect(_sentLiteral.allMatches(generated), hasLength(4));
-        expect('evil'.allMatches(generated), hasLength(8));
-        // Required by StringValueNode.
-        expect(
-          'StringValueNode('.allMatches(generated).length,
-          'isBlock: '.allMatches(generated).length,
-        );
-      },
-    );
-  }
+      // Two fields, one input field and one enum value.
+      expect('@Deprecated($_literal)'.allMatches(generated), hasLength(4));
+      expect(_literal.allMatches(generated), hasLength(4));
+      // Two defaults and two arguments.
+      expect(_sentLiteral.allMatches(generated), hasLength(4));
+      expect('evil'.allMatches(generated), hasLength(8));
+      // Required by StringValueNode.
+      expect(
+        'StringValueNode('.allMatches(generated).length,
+        'isBlock: '.allMatches(generated).length,
+      );
+    },
+  );
 }

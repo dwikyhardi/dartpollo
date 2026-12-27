@@ -41,10 +41,9 @@ dev_dependencies:
 options:
   generate_helpers: false
   generate_queries: true
-  optimize_document_nodes: false
 ```
 
-This generates documents, typed variables and response models. Keep `optimize_document_nodes` false, because of the [document limitations](../reference/generated-api/#documents-and-names).
+This generates documents, typed variables and response models.
 
 ## Execute a typed query
 

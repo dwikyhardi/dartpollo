@@ -48,7 +48,6 @@ Options outside `schema_mapping` apply to all mappings. Each mapping can also se
 options:
   generate_helpers: false
   generate_queries: true
-  optimize_document_nodes: false
   scalar_mapping:
     - graphql_type: DateTime
       dart_type: DateTime
@@ -61,7 +60,7 @@ options:
       append_type_name: false
 ```
 
-Use `generate_helpers: true` for the Dartpollo client. Keep it false for clients such as `package:graphql`. Keep `optimize_document_nodes` false in `0.2.0`, because of the [document limitations](../reference/generated-api/#documents-and-names).
+Use `generate_helpers: true` for the Dartpollo client. Keep it false for clients such as `package:graphql`.
 
 The [option reference](../reference/generator-options/) lists every setting and default.
 

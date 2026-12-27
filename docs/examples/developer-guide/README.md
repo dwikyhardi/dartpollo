@@ -52,6 +52,6 @@ dependency_overrides:
 
 Keep the quickstart's regular dependencies and change the paths to match your checkout. With the override, pub uses the local annotation package even when its version is not published yet.
 
-To use the Dartpollo runtime, add `dartpollo` as a regular path dependency on `../dartpollo/packages/dartpollo`. Set `generate_helpers: true` and leave `optimize_document_nodes` false. Do not add `graphql` 5.2.x to the same package, because their link dependencies conflict.
+To use the Dartpollo runtime, add `dartpollo` as a regular path dependency on `../dartpollo/packages/dartpollo`. Set `generate_helpers: true`. Do not add `graphql` 5.2.x to the same package, because their link dependencies conflict.
 
 Then run `dart pub get`, generate the code again, and run the analyzer and the tests. The root workspace needs Dart `^3.12.1`.

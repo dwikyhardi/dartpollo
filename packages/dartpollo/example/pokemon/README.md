@@ -34,4 +34,3 @@ The example sends a simple query and a larger query with variables, and prints t
 
 - `schema_mapping` has one entry for each of `simple_query`, `big_query`, `fragment_query` and `fragments_glob`.
 - The top-level `fragments_glob` option finds the fragments that the queries share.
-- `optimize_document_nodes: false` keeps enum values and directives in the documents.

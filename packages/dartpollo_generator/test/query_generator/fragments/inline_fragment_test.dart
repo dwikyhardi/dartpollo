@@ -326,14 +326,20 @@ void main() {
     },
   );
 
-  test('an optimized document has a type for each inline fragment', () async {
+  test('the document has a type for each inline fragment', () async {
     final code = await generateCode(
       schema: _schema,
       query: 'query Q { user { ... { id } owner { ... { name } } } }',
-      options: {'optimize_document_nodes': true},
     );
-    expect(code, contains("inlineFragment('User'"));
-    expect(code, contains("inlineFragment('Owner'"));
+    for (final type in ['User', 'Owner']) {
+      expect(
+        code,
+        contains(
+          'InlineFragmentNode(typeCondition: TypeConditionNode('
+          "on: NamedTypeNode(name: NameNode(value: '$type')",
+        ),
+      );
+    }
   });
 
   test('a class has the mixins of all nested spreads', () async {

@@ -31,7 +31,7 @@ dev_dependencies:
   json_serializable: ^6.11.0
 ```
 
-In the `build.yaml` of the quickstart, change `generate_helpers` to `true`. Keep `generate_queries: true` and `optimize_document_nodes: false`. Run `dart pub get` and `dart run build_runner build` again to generate `ViewerQuery`.
+In the `build.yaml` of the quickstart, change `generate_helpers` to `true`. Keep `generate_queries: true`. Run `dart pub get` and `dart run build_runner build` again to generate `ViewerQuery`.
 
 ## Create and execute
 

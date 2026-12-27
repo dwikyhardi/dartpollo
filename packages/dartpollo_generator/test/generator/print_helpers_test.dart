@@ -1,5 +1,4 @@
 import 'package:dart_style/dart_style.dart';
-import 'package:dartpollo_annotation/schema/schema_options.dart';
 import 'package:dartpollo_generator/generator/data/data.dart';
 import 'package:dartpollo_generator/generator/data/enum_value_definition.dart';
 import 'package:dartpollo_generator/generator/print_helpers.dart';
@@ -500,7 +499,6 @@ class AClass extends JsonSerializable with EquatableMixin {
       expect(
         () => generateLibrarySpec(
           LibraryDefinition(basename: ''),
-          GeneratorOptions(),
         ),
         throwsA(const TypeMatcher<AssertionError>()),
       );
@@ -539,7 +537,6 @@ class AClass extends JsonSerializable with EquatableMixin {
         buffer,
         ignoreForFile,
         definition,
-        GeneratorOptions(),
       );
 
       expect(
@@ -569,7 +566,6 @@ part 'test_query.graphql.g.dart';
         buffer,
         ignoreForFile,
         definition,
-        GeneratorOptions(),
       );
 
       expect(
@@ -608,7 +604,6 @@ part 'test_query.graphql.g.dart';
         buffer,
         ignoreForFile,
         definition,
-        GeneratorOptions(),
       );
 
       expect(
@@ -675,7 +670,6 @@ class TestQueryQuery extends GraphQLQuery<TestQuery, JsonSerializable> {
           buffer,
           ignoreForFile,
           definition,
-          GeneratorOptions(),
         );
 
         expect(
@@ -730,7 +724,6 @@ final TEST_QUERY_QUERY_DOCUMENT = DocumentNode(definitions: [
         buffer,
         ignoreForFile,
         definition,
-        GeneratorOptions(),
       );
 
       expect(
@@ -826,7 +819,6 @@ class TestQueryQuery extends GraphQLQuery<TestQuery, TestQueryArguments> {
         buffer,
         ignoreForFile,
         definition,
-        GeneratorOptions(),
       );
 
       expect(
@@ -874,7 +866,6 @@ enum SomeEnum {
         buffer,
         ignoreForFile,
         definition,
-        GeneratorOptions(),
       );
 
       expect(
@@ -903,7 +894,6 @@ part 'test_query.graphql.g.dart';
           buffer,
           const <String>[],
           LibraryDefinition(basename: r'test_query.graphql'),
-          GeneratorOptions(),
         );
 
         final output = buffer.toString();

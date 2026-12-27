@@ -31,7 +31,7 @@ dev_dependencies:
   json_serializable: ^6.11.0
 ```
 
-In `build.yaml`, set `generate_helpers: false`, `generate_queries: true` and `optimize_document_nodes: false`. Give the exact path of each operation file, so that you know where the output goes. Then run:
+In `build.yaml`, set `generate_helpers: false` and `generate_queries: true`. Give the exact path of each operation file, so that you know where the output goes. Then run:
 
 ```bash
 dart pub get

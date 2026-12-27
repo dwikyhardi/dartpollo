@@ -317,7 +317,6 @@ targets:
       dartpollo_generator|dartpollo:  # Updated builder key
         options:
           generate_helpers: true
-          optimize_document_nodes: false
           schema_mapping:
             - schema: schema.graphql
               queries_glob: lib/graphql/viewer.graphql

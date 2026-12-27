@@ -91,7 +91,6 @@ targets:
         options:
           generate_helpers: false
           generate_queries: true
-          optimize_document_nodes: false
           ignore_for_file:
             - must_be_immutable
           schema_mapping:
@@ -101,7 +100,7 @@ targets:
 
 `generate_helpers: false` lets you use the generated code with your own client. `generate_queries: true` adds the GraphQL document and typed variables.
 
-`ignore_for_file` handles a [known generated-model warning](../troubleshooting/#generated-code-analyzer-warnings). Keep `optimize_document_nodes` false, because of the [document limitations](../reference/generated-api/#documents-and-names).
+`ignore_for_file` handles a [known generated-model warning](../troubleshooting/#generated-code-analyzer-warnings).
 
 ## Parse a response
 

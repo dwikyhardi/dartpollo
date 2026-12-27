@@ -11,7 +11,6 @@ export interface Options {
   fileName: string;
   generateHelpers: boolean;
   generateQueries: boolean;
-  optimizeDocumentNodes: boolean;
   convertEnumToString: boolean;
   appendTypeName: boolean;
   typeNameField: string;
@@ -28,7 +27,6 @@ export const defaultOptions: Options = {
   fileName: 'operations',
   generateHelpers: true,
   generateQueries: true,
-  optimizeDocumentNodes: false,
   convertEnumToString: false,
   appendTypeName: false,
   typeNameField: '__typename',
@@ -65,7 +63,6 @@ export function buildYaml(options: Options, hasFragments: boolean): string {
     '        options:',
     `          generate_helpers: ${options.generateHelpers}`,
     `          generate_queries: ${options.generateQueries}`,
-    `          optimize_document_nodes: ${options.optimizeDocumentNodes}`,
   ];
   if (options.convertEnumToString) lines.push('          convert_enum_to_string: true');
 
