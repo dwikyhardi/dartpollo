@@ -19,7 +19,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
       - name: Require a release tag from main
@@ -29,7 +29,7 @@ jobs:
     needs: verify-main
     permissions:
       id-token: write # Required for OIDC authentication with pub.dev.
-    uses: dart-lang/setup-dart/.github/workflows/publish.yml@v1
+    uses: dart-lang/setup-dart/.github/workflows/publish.yml@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
     with:
       working-directory: packages/dartpollo_mock
       sdk: 3.14.0

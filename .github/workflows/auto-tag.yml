@@ -33,18 +33,18 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           # Full history verifies main ancestry and finds existing release tags.
           fetch-depth: 0
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           token: ${{ secrets.RELEASE_PAT }}
 
-      - uses: dart-lang/setup-dart@v1
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
         with:
           sdk: 3.14.0
 
-      - uses: bluefireteam/melos-action@v3
+      - run: dart pub get
 
       - name: Detect version changes, dry-run and tag
         run: |
