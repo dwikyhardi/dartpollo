@@ -218,6 +218,18 @@ class DartpolloCachedClient {
     await _cacheLink.evict(_cacheKey(query));
   }
 
+  /// Evicts every cached entry of one operation, for all variables.
+  ///
+  /// [operationName] is the name in the GraphQL document, such as `GetUser`,
+  /// not the name of the generated class, such as `GetUserQuery`.
+  ///
+  /// Example:
+  /// ```dart
+  /// await client.evictOperation('GetUser');
+  /// ```
+  Future<void> evictOperation(String operationName) =>
+      _cacheLink.evictOperation(operationName);
+
   /// Clears all cached data.
   ///
   /// Use this sparingly as it removes all cache entries. When it completes, a
