@@ -71,7 +71,9 @@ The library also contains the input types and enums that the variables use. Resp
 
 `VIEWER_QUERY_DOCUMENT` is already a `DocumentNode`. Pass it directly to a client that accepts one, without `gql()`. When a document has or may get several operations, also pass the operation-name constant.
 
-The documents keep inline enum values and directives such as `@include` and `@skip`. If a directive can leave a field out of the response, test that your code parses such a response.
+The documents keep inline enum values and directives such as `@include` and `@skip`. A field with such a directive, or in an inline fragment with one, is nullable in Dart, also when its type in the schema is non-null. It stays non-null when the operation also selects it without a directive.
+
+A directive on the spread of a named fragment, such as `...UserFields @include(if: $full)`, does not change the types. Use an inline fragment around the spread instead: `... @include(if: $full) { ...UserFields }`.
 
 ## Dartpollo helpers
 

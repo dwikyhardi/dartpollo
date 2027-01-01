@@ -309,6 +309,105 @@ void main() {
         allOf(contains('late String id;'), contains('int? size;')),
       );
     });
+
+    for (final directive in ['include', 'skip']) {
+      test('with @$directive on the field itself', () async {
+        final code = await _generate(
+          'query Q(\$x: Boolean!) { user { id name @$directive(if: \$x) } }',
+        );
+        expect(
+          declaration(code, r'Q$Query$User'),
+          allOf(contains('late String id;'), contains('String? name;')),
+        );
+      });
+    }
+
+    test('with the directive on an aliased object at the root', () async {
+      final code = await generateCode(
+        schema: 'type Query { user: User! } type User { id: ID! }',
+        query: r'query Q($x: Boolean!) { me: user @include(if: $x) { id } }',
+      );
+      expect(declaration(code, r'Q$Query'), contains(r'Q$Query$Me? me;'));
+      expect(declaration(code, r'Q$Query$Me'), contains('late String id;'));
+    });
+
+    test('with the directive in a named fragment, which stays', () async {
+      final code = await _generate(r'''
+        query Q($x: Boolean!) { user { ...F } }
+        fragment F on User { id name @include(if: $x) }
+      ''');
+      expect(
+        declaration(code, 'FMixin'),
+        allOf(contains('late String id;'), contains('String? name;')),
+      );
+      expect(declaration(code, r'Q$Query$User'), contains('FMixin'));
+    });
+
+    test('unless it is also selected without the directive', () async {
+      final code = await _generate(r'''
+        query Q($x: Boolean!) {
+          user {
+            name @include(if: $x)
+            name
+            owner @include(if: $x) { name }
+            owner { email }
+          }
+        }
+      ''');
+      expect(
+        declaration(code, r'Q$Query$User'),
+        contains('late String name;'),
+      );
+      expect(
+        declaration(code, r'Q$Query$User$Owner'),
+        allOf(contains('String? name;'), contains('late String email;')),
+      );
+    });
+
+    test('inside an object that two conditions can select', () async {
+      final code = await _generate(r'''
+        query Q($x: Boolean!, $y: Boolean!) {
+          user {
+            owner @include(if: $x) { name }
+            owner @include(if: $y) { email }
+          }
+          a {
+            owner @include(if: $x) { name }
+            owner @include(if: $x) { email }
+          }
+        }
+      ''');
+      expect(
+        declaration(code, r'Q$Query$User$Owner'),
+        allOf(contains('String? name;'), contains('String? email;')),
+      );
+      expect(
+        declaration(code, r'Q$Query$A$Owner'),
+        allOf(contains('late String name;'), contains('late String email;')),
+      );
+    });
+
+    for (final (place, query, type) in [
+      (
+        'the fragment',
+        'node { __typename id ... on A { ...F } } } '
+            r'fragment F on A { id @include(if: $x) size }',
+        'late String id;',
+      ),
+      (
+        'the class that it extends',
+        r'node { __typename id @include(if: $x) ... on A { ...F } } } '
+            'fragment F on A { id size }',
+        'String? id;',
+      ),
+    ]) {
+      test('only in $place, so the mixin is replaced', () async {
+        final code = await _generate('query Q(\$x: Boolean!) { $query');
+        final a = declaration(code, r'Q$Query$Node$A');
+        expect(a, allOf(contains(type), contains('late int size;')));
+        expect(a, isNot(contains('FMixin')));
+      });
+    }
   });
 
   test(
