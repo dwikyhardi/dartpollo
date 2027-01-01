@@ -81,7 +81,7 @@ GraphQL errors are in the response. Transport, link, timeout, cancellation and p
 try {
   final response = await client.execute(ViewerQuery());
 } on DioLinkServerException catch (error) {
-  print(error.statusCode);
+  print(error.response.statusCode);
 } on DioLinkTimeoutException {
   // Retry or report a timeout.
 } on DioLinkCanceledException {

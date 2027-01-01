@@ -178,7 +178,7 @@ class CacheLink extends Link {
   }
 
   /// Network-first policy: Fetch from network first, fallback to cache on error,
-  /// except when the request was cancelled.
+  /// except when the request was cancelled or answered with status 401.
   Stream<Response> _networkFirst(
     Request request,
     NextLink? forward,
@@ -198,6 +198,8 @@ class CacheLink extends Link {
       // The caller asked for no answer, so an old one is wrong too.
       rethrow;
     } catch (e) {
+      // The server refused this user, so data from before is wrong too.
+      if (_statusOf(e) == 401) rethrow;
       // Network error, fallback to cache
       final cached = read(cacheKey);
       if (cached != null) {
@@ -211,6 +213,15 @@ class CacheLink extends Link {
       }
     }
   }
+
+  /// The HTTP status of the response that caused [error], if it had one.
+  static int? _statusOf(Object error) => switch (error) {
+    // Its own statusCode is null when Dio refused the status.
+    DioLinkServerException(:final response) ||
+    DioLinkParserException(:final response) => response.statusCode,
+    ServerException(:final statusCode) => statusCode,
+    _ => null,
+  };
 
   /// Cache-only policy: Only return cached data, never fetch from network.
   Stream<Response> _cacheOnly(Request request, String cacheKey) async* {

@@ -22,7 +22,7 @@ enum CachePolicy {
   /// 1. Attempt network fetch
   /// 2. If successful, cache and return the result
   /// 3. If network fails, return cached data if available. A cancelled request
-  ///    throws instead
+  ///    and a response with the status 401 throw instead
   networkFirst,
 
   /// Only return cached data, never fetch from network.

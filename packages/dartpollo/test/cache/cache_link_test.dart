@@ -9,7 +9,8 @@ import 'package:dartpollo/cache/cache_link.dart';
 import 'package:dartpollo/cache/cache_policy.dart';
 import 'package:dartpollo/cache/cache_store.dart';
 import 'package:dartpollo/cache/in_memory_cache_store.dart';
-import 'package:dio/dio.dart' show MultipartFile;
+import 'package:dio/dio.dart' show MultipartFile, RequestOptions;
+import 'package:dio/dio.dart' as dio show Response;
 import 'package:gql/language.dart';
 import 'package:gql_dio_link/gql_dio_link.dart';
 import 'package:gql_exec/gql_exec.dart';
@@ -506,6 +507,54 @@ void main() {
             emitsDone,
           ]),
         );
+      });
+
+      group('with an HTTP status', () {
+        final options = RequestOptions();
+        DioLinkServerException serverError(int status) =>
+            DioLinkServerException(
+              response: dio.Response<dynamic>(
+                requestOptions: options,
+                statusCode: status,
+              ),
+              parsedResponse: null,
+            );
+
+        for (final error in [
+          serverError(401),
+          DioLinkParserException(
+            originalException: null,
+            originalStackTrace: null,
+            response: dio.Response<dynamic>(
+              requestOptions: options,
+              statusCode: 401,
+            ),
+          ),
+          const ServerException(statusCode: 401),
+        ]) {
+          test('401, throws the ${error.runtimeType}', () async {
+            final request = _makeRequest();
+            final key = networkFirstLink.generateCacheKey(request);
+            seedCache(key);
+
+            await expectLater(
+              networkFirstLink.request(request, _errorForward(error)),
+              emitsInOrder([emitsError(same(error)), emitsDone]),
+            );
+            expect(networkFirstLink.read(key), isNotNull);
+          });
+        }
+
+        test('500, falls back to cache', () async {
+          final request = _makeRequest();
+          seedCache(networkFirstLink.generateCacheKey(request));
+
+          final responses = await networkFirstLink
+              .request(request, _errorForward(serverError(500)))
+              .toList();
+
+          expect(responses.single.data, {'cached': true});
+        });
       });
 
       test('rethrows error when no cache available', () {
