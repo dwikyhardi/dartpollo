@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart' show ListEquality;
 import 'package:dartpollo_generator/generator/data/class_definition.dart';
 import 'package:dartpollo_generator/generator/graphql_helpers.dart' as gql;
 import 'package:dartpollo_generator/visitor/type_definition_node_visitor.dart';
@@ -10,18 +11,25 @@ typedef _Parts = ({
   List<InlineFragmentNode> typed,
 });
 
-/// A field that the server can leave out, because it comes from an inline
-/// fragment with `@include` or `@skip`. Its property is nullable.
+/// A field that the server can leave out, because it has `@include` or `@skip`
+/// or comes from an inline fragment that does. Its property is nullable.
 class OptionalFieldNode extends FieldNode {
   /// Makes [node] optional.
-  OptionalFieldNode(FieldNode node, {SelectionSetNode? selectionSet})
-    : super(
-        name: node.name,
-        alias: node.alias,
-        arguments: node.arguments,
-        directives: node.directives,
-        selectionSet: selectionSet ?? node.selectionSet,
-      );
+  OptionalFieldNode(
+    FieldNode node, {
+    this.conditions = const [],
+    SelectionSetNode? selectionSet,
+  }) : super(
+         name: node.name,
+         alias: node.alias,
+         arguments: node.arguments,
+         directives: node.directives,
+         selectionSet: selectionSet ?? node.selectionSet,
+       );
+
+  /// The directives that must all select the field. Empty when it stands for
+  /// fields with different ones.
+  final List<DirectiveNode> conditions;
 }
 
 /// An inline fragment on an interface, for all [objectTypes] that get no fields
@@ -114,22 +122,20 @@ class TypedFragmentExpander {
     final common = <SelectionNode>[];
     final typed = <InlineFragmentNode>[];
 
-    void add(List<SelectionNode> selections, {required bool isOptional}) {
+    void add(List<SelectionNode> selections, List<DirectiveNode> outer) {
       for (final node in selections) {
         switch (node) {
           case InlineFragmentNode(:final selectionSet):
+            final conditions = [...outer, ..._conditionsOf(node.directives)];
             if (_isAlways(type, node.typeCondition?.on.name.value ?? type)) {
-              add(
-                selectionSet.selections,
-                isOptional: isOptional || _isConditional(node),
-              );
+              add(selectionSet.selections, conditions);
             } else {
               typed.add(
-                isOptional
+                outer.isNotEmpty
                     ? InlineFragmentNode(
                         typeCondition: node.typeCondition,
                         selectionSet: SelectionSetNode(
-                          selections: [_optional(selectionSet)],
+                          selections: [_optional(selectionSet, conditions)],
                         ),
                       )
                     : node,
@@ -142,22 +148,31 @@ class TypedFragmentExpander {
               continue;
             }
             final parts = _partsOf(fragment);
-            if (isOptional) {
+            if (outer.isNotEmpty) {
               // The fields of a mixin cannot be optional in one place only.
-              add(parts.common, isOptional: true);
+              add(parts.common, outer);
             } else if (parts.common.isNotEmpty) {
               common.add(node);
             }
-            add(parts.typed, isOptional: isOptional);
-          case FieldNode() when isOptional:
-            common.add(OptionalFieldNode(node));
-          default:
-            common.add(node);
+            add(parts.typed, outer);
+          case FieldNode():
+            final conditions = [
+              ...outer,
+              if (node is OptionalFieldNode)
+                ...node.conditions
+              else
+                ..._conditionsOf(node.directives),
+            ];
+            common.add(
+              conditions.isEmpty
+                  ? node
+                  : OptionalFieldNode(node, conditions: conditions),
+            );
         }
       }
     }
 
-    add(selections, isOptional: false);
+    add(selections, const []);
     return (common: _inlineClashes(common), typed: typed);
   }
 
@@ -171,7 +186,8 @@ class TypedFragmentExpander {
     // The field of these selections does not exist. The visitor reports it.
     if (type.isEmpty) return SelectionSetNode(selections: selections);
 
-    final (:common, :typed) = _split(selections, type);
+    final (common: split, :typed) = _split(selections, type);
+    final common = _inlineClashes(split, inherited: inherited);
     final merged = _merge(
       common.expand(_withNestedSpreads).toList(),
       type,
@@ -223,7 +239,7 @@ class TypedFragmentExpander {
             objectTypes: objects,
             selectionSet: _expand(
               _isConditional(node)
-                  ? [_optional(node.selectionSet)]
+                  ? [_optional(node.selectionSet, node.directives)]
                   : node.selectionSet.selections,
               node.typeCondition!.on.name.value,
               inherited: provided,
@@ -243,7 +259,7 @@ class TypedFragmentExpander {
                   if (_isConditional(node) &&
                       (nodes.length > 1 ||
                           node.typeCondition!.on.name.value != object))
-                    _optional(node.selectionSet)
+                    _optional(node.selectionSet, node.directives)
                   else
                     ...node.selectionSet.selections,
               ],
@@ -318,6 +334,7 @@ class TypedFragmentExpander {
                 ? group.every((node) => node is OptionalFieldNode)
                 : inherited[key] is OptionalFieldNode,
             first: first,
+            inherited: inherited[key],
           )
         else
           group.first,
@@ -329,14 +346,23 @@ class TypedFragmentExpander {
     String type, {
     required bool isOptional,
     required FieldNode first,
+    FieldNode? inherited,
   }) {
+    // The server sends the object also when only another of these fields asks
+    // for it, and then without the selections of [node].
+    bool canLack(OptionalFieldNode node) => [...group, ?inherited].any(
+      (other) =>
+          other is! OptionalFieldNode ||
+          !_isSame(other.conditions, node.conditions),
+    );
+
     final selectionSet = first.selectionSet == null
         ? null
         : _expand([
             for (final node in group)
               if (node.selectionSet case final selectionSet?)
-                if (node is OptionalFieldNode && !isOptional)
-                  _optional(selectionSet)
+                if (node is OptionalFieldNode && canLack(node))
+                  _optional(selectionSet, node.conditions)
                 else
                   ...selectionSet.selections,
           ], gql.fieldTypeName(_types, type, first));
@@ -352,19 +378,23 @@ class TypedFragmentExpander {
   }
 
   /// Replaces the spreads in [common] whose mixin has a field that the class,
-  /// or another mixin, has with a different type.
-  List<SelectionNode> _inlineClashes(List<SelectionNode> common) {
+  /// or another mixin, has with a different type. A field in [inherited] must
+  /// be optional in both or in neither.
+  List<SelectionNode> _inlineClashes(
+    List<SelectionNode> common, {
+    Map<String, FieldNode> inherited = const {},
+  }) {
     if (!common.any((node) => node is FragmentSpreadNode)) return common;
     final clashing = {
       for (final MapEntry(:key, value: owners) in _fieldsOf(common).entries)
         if (owners.length > 1 &&
-            (!_isSimpleNaming &&
-                    owners.values.any((field) => field.selectionSet != null) ||
-                owners.values
-                        .map((f) => f is OptionalFieldNode)
-                        .toSet()
-                        .length >
-                    1))
+                !_isSimpleNaming &&
+                owners.values.any((field) => field.selectionSet != null) ||
+            [
+                  ...owners.values,
+                  ?inherited[key],
+                ].map((f) => f is OptionalFieldNode).toSet().length >
+                1)
           key,
     };
     if (clashing.isEmpty) return common;
@@ -375,7 +405,7 @@ class TypedFragmentExpander {
           ..._partsOf(_fragments[node.name.value]!).common
         else
           node,
-    ]);
+    ], inherited: inherited);
   }
 
   /// The fields in [selections] by response name, and by the name of the
@@ -389,8 +419,12 @@ class TypedFragmentExpander {
     for (final node in selections) {
       if (node is FieldNode) {
         final owners = fields[_responseName(node)] ??= {};
-        if (owners[owner] == null || node is! OptionalFieldNode) {
+        final other = owners[owner];
+        if (other == null || node is! OptionalFieldNode) {
           owners[owner] = node;
+        } else if (other is OptionalFieldNode &&
+            !_isSame(other.conditions, node.conditions)) {
+          owners[owner] = OptionalFieldNode(other);
         }
       } else if (node is FragmentSpreadNode) {
         final fragment = _fragments[node.name.value];
@@ -403,15 +437,21 @@ class TypedFragmentExpander {
 
   String _responseName(FieldNode node) => (node.alias ?? node.name).value;
 
-  bool _isConditional(InlineFragmentNode node) => node.directives.any(
-    (directive) => const {'include', 'skip'}.contains(directive.name.value),
-  );
+  bool _isConditional(InlineFragmentNode node) =>
+      _conditionsOf(node.directives).isNotEmpty;
 
-  InlineFragmentNode _optional(SelectionSetNode selectionSet) =>
-      InlineFragmentNode(
-        directives: const [DirectiveNode(name: NameNode(value: 'include'))],
-        selectionSet: selectionSet,
+  Iterable<DirectiveNode> _conditionsOf(List<DirectiveNode> directives) =>
+      directives.where(
+        (directive) => const {'include', 'skip'}.contains(directive.name.value),
       );
+
+  bool _isSame(List<DirectiveNode> a, List<DirectiveNode> b) =>
+      const ListEquality<DirectiveNode>().equals(a, b);
+
+  InlineFragmentNode _optional(
+    SelectionSetNode selectionSet,
+    List<DirectiveNode> conditions,
+  ) => InlineFragmentNode(directives: conditions, selectionSet: selectionSet);
 
   bool _isObject(String type) =>
       _types.getByName(type) is ObjectTypeDefinitionNode;

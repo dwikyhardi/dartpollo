@@ -1,3 +1,8 @@
+## 0.3.0-alpha.2
+
+- **Behavior change:** a field with `@include` or `@skip` is nullable, also when its type in the schema is non-null. Parsing a response without the field threw an error. Build your code again and handle null. A custom scalar with its own parser then uses the parser functions for the nullable type
+- An object that is selected several times under different conditions has nullable fields where one of the conditions can leave them out
+
 ## 0.3.0-alpha.1
 
 - **Breaking:** the package needs Dart `^3.12.0`. On Dart 3.10, pub picks a version of `json_serializable` that does not compile

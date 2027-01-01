@@ -190,7 +190,7 @@ packages:
       path: "../../packages/dartpollo_generator"
       relative: true
     source: path
-    version: "0.3.0-alpha.1"
+    version: "0.3.0-alpha.2"
   equatable:
     dependency: transitive
     description:

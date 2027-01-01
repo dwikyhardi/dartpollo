@@ -1,3 +1,7 @@
+## 0.3.0-alpha.2
+
+- With `networkFirst`, a response with the HTTP status 401 throws instead of returning old data from the cache. The entry stays in the cache. Catch `DioLinkServerException` and read `error.response.statusCode`. Other failures still use the cache
+
 ## 0.3.0-alpha.1
 
 - **Breaking:** the package needs Dart `^3.12.0`, like the generator

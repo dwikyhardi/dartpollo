@@ -298,6 +298,39 @@ void main() {
       );
     });
 
+    test('throws for a 401 that has a cached answer', () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      var status = 401;
+      server.listen((request) async {
+        await request.drain<void>();
+        request.response
+          ..statusCode = status
+          ..headers.contentType = ContentType.json
+          ..write('{"errors": [{"message": "Sign in"}]}');
+        await request.response.close();
+      });
+      final cached = DartpolloCachedClient(
+        'http://127.0.0.1:${server.port}/graphql',
+        defaultCachePolicy: CachePolicy.networkFirst,
+      );
+      addTearDown(cached.dispose);
+      await cached.writeCache(SimpleQuery(), {'hello': 'old'});
+
+      await expectLater(
+        cached.execute(SimpleQuery()),
+        throwsA(
+          isA<DioLinkServerException>().having(
+            (e) => e.response.statusCode,
+            'status',
+            401,
+          ),
+        ),
+      );
+      status = 503;
+      expect((await cached.execute(SimpleQuery())).data, {'hello': 'old'});
+    });
+
     test('sends a file, with and without the cache turned off', () async {
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       addTearDown(() => server.close(force: true));
